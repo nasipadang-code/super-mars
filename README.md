@@ -1,1 +1,44 @@
-# super-mars
+# Super Mars
+
+Game edukasi untuk anak usia 2–10 tahun, dengan maskot si kecil dan Mars si kucing abu-abu. Seluruh game ada dalam satu berkas, `index.html`, tanpa server dan tanpa instalasi.
+
+## Cara membuka
+
+Buka `index.html` di Chrome atau Safari. Suara bacaan memakai mesin suara bawaan perangkat, jadi paling lancar di browser, bukan di dalam aplikasi lain.
+
+## Isi
+
+Sepuluh game, semuanya dimainkan dengan ketukan:
+
+| Game | Usia | Yang dilatih |
+|---|---|---|
+| Balon Warna | 2–3 tahun | Mengenali warna |
+| Tebak Buah | 2–3 tahun | Mengenali buah dari gambar, bayangan, dan nama |
+| Lempar Bola | 2–3 tahun | Sebab-akibat, berhitung, memilih warna |
+| Teman Bentuk | 2,5–3,5 tahun | Mengenali bentuk |
+| Puzzle Belahan | 2,5–4 tahun | Memasangkan separuh gambar |
+| Hitung Kucing | 2,5–4 tahun | Berhitung 1 sampai 10 |
+| Dengar & Cari | 2–5 tahun | Warna, angka, dan kata dalam bahasa Indonesia dan Inggris |
+| Aku Bisa Sendiri | 2–4 tahun | Urutan sikat gigi, ke toilet, dan mandi |
+| Bentuk Berwarna | 3–4 tahun | Dua sifat sekaligus (bentuk dan warna) |
+| Kenal Huruf | 3–5 tahun | Nama dan bentuk huruf |
+
+Selain itu ada **Kamar Mars**, tempat bermain dengan Mars dan kucing yang sudah dikumpulkan.
+
+## Aturan main
+
+- Satu putaran berisi 5 bintang, kira-kira 2 sampai 3 menit.
+- Jawaban keliru tidak disalahkan. Pilihan yang keliru meredup, dan setelah dua kali keliru pilihan yang benar berdenyut.
+- Setiap putaran selesai, satu kucing teman Mars datang (ada delapan).
+- Semua game dimainkan di level yang sama. Setelah kesepuluh game selesai, level naik. Level 1 dan 2 memakai contoh gambar, level 3 dan 4 hanya menyebut nama. Di atas level 4 kesulitannya tetap yang tertinggi.
+- Setiap putaran dibuka dengan favorit si kecil: warna oranye, benda bulat, atau jeruk.
+
+## Untuk orang tua
+
+Tombol "Untuk orang tua" di menu berisi nama panggilan anak, pilihan suara, gaya suara, dan level. Semua itu, termasuk level dan koleksi kucing, hanya tersimpan di perangkat yang dipakai.
+
+## Catatan teknis
+
+- Satu berkas HTML dengan CSS dan JavaScript di dalamnya. Satu-satunya yang dimuat dari luar adalah huruf Fredoka dari Google Fonts.
+- Gambar dibuat dengan SVG, bunyi efek dengan Web Audio, suara bacaan dengan Web Speech.
+- Setiap game adalah satu entri di objek `GAMES` yang menghasilkan soal lewat fungsi `make`.
