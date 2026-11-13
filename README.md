@@ -8,7 +8,7 @@ Buka `index.html` di Chrome atau Safari. Suara bacaan memakai mesin suara bawaan
 
 ## Isi
 
-Dua belas game, semuanya dimainkan dengan ketukan:
+Lima belas game, dimainkan dengan ketukan, geseran, atau goresan jari:
 
 | Game | Usia | Yang dilatih |
 |---|---|---|
@@ -17,6 +17,8 @@ Dua belas game, semuanya dimainkan dengan ketukan:
 | Lempar Bola | 2–3 tahun | Sebab-akibat, berhitung, memilih warna |
 | Tepuk Nyamuk | 2,5–6 tahun | Ketangkasan: mengetuk sasaran yang terbang, lalu memilah nyamuk dari kupu-kupu |
 | Siram Bebek | 2,5–6 tahun | Ketangkasan: mengetuk bebek yang berenang, lalu memilih warna dan angka |
+| Pecah Balon | 2,5–6 tahun | Ketangkasan: memecahkan balon yang naik, lalu memilih warna dan angka |
+| Tangkap Buah | 3–6 tahun | Koordinasi mata dan tangan: menggeser keranjang, lalu menangkap satu jenis buah saja |
 | Teman Bentuk | 2,5–3,5 tahun | Mengenali bentuk |
 | Puzzle Belahan | 2,5–4 tahun | Memasangkan separuh gambar |
 | Hitung Kucing | 2,5–4 tahun | Berhitung 1 sampai 10 |
@@ -24,6 +26,7 @@ Dua belas game, semuanya dimainkan dengan ketukan:
 | Aku Bisa Sendiri | 2–4 tahun | Urutan sikat gigi, ke toilet, dan mandi |
 | Bentuk Berwarna | 3–4 tahun | Dua sifat sekaligus (bentuk dan warna) |
 | Kenal Huruf | 3–5 tahun | Nama dan bentuk huruf |
+| Tulis Huruf | 3,5–6 tahun | Menulis huruf dengan mengikuti titik-titik sesuai urutan goresan |
 
 Selain itu ada **Kamar Mars**, tempat bermain dengan Mars dan kucing yang sudah dikumpulkan.
 

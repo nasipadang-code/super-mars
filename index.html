@@ -169,6 +169,16 @@ h1 em{font-style:normal;color:var(--yellow)}
 .sprite.flutter svg{animation:flutter .35s ease-in-out infinite alternate}
 .sprite.wiggle svg{animation:wiggle .5s}
 .sprite.gone{opacity:0;pointer-events:none}
+.sprite.nohit{pointer-events:none}
+.sprite .num.hi{top:27%}
+.arena.sky{background:linear-gradient(#CFEBFF 0 86%,#8FCB6B 86% 100%)}
+.basket{position:absolute;left:0;bottom:6px;width:120px;height:70px;pointer-events:none;z-index:2}
+.basket svg{display:block;width:100%;height:100%}
+.field.padmode{display:grid;place-items:center}
+.pad{width:min(100%,46vh,420px);aspect-ratio:1;background:#fff;border-radius:28px;box-shadow:0 6px 0 var(--star-empty);touch-action:none;cursor:crosshair}
+.pad svg{display:block;width:100%;height:100%;pointer-events:none}
+.pad .next{animation:blink .6s ease-in-out infinite alternate}
+@keyframes blink{from{opacity:.55}to{opacity:1}}
 .sprite .num{position:absolute;left:50%;top:47%;transform:translateX(-50%);font-weight:700;font-size:28px;line-height:1;color:var(--navy);pointer-events:none}
 .pow{position:absolute;font-weight:700;font-size:26px;color:var(--navy);text-shadow:0 2px 0 #fff;pointer-events:none;z-index:3;animation:floatup .8s ease-out forwards}
 @keyframes buzz{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
@@ -364,8 +374,10 @@ h1 em{font-style:normal;color:var(--yellow)}
     <p class="hint-text">Pilih suara yang paling enak didengar anak. Daftar ini berisi suara Bahasa Indonesia yang ada di perangkat.</p>
     <label for="styleSelect" style="margin-top:12px">Gaya suara</label>
     <select id="styleSelect">
-      <option value="anak">Anak-anak (tinggi dan riang)</option>
-      <option value="kakak">Kakak (lebih lembut)</option>
+      <option value="alami">Alami (disarankan)</option>
+      <option value="kakak">Ceria (sedikit lebih tinggi)</option>
+      <option value="anak">Anak-anak (tinggi, kalimat dipenggal)</option>
+      <option value="mati">Tanpa suara bacaan</option>
     </select>
     <h3>Cara main</h3>
     <ul>
@@ -669,7 +681,7 @@ h1 em{font-style:normal;color:var(--yellow)}
       }
     }
   };
-  var ORDER = ["warna","buah","bola","nyamuk","bebek","bentuk","puzzle","hitung","dengar","rutin","campur","huruf"];
+  var ORDER = ["warna","buah","bola","nyamuk","bebek","balon","tangkap","bentuk","puzzle","hitung","dengar","rutin","campur","huruf","tulis"];
 
   // Teman-teman Mars: satu kucing baru datang setiap putaran selesai, di game mana pun.
   var CATS = [
@@ -942,7 +954,7 @@ h1 em{font-style:normal;color:var(--yellow)}
 
 
   var ROUND = 5;
-  var PRAISE = ["Yeay, hebat","Wah, pintar","Asyik, betul","Hore, bagus sekali","Mantap"];
+  var PRAISE = ["Hebat","Pintar","Betul","Bagus sekali","Mantap"];
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.4l-6.1 3.4 1.4-6.8L2.2 9.3l6.9-.8z"/></svg>';
   var MINI_MARS = '<svg viewBox="8 4 114 90" aria-hidden="true"><use href="#mars" width="130" height="150"/></svg>';
 
@@ -1007,14 +1019,19 @@ h1 em{font-style:normal;color:var(--yellow)}
   // Nada bicara: bertanya dengan ceria, berseru saat memuji, mengoreksi dengan lembut.
   // Dua gaya: "anak" bernada tinggi dan riang seperti suara anak kecil, "kakak" lebih lembut.
   var STYLES = {
+    // "alami": suara perangkat apa adanya, hanya sedikit lebih cerah. Paling enak didengar lama.
+    alami: { ask:{ rate:0.95, pitch:1.1 },  cheer:{ rate:1.0,  pitch:1.2 },  wow:{ rate:1.02, pitch:1.25 }, soft:{ rate:0.92, pitch:1.05 } },
     anak:  { ask:{ rate:0.96, pitch:1.7 },  cheer:{ rate:1.04, pitch:1.8 },  wow:{ rate:1.12, pitch:2.0 }, soft:{ rate:0.9,  pitch:1.6 } },
     kakak: { ask:{ rate:0.9,  pitch:1.4 },  cheer:{ rate:1.0,  pitch:1.55 }, wow:{ rate:1.08, pitch:1.8 }, soft:{ rate:0.86, pitch:1.3 } }
   };
-  var voiceStyle = load("mars-gaya") === "kakak" ? "kakak" : "anak";
-  var MOODS = STYLES[voiceStyle];
+  var voiceStyle = load("mars-gaya");
+  if (!STYLES[voiceStyle] && voiceStyle !== "mati") voiceStyle = "alami";
+  var MOODS = STYLES[voiceStyle] || STYLES.alami;
   // Intonasi: kalimat dipecah per jeda, lalu tiap potongan diberi tinggi nada berbeda supaya naik turun seperti orang bercerita.
   var LILT = [0, 0.14, -0.12, 0.08];
   function melody(parts, mood){
+    // Hanya gaya "anak" yang dipecah per jeda. Gaya lain dibaca utuh supaya tidak terputus-putus.
+    if (voiceStyle !== "anak") return parts;
     var out = [];
     parts.forEach(function(p){
       if (p.lang === "en" || p.pitch) { out.push(p); return; }
@@ -1029,10 +1046,10 @@ h1 em{font-style:normal;color:var(--yellow)}
     return out;
   }
   function speak(parts, mood){
-    if (!hasSpeech) return;
+    if (!hasSpeech || voiceStyle === "mati") return;
     if (typeof parts === "string"){
       // Saat memuji, seruan pertama diucapkan lebih tinggi dan riang daripada kalimat sesudahnya.
-      var m1 = mood === "cheer" ? parts.match(/^(.+?[!.])\s+(.+)$/) : null;
+      var m1 = (mood === "cheer" && voiceStyle === "anak") ? parts.match(/^(.+?[!.])\s+(.+)$/) : null;
       parts = m1 ? [{ t:m1[1], lang:"id", mood:"wow" }, { t:m1[2], lang:"id" }] : [{ t:parts, lang:"id" }];
     }
     utter(melody(parts, mood), mood, !plainVoice);
@@ -1146,7 +1163,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     $("like").textContent = q.like;
     sample.innerHTML = q.sample;
     // Tanpa suara bacaan, anak belum bisa membaca nama, jadi contoh gambar selalu tampil.
-    var auto = !voiceOK && !g.noAuto;
+    var auto = (!voiceOK || voiceStyle === "mati") && !g.noAuto;
     sample.hidden = !q.sample || !(st.sample || auto);
     if (!st.sample && auto && q.reveal) sample.innerHTML = q.reveal;
     var scene = $("scene");
@@ -1275,8 +1292,8 @@ h1 em{font-style:normal;color:var(--yellow)}
     state.round = (parseInt(load("mars-putaran"), 10) || 0) + 1; save("mars-putaran", String(state.round));
     drawStars();
     show("game");
-    stopArcade();
-    if (state.game.arcade) startArcade(); else newQuestion();
+    stopArcade(); field.classList.remove("padmode");
+    if (state.game.arcade) startArcade(); else if (state.game.trace) startTrace(); else newQuestion();
   }
   function goMenu(){
     clearTimeout(state.timer);
@@ -1385,12 +1402,193 @@ h1 em{font-style:normal;color:var(--yellow)}
     }
   };
 
+  // ---------- Pecah Balon ----------
+  function popSound(){ noise(0.07, 2600, 0.5); tone(700, 0, 0.08, "square", 0.08); }
+  GAMES.balon = {
+    title:"Pecah Balon", age:"2,5–6 tahun", brand:"#9C36B5", deep:"#702682", pill:"Pecahkan", arcade:true, motion:"rise", arena:"air", boxed:true,
+    icon:function(){ return balloonSVG(COLORS.merah); },
+    stages:[
+      { desc:"Balon naik pelan",   count:4, speed:55,  need:3, mode:"any"    },
+      { desc:"Balon lebih cepat",  count:5, speed:95,  need:4, mode:"any"    },
+      { desc:"Pilih warna balon",  count:6, speed:90,  need:3, mode:"color"  },
+      { desc:"Pilih angka balon",  count:6, speed:105, need:3, mode:"number" }
+    ],
+    pow:"Dor!", hitSound:popSound, cheer:"Balonnya pecah semua!",
+    tip:"Tiup balon sungguhan, lalu tepuk ke atas bergantian supaya tidak jatuh.",
+    target:function(st, first, last){
+      if (st.mode === "color"){
+        var c = first ? "oranye" : pick(without(ALL_COLORS, [last]));
+        return { key:c, color:c, word:"balon", like:"warna " + c, ask:"Pecahkan balon " + c + "!", sample:balloonSVG(COLORS[c]), match:function(d){ return d.color === c; } };
+      }
+      if (st.mode === "number"){
+        var n = pick(without(range(1, 9), [last]));
+        return { key:n, num:n, word:"balon", like:"angka " + n, ask:"Pecahkan balon angka " + NUM_ID[n] + "!", sample:tileSVG(n, "biru"), match:function(d){ return d.num === n; } };
+      }
+      return { key:"balon", word:"balon", like:"pecahkan semuanya", ask:"Pecahkan balonnya!", sample:"", match:function(){ return true; } };
+    },
+    sprite:function(st, target, force){
+      var c = pick(ALL_COLORS), n = 0;
+      if (st.mode === "color" && force) c = target.color;
+      if (st.mode === "number"){ n = force ? target.num : pick(range(1, 9)); c = pick(["oranye","biru","hijau","merah","ungu"]); }
+      return { kind:"balon", color:c, num:n, html:balloonSVG(COLORS[c]) + (n ? '<b class="num hi">' + n + '</b>' : ""), label:"Balon " + c + (n ? " angka " + NUM_ID[n] : ""), size:78, h:110, cls:"" };
+    },
+    wrong:function(d, t){
+      if (t.num) return "Itu angka " + NUM_ID[d.num] + ". Cari angka " + NUM_ID[t.num] + ", ya!";
+      return "Itu balon " + d.color + ". Cari balon " + t.color + ", ya!";
+    }
+  };
+
+  // ---------- Tangkap Buah ----------
+  var BASKET = '<svg viewBox="0 0 120 70" aria-hidden="true"><path d="M8 18h104l-12 46a8 8 0 0 1-8 6H28a8 8 0 0 1-8-6z" fill="#C98A4B"/>' +
+               '<path d="M22 34h76M26 50h68M40 20l6 48M60 20v48M80 20l-6 48" stroke="#A56B32" stroke-width="4" fill="none"/><rect x="2" y="10" width="116" height="14" rx="7" fill="#A56B32"/></svg>';
+  GAMES.tangkap = {
+    title:"Tangkap Buah", age:"3–6 tahun", brand:"#5C7C1F", deep:"#435B14", pill:"Geser keranjang", arcade:true, motion:"fall", arena:"sky", catcher:true, boxed:true,
+    icon:function(){ return fruitSVG("apel"); },
+    stages:[
+      { desc:"Tangkap semua, pelan",       count:2, speed:70,  need:3, mode:"any"   },
+      { desc:"Tangkap semua, lebih cepat", count:3, speed:110, need:4, mode:"any"   },
+      { desc:"Tangkap satu jenis buah",    count:4, speed:105, need:3, mode:"fruit" },
+      { desc:"Satu jenis buah, cepat",     count:5, speed:140, need:3, mode:"fruit" }
+    ],
+    pow:"Hap!", hitSound:function(){ bell(660, 0, 0.2); }, cheer:"Keranjangnya penuh!",
+    tip:"Main lempar tangkap dengan jeruk atau bola kecil, mulai dari jarak dekat.",
+    target:function(st, first, last){
+      if (st.mode === "fruit"){
+        var f = first ? "jeruk" : pick(without(FRUIT_NAMES, [last]));
+        return { key:f, fruit:f, word:f, like:"tangkap yang ini saja", ask:"Tangkap " + f + " saja!", sample:fruitSVG(f, false), match:function(d){ return d.fruit === f; } };
+      }
+      return { key:"buah", word:"buah", like:"geser keranjangnya", ask:"Geser keranjang, tangkap buahnya!", sample:"", match:function(){ return true; } };
+    },
+    sprite:function(st, target, force){
+      var f = (st.mode === "fruit" && force) ? target.fruit : pick(FRUIT_NAMES);
+      return { kind:"buah", fruit:f, html:fruitSVG(f, false), label:f, size:68, cls:"nohit" };
+    },
+    wrong:function(d, t){ return "Itu " + d.fruit + ". Tangkap " + t.fruit + " saja, ya!"; }
+  };
+
+  // ================= Tulis Huruf =================
+  // Huruf digambar sebagai deretan titik. Anak menyeret jari (atau mengetuk) dari titik ke titik sesuai urutan goresan.
+  function arcPts(cx, cy, rx, ry, a0, a1, n){
+    var r = [];
+    for (var i=0;i<n;i++){ var a = (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180; r.push([Math.round(cx + rx * Math.cos(a)), Math.round(cy + ry * Math.sin(a))]); }
+    return r;
+  }
+  function col(x){ return [[x,12],[x,31],[x,50],[x,69],[x,88]]; }
+  var STROKES = {
+    O:[arcPts(50,50,36,38,-90,-450,13)],
+    I:[col(50)],
+    L:[col(30).concat([[49,88],[68,88]])],
+    T:[[[20,12],[40,12],[60,12],[80,12]], col(50)],
+    H:[col(25), col(75), [[25,50],[42,50],[58,50],[75,50]]],
+    V:[[[20,12],[30,37],[40,62],[50,88],[60,62],[70,37],[80,12]]],
+    A:[[[50,12],[40,37],[30,62],[20,88]], [[50,12],[60,37],[70,62],[80,88]], [[33,62],[50,62],[67,62]]],
+    M:[[[18,88],[18,62],[18,37],[18,12],[34,37],[50,62],[66,37],[82,12],[82,37],[82,62],[82,88]]],
+    N:[[[25,88],[25,62],[25,37],[25,12],[42,37],[58,62],[75,88],[75,62],[75,37],[75,12]]],
+    C:[arcPts(52,50,36,38,-45,-315,10)],
+    U:[[[25,12],[25,35],[25,58]].concat(arcPts(50,60,25,28,180,0,5).slice(1,4)).concat([[75,58],[75,35],[75,12]])],
+    D:[col(28), arcPts(28,50,46,38,-90,90,8)],
+    J:[[[64,12],[64,35],[64,58]].concat(arcPts(44,62,20,26,0,180,5).slice(1))],
+    S:[[[72,24],[58,13],[40,13],[28,24],[32,40],[50,50],[68,60],[72,76],[60,87],[42,87],[28,76]]],
+    E:[col(30), [[30,12],[50,12],[70,12]], [[30,50],[48,50],[64,50]], [[30,88],[50,88],[70,88]]],
+    B:[col(28), arcPts(28,31,36,19,-90,90,6), arcPts(28,69,40,19,-90,90,6)],
+    P:[col(28), arcPts(28,33,38,21,-90,90,6)],
+    K:[col(28), [[72,12],[57,25],[42,38],[28,50]], [[28,50],[42,62],[57,75],[72,88]]],
+    R:[col(28), arcPts(28,31,36,19,-90,90,6), [[28,50],[43,63],[58,76],[72,88]]]
+  };
+  GAMES.tulis = {
+    title:"Tulis Huruf", age:"3,5–6 tahun", brand:"#0B7285", deep:"#085566", pill:"Ayo menulis", trace:true,
+    icon:function(){ return wrap('<path d="M22 84l8-26 40-40 18 18-40 40z" fill="#FBD75B"/><path d="M22 84l8-26 18 18z" fill="#F8CFAE"/><path d="M22 84l3-9 6 6z" fill="#221A52"/><path d="M62 26l18 18" stroke="#C9981C" stroke-width="4"/>'); },
+    stages:[
+      { desc:"Garis lurus dan lingkaran: O, I, L, T", pool:["O","I","L","T"],         tol:17 },
+      { desc:"Garis miring: H, V, A, M, N",           pool:["H","V","A","M","N"],     tol:15 },
+      { desc:"Garis lengkung: C, U, D, J, S",         pool:["C","U","D","J","S"],     tol:13 },
+      { desc:"Gabungan: E, B, P, K, R",               pool:["E","B","P","K","R"],     tol:11 }
+    ]
+  };
+  var trace = { letter:"", strokes:[], si:0, di:0, tol:15, done:false, down:false, pad:null, last:null };
+  function pts(a){ return a.map(function(p){ return p[0] + "," + p[1]; }).join(" "); }
+  function drawTrace(){
+    var h = "", brand = state.game.brand;
+    trace.strokes.forEach(function(s){ h += '<polyline points="' + pts(s) + '" fill="none" stroke="#E9E3D4" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>'; });
+    trace.strokes.forEach(function(s, i){
+      var n = trace.done || i < trace.si ? s.length : (i === trace.si ? trace.di : 0);
+      if (n >= 2) h += '<polyline points="' + pts(s.slice(0, n)) + '" fill="none" stroke="' + brand + '" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>';
+      else if (n === 1) h += '<circle cx="' + s[0][0] + '" cy="' + s[0][1] + '" r="6.5" fill="' + brand + '"/>';
+    });
+    if (!trace.done){
+      trace.strokes.forEach(function(s, i){
+        s.forEach(function(p, j){
+          if (i < trace.si || (i === trace.si && j < trace.di)) return;
+          var next = i === trace.si && j === trace.di;
+          h += next ? '<circle class="next" cx="' + p[0] + '" cy="' + p[1] + '" r="8.5" fill="#FBD75B" stroke="#221A52" stroke-width="2.5"/>'
+                    : '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.6" fill="#fff" stroke="#221A52" stroke-width="1.8" opacity=".7"/>';
+        });
+        // nomor urutan goresan di titik awalnya
+        if (i > trace.si || (i === trace.si && trace.di === 0)) h += '<text x="' + (s[0][0] - 12) + '" y="' + (s[0][1] - 3) + '" font-size="9" font-weight="700" fill="#221A52" font-family="Fredoka, sans-serif">' + (i + 1) + '</text>';
+      });
+    }
+    trace.pad.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + h + '</svg>';
+  }
+  function traceAt(e){
+    if (trace.done || state.locked) return;
+    var r = trace.pad.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100, moved = false;
+    for (var guard = 0; guard < 4; guard++){
+      var p = trace.strokes[trace.si][trace.di];
+      if (Math.hypot(p[0] - x, p[1] - y) > trace.tol) break;
+      tone(392 + trace.di * 36, 0, 0.12, "sine", 0.22);
+      trace.di++; moved = true;
+      if (trace.di >= trace.strokes[trace.si].length){ trace.si++; trace.di = 0; }
+      if (trace.si >= trace.strokes.length){ traceDone(); return; }
+    }
+    if (moved) drawTrace();
+  }
+  function traceDone(){
+    var L = trace.letter, p = withName(pick(PRAISE));
+    trace.done = true; state.locked = true; drawTrace();
+    state.stars++; drawStars(); soundRight(); confetti(26);
+    peekCat.classList.add("cheer"); peekKid.classList.add("cheer");
+    setNote(p + " Ini huruf " + L + ".");
+    speak(p + " Ini huruf " + LETTER_SAY[L] + "!", "cheer");
+    afterSpeech(function(){
+      peekCat.classList.remove("cheer"); peekKid.classList.remove("cheer");
+      if (state.stars >= ROUND){ field.classList.remove("padmode"); field.innerHTML = ""; finish(); } else nextLetter(false);
+    }, 1600, 8000);
+  }
+  function nextLetter(first){
+    var st = state.game.stages[state.stage];
+    if (first || !trace.queue || !trace.queue.length){
+      trace.queue = shuffle(without(st.pool, [trace.last]));
+      if (first && st.pool.indexOf("O") >= 0) trace.queue = ["O"].concat(without(trace.queue, ["O"]));
+    }
+    var L = trace.queue.shift();
+    trace.letter = L; trace.last = L; trace.strokes = STROKES[L]; trace.si = 0; trace.di = 0; trace.tol = st.tol; trace.done = false;
+    state.q = { ask:"Ayo tulis huruf " + LETTER_SAY[L] + ". Ikuti titik kuning.", tip:"Tulis huruf " + L + " besar-besar dengan jari di pasir, tepung, atau di udara." };
+    word.textContent = "huruf " + L; $("like").textContent = "ikuti titik kuning";
+    sample.innerHTML = ""; sample.hidden = true;
+    setNote(""); state.locked = false;
+    drawTrace(); ask();
+  }
+  function startTrace(){
+    field.innerHTML = ""; field.removeAttribute("data-n");
+    field.classList.remove("tall","has-scene"); field.classList.add("padmode");
+    $("scene").hidden = true;
+    var pad = document.createElement("div");
+    pad.className = "pad"; pad.id = "pad"; pad.setAttribute("role", "img"); pad.setAttribute("aria-label", "Papan tulis huruf");
+    pad.addEventListener("pointerdown", function(e){ e.preventDefault(); trace.down = true; try { pad.setPointerCapture(e.pointerId); } catch (x) {} traceAt(e); });
+    pad.addEventListener("pointermove", function(e){ if (trace.down) traceAt(e); });
+    pad.addEventListener("pointerup", function(){ trace.down = false; });
+    pad.addEventListener("pointercancel", function(){ trace.down = false; });
+    field.appendChild(pad); trace.pad = pad; trace.last = null;
+    nextLetter(true);
+  }
+
   var arcade = { raf:0, sprites:[], hits:0, st:null, target:null, last:0, W:0, H:0, locked:false, boost:1, lastKey:null, on:false };
   function stopArcade(){
     arcade.on = false;
     cancelAnimationFrame(arcade.raf);
     arcade.sprites = [];
-    field.classList.remove("arena","air","pond");
+    field.classList.remove("arena","air","pond","sky");
   }
   function arenaSize(){ var r = field.getBoundingClientRect(); arcade.W = r.width; arcade.H = r.height; }
   function place(s){ s.el.style.transform = "translate(" + s.x.toFixed(1) + "px," + s.y.toFixed(1) + "px)"; }
@@ -1399,8 +1597,15 @@ h1 em{font-style:normal;color:var(--yellow)}
     var g = state.game, st = arcade.st, d = g.sprite(st, arcade.target, force, arcade.sprites);
     var el = document.createElement("button");
     el.className = "sprite " + (d.cls || ""); el.innerHTML = d.html; el.setAttribute("aria-label", d.label);
-    el.style.width = el.style.height = d.size + "px";
-    var s = { el:el, d:d, size:d.size, dead:false }, sp = st.speed * arcade.boost;
+    el.style.width = d.size + "px"; el.style.height = (d.h || d.size) + "px";
+    var s = { el:el, d:d, size:d.size, h:d.h || d.size, dead:false }, sp = st.speed * arcade.boost;
+    if (g.motion === "rise" || g.motion === "fall"){
+      var up = g.motion === "rise";
+      s.vy = (up ? -1 : 1) * sp * (0.75 + Math.random() * 0.5); s.vx = 0;
+      s.x0 = 6 + Math.random() * Math.max(1, arcade.W - d.size - 12); s.x = s.x0; s.ph = Math.random() * 6.283;
+      if (inside) s.y = Math.random() * (arcade.H * (up ? 0.9 : 0.45)) + (up ? arcade.H * 0.1 : 0);
+      else s.y = up ? arcade.H + Math.random() * arcade.H * 0.5 : -s.h - Math.random() * arcade.H * 0.7;
+    } else
     if (g.motion === "lane"){
       // tiga jalur air; pilih jalur yang paling sepi
       var used = [0,0,0]; arcade.sprites.forEach(function(o){ used[o.lane]++; });
@@ -1414,7 +1619,7 @@ h1 em{font-style:normal;color:var(--yellow)}
       s.x = Math.random() * Math.max(1, arcade.W - d.size); s.y = Math.random() * Math.max(1, arcade.H - d.size);
       var a = Math.random() * 6.283; s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp; s.turn = 0.4 + Math.random();
     }
-    el.addEventListener("pointerdown", function(e){ e.preventDefault(); hitSprite(s); });
+    if (!g.catcher) el.addEventListener("pointerdown", function(e){ e.preventDefault(); hitSprite(s); });
     field.appendChild(el); arcade.sprites.push(s); markOk(s); place(s);
     return s;
   }
@@ -1433,10 +1638,19 @@ h1 em{font-style:normal;color:var(--yellow)}
   function tick(t){
     if (!arcade.on) return;
     var dt = Math.min((t - arcade.last) / 1000, 0.05); arcade.last = t;
-    var lane = state.game.motion === "lane", sp = arcade.st.speed * arcade.boost;
+    var motion = state.game.motion, lane = motion === "lane", sp = arcade.st.speed * arcade.boost;
     arcade.sprites.slice().forEach(function(s){
       if (s.dead) return;
-      if (lane){
+      if (motion === "rise"){
+        s.y += s.vy * dt; s.ph += dt * 2; s.x = s.x0 + Math.sin(s.ph) * 10;
+        if (s.y < -s.h - 10) { dropSprite(s); return; }
+      } else if (motion === "fall"){
+        s.y += s.vy * dt;
+        // tertangkap bila bagian bawah buah menyentuh mulut keranjang
+        var top = arcade.H - 64, cx = s.x + s.size / 2;
+        if (s.y + s.h >= top && s.y + s.h <= top + 34 && Math.abs(cx - (arcade.bx + 60)) < 58) { hitSprite(s); if (!s.dead) { s.dead = true; s.el.classList.add("gone"); setTimeout(function(){ dropSprite(s); }, 250); } return; }
+        if (s.y > arcade.H + 10) { dropSprite(s); return; }
+      } else if (lane){
         s.x += s.vx * dt;
         if ((s.dir > 0 && s.x > arcade.W + 10) || (s.dir < 0 && s.x < -s.size - 10)) { dropSprite(s); return; }
       } else {
@@ -1502,6 +1716,19 @@ h1 em{font-style:normal;color:var(--yellow)}
       else { setTarget(false); arcade.locked = false; }
     }, 1200, 8000);
   }
+  // Keranjang mengikuti jari ke kiri dan kanan.
+  function moveBasket(x){
+    arcade.bx = Math.max(0, Math.min(arcade.W - 120, x - 60));
+    if (arcade.basket) arcade.basket.style.transform = "translateX(" + arcade.bx.toFixed(1) + "px)";
+  }
+  function basketEvent(e){
+    if (!arcade.on || !arcade.basket) return;
+    e.preventDefault();
+    moveBasket(e.clientX - field.getBoundingClientRect().left);
+  }
+  field.addEventListener("pointerdown", basketEvent);
+  field.addEventListener("pointermove", basketEvent);
+
   function startArcade(){
     var g = state.game;
     stopArcade();
@@ -1514,6 +1741,11 @@ h1 em{font-style:normal;color:var(--yellow)}
     $("scene").hidden = true;
     arenaSize();
     arcade.on = true;
+    if (g.catcher){
+      var bk = document.createElement("div");
+      bk.className = "basket"; bk.id = "basket"; bk.innerHTML = BASKET;
+      field.appendChild(bk); arcade.basket = bk; moveBasket(arcade.W / 2);
+    } else arcade.basket = null;
     setTarget(true);
     refill(true);
     arcade.last = performance.now();
@@ -1767,9 +1999,9 @@ h1 em{font-style:normal;color:var(--yellow)}
   var styleSelect = $("styleSelect");
   styleSelect.value = voiceStyle;
   styleSelect.addEventListener("change", function(){
-    voiceStyle = styleSelect.value === "kakak" ? "kakak" : "anak";
-    MOODS = STYLES[voiceStyle]; save("mars-gaya", voiceStyle);
-    initAudio(); speak("Yeay! Halo, aku Super Mars. Ayo main!", "cheer");
+    voiceStyle = (STYLES[styleSelect.value] || styleSelect.value === "mati") ? styleSelect.value : "alami";
+    MOODS = STYLES[voiceStyle] || STYLES.alami; save("mars-gaya", voiceStyle);
+    initAudio(); speak("Halo, aku Super Mars. Ayo main!", "cheer");
   });
   $("parentBtn").addEventListener("click", function(){ drawStages(); drawVoices(); $("panel").classList.add("on"); });
   $("closePanel").addEventListener("click", function(){ $("panel").classList.remove("on"); });
