@@ -8,13 +8,15 @@ Buka `index.html` di Chrome atau Safari. Suara bacaan memakai mesin suara bawaan
 
 ## Isi
 
-Sepuluh game, semuanya dimainkan dengan ketukan:
+Dua belas game, semuanya dimainkan dengan ketukan:
 
 | Game | Usia | Yang dilatih |
 |---|---|---|
 | Balon Warna | 2–3 tahun | Mengenali warna |
 | Tebak Buah | 2–3 tahun | Mengenali buah dari gambar, bayangan, dan nama |
 | Lempar Bola | 2–3 tahun | Sebab-akibat, berhitung, memilih warna |
+| Tepuk Nyamuk | 2,5–6 tahun | Ketangkasan: mengetuk sasaran yang terbang, lalu memilah nyamuk dari kupu-kupu |
+| Siram Bebek | 2,5–6 tahun | Ketangkasan: mengetuk bebek yang berenang, lalu memilih warna dan angka |
 | Teman Bentuk | 2,5–3,5 tahun | Mengenali bentuk |
 | Puzzle Belahan | 2,5–4 tahun | Memasangkan separuh gambar |
 | Hitung Kucing | 2,5–4 tahun | Berhitung 1 sampai 10 |
@@ -30,7 +32,7 @@ Selain itu ada **Kamar Mars**, tempat bermain dengan Mars dan kucing yang sudah 
 - Satu putaran berisi 5 bintang, kira-kira 2 sampai 3 menit.
 - Jawaban keliru tidak disalahkan. Pilihan yang keliru meredup, dan setelah dua kali keliru pilihan yang benar berdenyut.
 - Setiap putaran selesai, satu kucing teman Mars datang (ada delapan).
-- Semua game dimainkan di level yang sama. Setelah kesepuluh game selesai, level naik. Level 1 dan 2 memakai contoh gambar, level 3 dan 4 hanya menyebut nama. Di atas level 4 kesulitannya tetap yang tertinggi.
+- Semua game dimainkan di level yang sama. Setelah semua game selesai, level naik. Level 1 dan 2 memakai contoh gambar, level 3 dan 4 hanya menyebut nama. Di atas level 4 soal tetap di tingkat tertinggi, dan game ketangkasan makin cepat tiap naik level.
 - Setiap putaran dibuka dengan favorit si kecil: warna oranye, benda bulat, atau jeruk.
 
 ## Untuk orang tua
