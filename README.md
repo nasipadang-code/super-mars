@@ -8,7 +8,7 @@ Buka `index.html` di Chrome atau Safari. Suara bacaan memakai mesin suara bawaan
 
 ## Isi
 
-Lima belas game, dimainkan dengan ketukan, geseran, atau goresan jari:
+Dua puluh dua game, dimainkan dengan ketukan, geseran, atau goresan jari:
 
 | Game | Usia | Yang dilatih |
 |---|---|---|
@@ -25,6 +25,13 @@ Lima belas game, dimainkan dengan ketukan, geseran, atau goresan jari:
 | Dengar & Cari | 2–5 tahun | Warna, angka, dan kata dalam bahasa Indonesia dan Inggris |
 | Aku Bisa Sendiri | 2–4 tahun | Urutan sikat gigi, ke toilet, dan mandi |
 | Bentuk Berwarna | 3–4 tahun | Dua sifat sekaligus (bentuk dan warna) |
+| Misi Super Mars | 3–6 tahun | Cerita penyelamatan berisi lima rintangan dari lima game berbeda |
+| Ingat Kartu | 3–6 tahun | Daya ingat: mencari kartu berpasangan, 4 sampai 12 kartu |
+| Ikuti Mars | 3,5–6 tahun | Daya ingat urutan: meniru urutan tombol yang makin panjang |
+| Mana yang Beda? | 3–6 tahun | Mengelompokkan: mencari satu gambar yang tidak sekelompok |
+| Lanjutkan Pola | 3–6 tahun | Pola berulang dan urutan angka |
+| Tambah Kucing | 3,5–6 tahun | Penjumlahan dengan benda, sampai 10 |
+| Dapur Mars | 3–6 tahun | Berhitung sambil memenuhi pesanan jus buah |
 | Kenal Huruf | 3–5 tahun | Nama dan bentuk huruf |
 | Tulis Huruf | 3,5–6 tahun | Menulis huruf dengan mengikuti titik-titik sesuai urutan goresan |
 

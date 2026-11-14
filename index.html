@@ -56,6 +56,47 @@ h1 em{font-style:normal;color:var(--yellow)}
 }
 .game-tile:active{transform:translateY(4px);box-shadow:0 3px 0 var(--d)}
 #menu>.bar,#menu>.hero,#menu>h1,#menu>p,#menu>.room-tile,#menu>.ch-box,#menu>.games,#menu>.menu-actions{width:100%;max-width:560px;align-self:center}
+.grp-title{grid-column:1/-1;margin:8px 0 0;font-size:17px;font-weight:700;color:#fff;opacity:.9}
+.row-pat{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;background:#fff;border-radius:20px;padding:8px 10px;box-shadow:0 4px 0 var(--star-empty)}
+.row-pat svg{width:clamp(36px,11vw,54px);height:clamp(36px,11vw,54px)}
+.qbox{width:clamp(40px,12vw,58px);height:clamp(40px,12vw,58px);border:3px dashed var(--navy);border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:26px}
+.qbox.ok{border-style:solid;border-color:#22A55B}
+.qbox svg{width:86%;height:86%}
+.sum{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border-radius:20px;padding:8px 12px;box-shadow:0 4px 0 var(--star-empty)}
+.sum .grp{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:150px}
+.sum svg{width:42px;height:38px}
+.sum[data-c="7"] svg,.sum[data-c="8"] svg,.sum[data-c="9"] svg,.sum[data-c="10"] svg{width:32px;height:29px}
+.sum b{font-weight:700;font-size:32px}
+.field.memory{grid-template-columns:repeat(var(--cols),auto);gap:10px}
+.field.memory[data-cols="2"]{--size:min(38vw,21vh,170px)}
+.field.memory[data-cols="3"]{--size:min(27vw,21vh,150px)}
+.field.memory[data-cols="4"]{--size:min(20.5vw,15vh,120px)}
+.mcard{position:relative;width:var(--size);aspect-ratio:1;border:0;border-radius:18px;padding:0;cursor:pointer;touch-action:none;background:var(--brand);box-shadow:0 5px 0 var(--brand-deep)}
+.mcard span{position:absolute;display:block}
+.mcard .back{inset:24%;opacity:.9}
+.mcard .front{inset:9%;display:none}
+.mcard svg{display:block;width:100%;height:100%}
+.mcard.up{background:#fff;box-shadow:0 5px 0 var(--star-empty)}
+.mcard.up .front{display:block}
+.mcard.up .back{display:none}
+.mcard.matched{opacity:.5}
+.field.simon{grid-template-columns:repeat(2,auto);gap:14px;--size:min(40vw,21vh,180px)}
+.pad4{width:var(--size);aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;touch-action:none;opacity:.6;transition:opacity .1s,transform .1s}
+.pad4 svg{display:block;width:100%;height:100%}
+.pad4.lit{opacity:1;transform:scale(1.1)}
+.order{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;background:#fff;border-radius:20px;padding:8px 14px;box-shadow:0 4px 0 var(--star-empty)}
+.order .grp{display:flex;align-items:center;gap:2px}
+.order .grp.ok{opacity:.35}
+.order svg{width:38px;height:38px}
+.order svg.got{opacity:.3}
+.glass{width:110px;height:110px}
+.field.kitchen{display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center}
+.bowl{width:100%;max-width:400px;min-height:96px;border-radius:14px 14px 80px 80px;background:#fff;border:5px solid var(--star-empty);display:flex;flex-wrap:wrap;gap:2px;align-items:center;justify-content:center;padding:8px 18px}
+.bowl svg{width:44px;height:44px}
+.pantry{display:flex;gap:12px;justify-content:center}
+.pantry button{width:min(21vw,96px);aspect-ratio:1;border:0;border-radius:20px;background:#fff;box-shadow:0 5px 0 var(--star-empty);padding:8px;cursor:pointer;touch-action:none}
+.pantry button.wiggle{animation:wiggle .5s}
+.pantry svg{display:block;width:100%;height:100%}
 .game-tile>svg{width:46px;height:46px;margin-bottom:auto}
 .check{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:var(--navy);display:grid;place-items:center}
 .check svg{width:20px;height:20px}
@@ -381,7 +422,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     <button class="ghost" id="parentBtn">Untuk orang tua</button>
   </div>
   <p class="voice-status" id="voiceStatus" aria-live="polite"></p>
-  <p class="voice-status" style="opacity:.6">Versi 15</p>
+  <p class="voice-status" style="opacity:.6">Versi 16</p>
 </section>
 
 <!-- Panel orang tua -->
@@ -705,7 +746,15 @@ h1 em{font-style:normal;color:var(--yellow)}
       }
     }
   };
-  var ORDER = ["warna","buah","bola","nyamuk","bebek","balon","tangkap","bentuk","puzzle","hitung","dengar","rutin","campur","huruf","tulis"];
+  var GROUPS = [
+    { t:"Petualangan",     ids:["misi"] },
+    { t:"Ketangkasan",     ids:["nyamuk","bebek","balon","tangkap","bola"] },
+    { t:"Berpikir",        ids:["kartu","ikuti","beda","pola","puzzle"] },
+    { t:"Angka dan huruf", ids:["hitung","tambah","huruf","tulis"] },
+    { t:"Mengenal",        ids:["warna","buah","bentuk","campur","dengar"] },
+    { t:"Sehari-hari",     ids:["dapur","rutin"] }
+  ];
+  var ORDER = []; GROUPS.forEach(function(gr){ ORDER = ORDER.concat(gr.ids); });
 
   // Teman-teman Mars: satu kucing baru datang setiap putaran selesai, di game mana pun.
   var CATS = [
@@ -1188,9 +1237,14 @@ h1 em{font-style:normal;color:var(--yellow)}
     $("like").textContent = q.like;
     sample.innerHTML = q.sample;
     // Tanpa suara bacaan, anak belum bisa membaca nama, jadi contoh gambar selalu tampil.
-    var auto = (!voiceOK || voiceStyle === "mati") && !g.noAuto;
-    sample.hidden = !q.sample || !(st.sample || auto);
-    if (!st.sample && auto && q.reveal) sample.innerHTML = q.reveal;
+    var auto = (!voiceOK || voiceStyle === "mati") && !(q.noAuto !== undefined ? q.noAuto : g.noAuto);
+    var want = q.showSample !== undefined ? q.showSample : st.sample;
+    sample.hidden = !q.sample || !(want || auto);
+    if (!want && auto && q.reveal) sample.innerHTML = q.reveal;
+    // Misi meminjam soal dari game lain, jadi tampilan mengikuti soalnya.
+    field.classList.toggle("tall", q.tall !== undefined ? q.tall : !!g.tall);
+    sample.classList.toggle("boxed", q.boxed !== undefined ? q.boxed : !!g.boxed);
+    $("pillText").textContent = q.pill || g.pill;
     var scene = $("scene");
     scene.innerHTML = q.scene || ""; scene.hidden = !q.scene;
     field.classList.toggle("has-scene", !!q.scene);
@@ -1277,7 +1331,7 @@ h1 em{font-style:normal;color:var(--yellow)}
 
   function finish(){
     var levelUp = false, rose = false;
-    if (state.missRound <= 1 && tierOf(state.id) < 9){ own[state.id] = tierOf(state.id) + 1; save("mars-naik", JSON.stringify(own)); rose = true; }
+    if (state.missRound <= (state.game.slack || 1) && tierOf(state.id) < 9){ own[state.id] = tierOf(state.id) + 1; save("mars-naik", JSON.stringify(own)); rose = true; }
     if (doneNow.indexOf(state.id) < 0) doneNow.push(state.id);
     if (ORDER.every(function(id){ return doneNow.indexOf(id) >= 0; })){ level++; doneNow = []; levelUp = true; }
     saveProgress(); drawMenu();
@@ -1323,15 +1377,364 @@ h1 em{font-style:normal;color:var(--yellow)}
     state.round = (parseInt(load("mars-putaran"), 10) || 0) + 1; save("mars-putaran", String(state.round));
     drawStars();
     show("game");
-    stopArcade(); field.classList.remove("padmode");
-    if (state.game.arcade) startArcade(); else if (state.game.trace) startTrace(); else newQuestion();
+    stopArcade(); clearLater();
+    var g = state.game;
+    field.className = "field" + (g.tall ? " tall" : ""); field.removeAttribute("style"); field.removeAttribute("data-n");
+    $("scene").hidden = true; state.locked = false;
+    if (g.arcade) startArcade(); else if (g.trace) startTrace();
+    else if (g.mode === "memory") startMemory(); else if (g.mode === "simon") startSimon(); else if (g.mode === "cook") startCook();
+    else newQuestion();
   }
   function goMenu(){
     clearTimeout(state.timer);
-    stopArcade(); $("timebar").hidden = true;
+    stopArcade(); clearLater(); $("timebar").hidden = true;
     drawMenu();
     try { if (hasSpeech) speechSynthesis.cancel(); } catch (e) {}
     show("menu");
+  }
+
+  // ================= Gelombang baru: berpikir, berhitung, cerita =================
+
+  // ---------- Mana yang Beda? ----------
+  GAMES.beda = {
+    title:"Mana yang Beda?", age:"3–6 tahun", brand:"#862E9C", deep:"#5F1F70", pill:"Cari yang beda", noAuto:true,
+    icon:function(){ return wrap('<circle cx="27" cy="30" r="17" fill="#FBD75B"/><circle cx="73" cy="30" r="17" fill="#FBD75B"/><circle cx="27" cy="72" r="17" fill="#FBD75B"/><rect x="57" y="56" width="32" height="32" rx="6" fill="#fff"/>'); },
+    stages:[
+      { desc:"Beda jenis, 3 gambar",        n:3, kind:"category" },
+      { desc:"Beda jenis, 4 gambar",        n:4, kind:"category" },
+      { desc:"Beda warna atau bentuk",      n:4, kind:"look"     },
+      { desc:"Beda tipis: ukuran, simbol",  n:4, kind:"subtle"   }
+    ],
+    make:function(st, first){
+      var groups = {
+        buah:   function(){ return shuffle(FRUIT_NAMES).map(function(f){ return fruitSVG(f, false); }); },
+        kucing: function(){ return shuffle(CATS).map(function(c){ return catHead(c); }); },
+        angka:  function(){ return shuffle(range(1, 9)).map(function(n){ return tileSVG(n, "biru"); }); },
+        bentuk: function(){ var c = pick(ALL_COLORS); return shuffle(SHAPES).map(function(s){ return shapeSVG(s, COLORS[c], true); }); },
+        alat:   function(){ return shuffle(Object.keys(THINGS)).map(function(t){ return thingHTML(t); }); }
+      };
+      var same = [], odd, oddK = 1, n = st.n, i;
+      if (st.kind === "category"){
+        var names = first ? ["buah","kucing"] : shuffle(Object.keys(groups));
+        same = groups[names[0]]().slice(0, n - 1); odd = groups[names[1]]()[0];
+      } else {
+        var mode = st.kind === "look" ? pick(["warna","bentuk"]) : pick(["ukuran","simbol","warna dekat"]);
+        var s1 = pick(SHAPES), s2 = pick(without(SHAPES, [s1]));
+        var c1 = pick(ALL_COLORS), c2 = pick(without(ALL_COLORS, [c1].concat(COLOR_CLASH[c1] || [])));
+        var one;
+        if (mode === "warna"){ one = shapeSVG(s1, COLORS[c1], true); odd = shapeSVG(s1, COLORS[c2], true); }
+        else if (mode === "bentuk"){ one = shapeSVG(s1, COLORS[c1], true); odd = shapeSVG(s2, COLORS[c1], true); }
+        else if (mode === "ukuran"){ var f = pick(FRUIT_NAMES); one = fruitSVG(f, false); odd = one; oddK = 0.6; }
+        else if (mode === "simbol"){ one = null; same = shuffle("ABDEHKMS".split("")).slice(0, n - 1).map(function(L){ return tileSVG(L, "biru"); }); odd = tileSVG(pick(range(2, 9)), "biru"); }
+        else { one = shapeSVG(s1, COLORS.merah, true); odd = shapeSVG(s1, COLORS.oranye, true); }
+        if (one) for (i = 0; i < n - 1; i++) same.push(one);
+      }
+      return {
+        key:Math.random(), word:"yang beda", like:"cari yang tidak sama", name:"yang beda",
+        ask:"Mana yang beda sendiri?", sample:"",
+        items:same.map(function(h){ return { id:"sama", label:"Gambar", html:h, target:false }; }).concat([{ id:"beda", label:"Gambar", html:odd, target:true, k:oddK }]),
+        right:function(stars, p){ return { text:p + " Yang ini beda sendiri.", say:p + " Yang ini beda sendiri!" }; },
+        wrong:function(){ return "Itu ada temannya. Cari yang beda sendiri, ya!"; },
+        tip:"Taruh tiga sendok dan satu garpu, lalu tanya: mana yang beda?"
+      };
+    }
+  };
+
+  // ---------- Lanjutkan Pola ----------
+  GAMES.pola = {
+    title:"Lanjutkan Pola", age:"3–6 tahun", brand:"#2B8A3E", deep:"#1D6A2D", pill:"Apa berikutnya?", noAuto:true,
+    icon:function(){ return wrap('<circle cx="20" cy="50" r="15" fill="#FF8A1F"/><rect x="42" y="35" width="30" height="30" rx="6" fill="#fff"/><circle cx="86" cy="50" r="12" fill="#FF8A1F" opacity=".5"/>'); },
+    stages:[
+      { desc:"Selang-seling, 2 pilihan",  kind:"ab"  },
+      { desc:"Dua-satu, 3 pilihan",       kind:"aab" },
+      { desc:"Tiga gambar bergantian",    kind:"abc" },
+      { desc:"Urutan angka",              kind:"num" }
+    ],
+    make:function(st, first){
+      var pool = shuffle(FRUIT_NAMES);
+      if (first) pool = ["jeruk"].concat(without(pool, ["jeruk"]));
+      var A = pool[0], B = pool[1], C = pool[2], seq, ans, choices, num = st.kind === "num";
+      if (st.kind === "ab"){ seq = [A,B,A,B,A]; ans = B; choices = [A,B]; }
+      else if (st.kind === "aab"){ if (Math.random() < 0.5){ seq = [A,A,B,A,A]; ans = B; } else { seq = [A,B,B,A,B]; ans = B; } choices = [A,B,C]; }
+      else if (st.kind === "abc"){ seq = [A,B,C,A,B]; ans = C; choices = [A,B,C]; }
+      else {
+        var step = pick([1,1,2,-1]), start = step > 0 ? pick(range(1, 10 - step * 3)) : pick(range(4, 10));
+        seq = [start, start + step, start + 2 * step]; ans = start + 3 * step;
+        choices = [ans].concat(shuffle(without(range(Math.max(1, ans - 2), Math.min(10, ans + 2)), [ans])).slice(0, 3)).sort(function(a, b){ return a - b; });
+      }
+      function pic(e){ return num ? tileSVG(e, "biru") : fruitSVG(e, false); }
+      var row = seq.map(pic).join("");
+      return {
+        key:Math.random(), word:"pola", like:"apa berikutnya?", name:num ? NUM_ID[ans] : ans,
+        ask:"Lihat urutannya. Apa berikutnya?", sample:"",
+        scene:'<div class="row-pat">' + row + '<span class="qbox">?</span></div>',
+        sceneDone:'<div class="row-pat">' + row + '<span class="qbox ok">' + pic(ans) + '</span></div>',
+        items:choices.map(function(c){ return { id:c, label:num ? "Angka " + NUM_ID[c] : c, html:pic(c), target:c === ans }; }),
+        keepOrder:num,
+        right:function(stars, p){ return { text:p + " Polanya tersambung.", say:p + " Polanya tersambung!" }; },
+        wrong:function(){ return "Belum pas. Lihat lagi urutannya dari depan, ya!"; },
+        tip:"Susun sendok dan garpu berselang-seling, lalu minta anak melanjutkannya."
+      };
+    }
+  };
+
+  // ---------- Tambah Kucing ----------
+  GAMES.tambah = {
+    title:"Tambah Kucing", age:"3,5–6 tahun", brand:"#C92A2A", deep:"#961E1E", pill:"Jadi berapa?", noAuto:true,
+    icon:function(){ return tileSVG("+", "kuning"); },
+    stages:[
+      { desc:"Jumlah sampai 3",  max:3,  n:2, sample:false },
+      { desc:"Jumlah sampai 5",  max:5,  n:3, sample:false },
+      { desc:"Jumlah sampai 7",  max:7,  n:3, sample:false },
+      { desc:"Jumlah sampai 10", max:10, n:4, sample:false }
+    ],
+    make:function(st, first, last){
+      var sum = first ? Math.min(3, st.max) : pick(without(range(2, st.max), [last]));
+      var a = pick(range(1, sum - 1)), b = sum - a, c1 = CATS[0], c2 = pick(CATS.slice(1)), g1 = "", g2 = "", i;
+      for (i = 0; i < a; i++) g1 += catHead(c1);
+      for (i = 0; i < b; i++) g2 += catHead(c2);
+      var near = shuffle(without(range(Math.max(1, sum - 2), Math.min(st.max + 1, sum + 2)), [sum]));
+      var opts = [sum].concat(near.slice(0, st.n - 1)).sort(function(x, y){ return x - y; });
+      return {
+        key:sum, word:"jadi berapa?", like:a + " + " + b, name:NUM_ID[sum],
+        ask:cap(NUM_ID[a]) + " kucing, datang " + NUM_ID[b] + " lagi. Jadi berapa?",
+        scene:'<div class="sum" data-c="' + sum + '"><span class="grp">' + g1 + '</span><b>+</b><span class="grp">' + g2 + '</span></div>',
+        sample:tileSVG(sum, "biru"),
+        items:opts.map(function(x){ return { id:x, label:"Angka " + NUM_ID[x], html:tileSVG(x, "biru"), target:x === sum }; }),
+        keepOrder:true,
+        right:function(stars, p){ return { text:p + " " + a + " tambah " + b + " jadi " + sum + ".", say:p + " " + NUM_ID[a] + " tambah " + NUM_ID[b] + " jadi " + NUM_ID[sum] + "." }; },
+        wrong:function(it){ return "Itu " + NUM_ID[it.id] + ". Hitung semua kucingnya, ya!"; },
+        tip:"Pakai jeruk atau sendok: taruh " + NUM_ID[a] + ", tambah " + NUM_ID[b] + ", lalu hitung bersama."
+      };
+    }
+  };
+
+  // ---------- Misi Super Mars ----------
+  // Satu putaran adalah satu cerita penyelamatan berisi lima rintangan dari lima game berbeda.
+  var MISSION = [
+    { id:"warna",  say:"%s tersesat di taman! Ikuti balon penunjuk jalan." },
+    { id:"bentuk", say:"Ada pintu terkunci. Cari kunci yang bentuknya pas." },
+    { id:"hitung", say:"Jembatannya goyang. Hitung dulu siapa saja yang mau lewat." },
+    { id:"beda",   say:"Awas, ada yang menyamar! Temukan yang beda sendiri." },
+    { id:"buah",   say:"%s lapar. Bawakan buah kesukaannya." }
+  ];
+  GAMES.misi = {
+    title:"Misi Super Mars", age:"3–6 tahun", brand:"#7048E8", deep:"#5234B5", pill:"Misi",
+    icon:function(){ return shapeSVG("bintang", COLORS.kuning, true); },
+    stages:[ { desc:"Misi tingkat 1" }, { desc:"Misi tingkat 2" }, { desc:"Misi tingkat 3" }, { desc:"Misi tingkat 4" } ],
+    make:function(st, first, last, ctx){
+      var step = MISSION[Math.min(ctx.step, MISSION.length - 1)], sub = GAMES[step.id], sst = sub.stages[state.stage];
+      var friend = catCount < CATS.length ? CATS[catCount].name : "Teman Mars";
+      var q = sub.make(sst, false, null, ctx), intro = step.say.replace("%s", friend);
+      q.ask = typeof q.ask === "string" ? intro + " " + q.ask : [{ t:intro, lang:"id" }].concat(q.ask);
+      q.tall = !!sub.tall; q.boxed = !!sub.boxed; q.noAuto = !!sub.noAuto; q.showSample = !!sst.sample;
+      q.pill = "Misi " + (ctx.step + 1) + " dari 5";
+      q.story = intro;
+      q.tip = "Ceritakan lagi petualangan tadi bersama anak: siapa yang ditolong, dan bagaimana caranya?";
+      return q;
+    }
+  };
+
+  // ================= Mode khusus =================
+  var laters = [];
+  function later(fn, ms){ var t = setTimeout(fn, ms); laters.push(t); return t; }
+  function clearLater(){ laters.forEach(clearTimeout); laters = []; }
+  function modePrompt(w, like, askText, tip){
+    state.q = { ask:askText, tip:tip };
+    word.textContent = w; $("like").textContent = like;
+    sample.innerHTML = ""; sample.hidden = true; setNote("");
+    ask();
+  }
+  function modeDone(text, say, next){
+    state.locked = true;
+    state.stars++; drawStars(); soundRight(); confetti(24);
+    peekCat.classList.add("cheer"); peekKid.classList.add("cheer");
+    setNote(text); speak(say || text, "cheer");
+    afterSpeech(function(){
+      peekCat.classList.remove("cheer"); peekKid.classList.remove("cheer");
+      if (state.stars >= ROUND){ field.className = "field"; field.innerHTML = ""; $("scene").hidden = true; finish(); }
+      else { state.locked = false; next(); }
+    }, 1500, 8000);
+  }
+
+  // ---------- Ingat Kartu ----------
+  var PAW = wrap('<ellipse cx="50" cy="64" rx="22" ry="18" fill="#fff"/><circle cx="24" cy="42" r="10" fill="#fff"/><circle cx="42" cy="28" r="10" fill="#fff"/><circle cx="60" cy="28" r="10" fill="#fff"/><circle cx="78" cy="42" r="10" fill="#fff"/>');
+  GAMES.kartu = {
+    title:"Ingat Kartu", age:"3–6 tahun", brand:"#D9480F", deep:"#A5360A", pill:"Ingat-ingat", mode:"memory", slack:6,
+    icon:function(){ return PAW; },
+    stages:[
+      { desc:"4 kartu",  pairs:2, cols:2 },
+      { desc:"6 kartu",  pairs:3, cols:3 },
+      { desc:"8 kartu",  pairs:4, cols:4 },
+      { desc:"12 kartu", pairs:6, cols:4 }
+    ]
+  };
+  var mem = { open:[], found:0, pairs:0, busy:false };
+  function memPics(){
+    return FRUIT_NAMES.map(function(f){ return { id:f, html:fruitSVG(f, false) }; })
+      .concat(CATS.map(function(c){ return { id:"kucing " + c.name, html:catHead(c) }; }));
+  }
+  function newBoard(first){
+    var st = state.game.stages[state.stage], all = memPics(), pics = shuffle(all).slice(0, st.pairs);
+    if (first && !pics.some(function(x){ return x.id === "jeruk"; })) pics[0] = all[0];
+    field.innerHTML = ""; field.style.setProperty("--cols", st.cols); field.setAttribute("data-cols", st.cols);
+    mem.open = []; mem.found = 0; mem.pairs = st.pairs; mem.busy = false;
+    shuffle(pics.concat(pics)).forEach(function(c, i){
+      var b = document.createElement("button");
+      b.className = "mcard"; b.id = "card-" + i; b.dataset.id = c.id; b.setAttribute("aria-label", "Kartu tertutup");
+      b.innerHTML = '<span class="back">' + PAW + '</span><span class="front">' + c.html + '</span>';
+      b.addEventListener("pointerdown", function(e){ e.preventDefault(); flipCard(b, c); });
+      field.appendChild(b);
+    });
+    modePrompt("ingat kartu", "cari gambar yang sama", "Buka dua kartu. Cari gambar yang sama.", "Main kartu berpasangan sungguhan: mulai dari empat kartu, lalu tambah pelan-pelan.");
+  }
+  function flipCard(b, c){
+    if (state.locked || mem.busy || b.classList.contains("up")) return;
+    initAudio(); b.classList.add("up"); b.setAttribute("aria-label", c.id); tone(523, 0, 0.1, "sine", 0.2);
+    mem.open.push(b);
+    if (mem.open.length < 2){ speak(c.id, "soft"); return; }
+    var a = mem.open[0]; mem.open = [];
+    if (a.dataset.id === b.dataset.id){
+      a.classList.add("matched"); b.classList.add("matched"); mem.found++;
+      var whole = mem.found >= mem.pairs, p = withName(pick(PRAISE));
+      if (state.stars < ROUND - 1){
+        state.stars++; drawStars(); soundRight();
+        setNote(p + " Sama!"); speak("Sama!", "cheer");
+        if (whole){ state.locked = true; afterSpeech(function(){ state.locked = false; newBoard(false); }, 1200, 6000); }
+      } else if (whole) modeDone(p + " Semua kartu ketemu!", null, function(){});
+      else { soundRight(); setNote("Sama! Cari pasangan terakhir."); }
+    } else {
+      mem.busy = true; state.missRound++; soundTry();
+      later(function(){ a.classList.remove("up"); b.classList.remove("up"); mem.busy = false; }, 950);
+    }
+  }
+  function startMemory(){ field.classList.add("memory"); newBoard(true); }
+
+  // ---------- Ikuti Mars ----------
+  GAMES.ikuti = {
+    title:"Ikuti Mars", age:"3,5–6 tahun", brand:"#1971C2", deep:"#124F8A", pill:"Lihat dan tiru", mode:"simon", slack:1,
+    icon:function(){ return wrap('<rect x="8" y="8" width="38" height="38" rx="8" fill="#E5352B"/><rect x="54" y="8" width="38" height="38" rx="8" fill="#FFC928"/><rect x="8" y="54" width="38" height="38" rx="8" fill="#2FA84F"/><rect x="54" y="54" width="38" height="38" rx="8" fill="#fff"/>'); },
+    stages:[ { desc:"Mulai dari 2 langkah", start:2 }, { desc:"Mulai dari 3 langkah", start:3 }, { desc:"Mulai dari 4 langkah", start:4 }, { desc:"Mulai dari 5 langkah", start:5 } ]
+  };
+  var sim = { seq:[], pos:0, len:2, showing:false };
+  var SIM_COL = ["merah","biru","kuning","hijau"], SIM_TONE = [392, 494, 587, 698];
+  function lightPad(i, ms){
+    var el = $("pad-" + i); if (!el) return;
+    el.classList.add("lit"); tone(SIM_TONE[i], 0, ms / 1000, "sine", 0.3);
+    later(function(){ el.classList.remove("lit"); }, ms * 0.8);
+  }
+  function playSeq(delay){
+    sim.showing = true; sim.pos = 0; setNote("Lihat dulu, ya.");
+    field.dataset.seq = sim.seq.join("");
+    sim.seq.forEach(function(p, k){ later(function(){ lightPad(p, 450); }, delay + k * 650); });
+    later(function(){ sim.showing = false; setNote("Sekarang giliranmu!"); }, delay + sim.seq.length * 650);
+  }
+  function nextSeq(delay){
+    sim.seq = [];
+    for (var i = 0; i < sim.len; i++){
+      var prev = sim.seq[i - 1], prev2 = sim.seq[i - 2];
+      sim.seq.push(pick([0,1,2,3].filter(function(x){ return !(x === prev && x === prev2); })));
+    }
+    playSeq(delay);
+  }
+  function simTap(i){
+    if (state.locked || sim.showing) return;
+    initAudio(); lightPad(i, 300);
+    if (i === sim.seq[sim.pos]){
+      sim.pos++;
+      if (sim.pos >= sim.seq.length) modeDone(withName(pick(PRAISE)) + " Urutannya pas, " + sim.seq.length + " langkah.", null, function(){ sim.len = state.game.stages[state.stage].start + Math.floor(state.stars / 2); nextSeq(700); });
+    } else {
+      state.missRound++; soundTry();
+      var msg = "Belum pas. Lihat sekali lagi, ya!";
+      setNote(msg); speak(msg, "soft");
+      sim.showing = true; later(function(){ playSeq(600); }, 1400);
+    }
+  }
+  function startSimon(){
+    field.classList.add("simon"); field.innerHTML = "";
+    SIM_COL.forEach(function(c, i){
+      var b = document.createElement("button");
+      b.className = "pad4"; b.id = "pad-" + i; b.setAttribute("aria-label", "Tombol " + c);
+      b.innerHTML = shapeSVG("persegi", COLORS[c], true);
+      b.addEventListener("pointerdown", function(e){ e.preventDefault(); simTap(i); });
+      field.appendChild(b);
+    });
+    sim.len = state.game.stages[state.stage].start;
+    modePrompt("ikuti mars", "lihat dulu, lalu tiru", "Lihat dulu, lalu ketuk dengan urutan yang sama.", "Main tepuk berirama: orang tua menepuk dua atau tiga kali, anak menirukan.");
+    nextSeq(2600);
+  }
+
+  // ---------- Dapur Mars ----------
+  var JUICE = { jeruk:"#FF8A1F", apel:"#E5352B", pisang:"#FFD23F", semangka:"#F2495C", anggur:"#8B4FD6", stroberi:"#E64980" };
+  GAMES.dapur = {
+    title:"Dapur Mars", age:"3–6 tahun", brand:"#E67700", deep:"#A85600", pill:"Pesanan Mars", mode:"cook", slack:2,
+    icon:function(){ return wrap('<path d="M28 16h44l-6 70H34z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M31 40h38l-4 44H35z" fill="#FF8A1F"/><path d="M62 16l8-12" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'); },
+    stages:[
+      { desc:"1 jenis buah, sampai 3",        types:1, max:3, per:3, pantry:2, numerals:false },
+      { desc:"2 jenis buah",                  types:2, max:4, per:3, pantry:3, numerals:false },
+      { desc:"Pesanan ditulis dengan angka",  types:2, max:6, per:4, pantry:4, numerals:true  },
+      { desc:"3 jenis buah, dengan angka",    types:3, max:9, per:4, pantry:4, numerals:true  }
+    ]
+  };
+  var cook = { order:{}, bowl:{}, types:[], pantry:[], st:null };
+  function drawCook(){
+    var st = cook.st, o = "", b = "";
+    cook.types.forEach(function(f){
+      var n = cook.order[f], have = cook.bowl[f] || 0, inner = "";
+      if (st.numerals) inner = tileSVG(n, "biru") + fruitSVG(f, false);
+      else for (var i = 0; i < n; i++) inner += fruitSVG(f, false).replace("<svg", '<svg class="' + (i < have ? "got" : "") + '"');
+      o += '<span class="grp' + (have >= n ? " ok" : "") + '">' + inner + '</span>';
+      for (var j = 0; j < have; j++) b += fruitSVG(f, false);
+    });
+    var sc = $("scene"); sc.innerHTML = '<div class="order">' + o + '</div>'; sc.hidden = false;
+    sc.dataset.order = JSON.stringify(cook.order);
+    $("bowl").innerHTML = b;
+  }
+  function newOrder(first){
+    var st = cook.st, fruits = shuffle(FRUIT_NAMES), left = st.max;
+    if (first) fruits = ["jeruk"].concat(without(fruits, ["jeruk"]));
+    cook.types = fruits.slice(0, st.types); cook.order = {}; cook.bowl = {};
+    cook.types.forEach(function(f, i){
+      var room = Math.max(1, left - (cook.types.length - 1 - i)), n = 1 + Math.floor(Math.random() * Math.min(room, st.per));
+      cook.order[f] = n; left -= n;
+    });
+    cook.pantry = shuffle(cook.types.concat(fruits.slice(st.types, st.pantry)));
+    var pan = $("pantry"); pan.innerHTML = "";
+    cook.pantry.forEach(function(f){
+      var b = document.createElement("button");
+      b.id = "pantry-" + f; b.setAttribute("aria-label", "Ambil " + f); b.innerHTML = fruitSVG(f, false);
+      b.addEventListener("pointerdown", function(e){ e.preventDefault(); addFruit(f, b); });
+      pan.appendChild(b);
+    });
+    drawCook();
+    var said = cook.types.map(function(f){ return NUM_ID[cook.order[f]] + " " + f; }).join(", dan ");
+    modePrompt("jus buah", "ambil sesuai pesanan", "Mars pesan jus. " + cap(said) + ".", "Ajak anak membantu di dapur: ambilkan dua tomat, ambilkan tiga sendok.");
+  }
+  function addFruit(f, btn){
+    if (state.locked) return;
+    initAudio();
+    var want = cook.order[f] || 0, have = cook.bowl[f] || 0;
+    if (have < want){
+      cook.bowl[f] = have + 1; tone(440 + have * 60, 0, 0.14, "sine", 0.25);
+      setNote(cap(NUM_ID[have + 1]) + " " + f + "."); speak(NUM_ID[have + 1], "soft");
+      drawCook();
+      if (cook.types.every(function(x){ return (cook.bowl[x] || 0) >= cook.order[x]; })){
+        splash();
+        $("scene").innerHTML = '<svg class="glass" viewBox="0 0 100 100" aria-hidden="true"><path d="M26 12h48l-7 78H33z" fill="#fff" stroke="#C9D3E6" stroke-width="4" stroke-linejoin="round"/><path d="M29 34h42l-5 54H34z" fill="' + JUICE[cook.types[0]] + '"/><path d="M60 12l10-10" stroke="#E5352B" stroke-width="5" stroke-linecap="round"/></svg>';
+        modeDone(withName(pick(PRAISE)) + " Jus " + cook.types.join(" ") + " siap!", null, function(){ newOrder(false); });
+      }
+    } else {
+      state.missRound++; soundTry();
+      btn.classList.remove("wiggle"); void btn.offsetWidth; btn.classList.add("wiggle");
+      var msg = want ? cap(f) + "nya sudah cukup." : "Mars tidak pesan " + f + ".";
+      setNote(msg); speak(msg, "soft");
+    }
+  }
+  function startCook(){
+    field.classList.add("kitchen");
+    field.innerHTML = '<div class="bowl" id="bowl" aria-label="Mangkuk"></div><div class="pantry" id="pantry"></div>';
+    cook.st = state.game.stages[state.stage];
+    newOrder(true);
   }
 
   // ================= Game ketangkasan =================
@@ -2024,14 +2427,17 @@ h1 em{font-style:normal;color:var(--yellow)}
   var CHECK = '<i class="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
   function drawMenu(){
     var box = $("games"); box.innerHTML = "";
-    ORDER.forEach(function(id){
-      var g = GAMES[id], b = document.createElement("button"), done = doneNow.indexOf(id) >= 0;
-      b.className = "game-tile" + (done ? " done" : ""); b.id = "play-" + id;
-      b.style.setProperty("--c", g.brand); b.style.setProperty("--d", g.deep);
-      b.innerHTML = g.icon() + (done ? CHECK : "") + "<b>" + g.title + "</b><span>Tingkat " + (tierOf(id) + 1) + "</span>";
-      b.setAttribute("aria-label", g.title + (done ? ", sudah selesai di level ini" : ""));
-      b.addEventListener("click", function(){ startGame(id); });
-      box.appendChild(b);
+    GROUPS.forEach(function(gr){
+      var h = document.createElement("h2"); h.className = "grp-title"; h.textContent = gr.t; box.appendChild(h);
+      gr.ids.forEach(function(id){
+        var g = GAMES[id], b = document.createElement("button"), done = doneNow.indexOf(id) >= 0;
+        b.className = "game-tile" + (done ? " done" : ""); b.id = "play-" + id;
+        b.style.setProperty("--c", g.brand); b.style.setProperty("--d", g.deep);
+        b.innerHTML = g.icon() + (done ? CHECK : "") + "<b>" + g.title + "</b><span>Tingkat " + (tierOf(id) + 1) + "</span>";
+        b.setAttribute("aria-label", g.title + (done ? ", sudah selesai di level ini" : ""));
+        b.addEventListener("click", function(){ startGame(id); });
+        box.appendChild(b);
+      });
     });
     var cbox = $("challenge"); cbox.innerHTML = "";
     ["nyamuk","bebek","balon","tangkap"].forEach(function(id){
