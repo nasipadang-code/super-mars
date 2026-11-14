@@ -55,7 +55,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   background:var(--c);color:#fff;box-shadow:0 7px 0 var(--d);
 }
 .game-tile:active{transform:translateY(4px);box-shadow:0 3px 0 var(--d)}
-#menu>.bar,#menu>.hero,#menu>h1,#menu>p,#menu>.room-tile,#menu>.games,#menu>.menu-actions{width:100%;max-width:560px;align-self:center}
+#menu>.bar,#menu>.hero,#menu>h1,#menu>p,#menu>.room-tile,#menu>.ch-box,#menu>.games,#menu>.menu-actions{width:100%;max-width:560px;align-self:center}
 .game-tile>svg{width:46px;height:46px;margin-bottom:auto}
 .check{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:var(--navy);display:grid;place-items:center}
 .check svg{width:20px;height:20px}
@@ -72,6 +72,15 @@ h1 em{font-style:normal;color:var(--yellow)}
 .room-tile svg{width:56px;height:50px;flex:none}
 .room-tile b{display:block;font-weight:700;font-size:22px;line-height:1.1}
 .room-tile span span{font-weight:600;font-size:14px}
+.ch-box{flex:none;background:#E5352B;border-radius:24px;padding:12px 14px 14px;box-shadow:0 7px 0 #A8231B;margin-bottom:4px}
+.ch-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ch-head b{font-weight:700;font-size:21px}
+.ch-head span{font-weight:600;font-size:13.5px}
+.ch-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ch-tile{border:0;border-radius:18px;background:#fff;color:var(--navy);cursor:pointer;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:84px;box-shadow:0 4px 0 rgba(34,26,82,.25)}
+.ch-tile:active{transform:translateY(3px)}
+.ch-tile svg{width:44px;height:44px}
+.ch-tile span{font-weight:700;font-size:12.5px;white-space:nowrap}
 .menu-actions{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
 .ghost{
   border:2px solid rgba(255,255,255,.65);background:transparent;color:#fff;border-radius:999px;
@@ -113,6 +122,15 @@ h1 em{font-style:normal;color:var(--yellow)}
 .stars svg{width:clamp(32px,9.5vw,46px);fill:var(--star-empty);transition:fill .2s,transform .3s}
 .stars svg.lit{fill:#FFC21A;transform:scale(1.14) rotate(-8deg)}
 .spacer{width:52px;flex:none}
+.stars .heart{width:clamp(30px,8.5vw,40px);fill:var(--star-empty)}
+.stars .heart.on{fill:#E5352B;transform:none}
+.stars{align-items:center}
+.score{font-weight:700;font-size:clamp(28px,8vw,38px);line-height:1;margin-left:10px;min-width:1.4em;text-align:right;font-variant-numeric:tabular-nums}
+.timebar{width:100%;max-width:520px;height:14px;border-radius:999px;background:var(--star-empty);overflow:hidden;flex:none}
+.timebar[hidden]{display:none}
+.timebar i{display:block;height:100%;width:100%;background:#22A55B;border-radius:999px}
+.field.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 
 .ask{position:relative;width:100%;max-width:520px;margin-top:56px}
 .peek{position:absolute;bottom:calc(100% - 6px);height:60px;overflow:hidden;transition:transform .25s}
@@ -353,13 +371,17 @@ h1 em{font-style:normal;color:var(--yellow)}
     <svg viewBox="8 4 114 100" style="--fur:#F39A3D;--fur-d:#DD7F1F;--eye:#3FA66B" aria-hidden="true"><use href="#cat" width="130" height="150"/></svg>
     <span><b>Kamar Mars</b><span id="roomSub">Main dengan Mars</span></span>
   </button>
+  <div class="ch-box">
+    <div class="ch-head"><b>Tantangan</b><span>3 nyawa, makin lama makin cepat</span></div>
+    <div class="ch-row" id="challenge"></div>
+  </div>
   <div class="games" id="games"></div>
   <div class="menu-actions">
     <button class="ghost" id="soundBtn">Tes suara</button>
     <button class="ghost" id="parentBtn">Untuk orang tua</button>
   </div>
   <p class="voice-status" id="voiceStatus" aria-live="polite"></p>
-  <p class="voice-status" style="opacity:.6">Versi 14</p>
+  <p class="voice-status" style="opacity:.6">Versi 15</p>
 </section>
 
 <!-- Panel orang tua -->
@@ -390,7 +412,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     </ul>
     <h3>Level</h3>
     <div id="stageList"></div>
-    <p class="hint-text">Semua game dimainkan di level yang sama. Selesaikan semua game untuk naik level. Level 1 dan 2 memakai contoh gambar, level 3 dan 4 hanya menyebut nama. Di atas level 4, soal tetap di tingkat tertinggi, dan game ketangkasan makin cepat tiap naik level.</p>
+    <p class="hint-text">Setiap game naik tingkat sendiri begitu anak menyelesaikan satu putaran nyaris tanpa keliru. Selesaikan semua game untuk naik level. Level 1 dan 2 memakai contoh gambar, level 3 dan 4 hanya menyebut nama. Di atas level 4, soal tetap di tingkat tertinggi, dan game ketangkasan makin cepat tiap naik level.</p>
     <button class="close" id="closePanel">Tutup</button>
   </div>
 </div>
@@ -420,6 +442,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     </div>
     <p class="note" id="note" aria-live="polite"></p>
   </div>
+  <div class="timebar" id="timebar" hidden><i id="timefill"></i></div>
   <div class="scene" id="scene" hidden></div>
   <div class="field" id="field" data-n="2"></div>
 </section>
@@ -484,7 +507,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     </svg>
   </div>
   <div class="result">
-    <span class="pill y">Teman Mars</span>
+    <span class="pill y" id="resultPill">Teman Mars</span>
     <p id="catLine"></p>
     <div class="cats" id="cats"></div>
     <div class="tip" id="tipText"></div>
@@ -968,6 +991,9 @@ h1 em{font-style:normal;color:var(--yellow)}
   var doneNow = []; try { doneNow = JSON.parse(load("mars-selesai") || "[]"); } catch (e) { doneNow = []; }
   if (!Array.isArray(doneNow)) doneNow = [];
   function stageForLevel(){ return Math.min(level - 1, 3); }
+  // Tingkat per game: naik sendiri setiap putaran yang nyaris tanpa keliru, tanpa menunggu semua game selesai.
+  var own = {}; try { own = JSON.parse(load("mars-naik") || "{}") || {}; } catch (e) { own = {}; }
+  function tierOf(id){ return Math.max(level - 1, own[id] || 0); }
   function saveProgress(){ save("mars-level", String(level)); save("mars-selesai", JSON.stringify(doneNow)); }
 
   // ================= Suara =================
@@ -1106,6 +1132,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   // ================= Tampilan =================
   function show(id){ ["menu","game","done","room"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
   function drawStars(){
+    if (state.challenge){ drawHud(); return; }
     var h = "";
     for (var i=0;i<ROUND;i++) h += STAR.replace("<svg", '<svg class="'+(i<state.stars?"lit":"")+'"');
     $("stars").innerHTML = h;
@@ -1249,7 +1276,8 @@ h1 em{font-style:normal;color:var(--yellow)}
   }
 
   function finish(){
-    var levelUp = false;
+    var levelUp = false, rose = false;
+    if (state.missRound <= 1 && tierOf(state.id) < 9){ own[state.id] = tierOf(state.id) + 1; save("mars-naik", JSON.stringify(own)); rose = true; }
     if (doneNow.indexOf(state.id) < 0) doneNow.push(state.id);
     if (ORDER.every(function(id){ return doneNow.indexOf(id) >= 0; })){ level++; doneNow = []; levelUp = true; }
     saveProgress(); drawMenu();
@@ -1262,10 +1290,12 @@ h1 em{font-style:normal;color:var(--yellow)}
       catLine = "Semua teman Mars sudah berkumpul!";
     }
     drawCats(newIndex);
+    $("resultPill").textContent = "Teman Mars";
     $("catLine").textContent = catLine;
     $("cheerLine").textContent = state.name ? "Super " + state.name + " dan Super Mars!" : "Super Mars bangga!";
     $("tipText").textContent = state.q.tip;
-    $("nextStage").textContent = levelUp ? "Semua game selesai. Sekarang semuanya sedikit lebih sulit." : "Level " + level + " · " + doneNow.length + " dari " + ORDER.length + " game selesai";
+    $("nextStage").textContent = levelUp ? "Semua game selesai. Sekarang semuanya sedikit lebih sulit."
+      : (rose ? "Lancar sekali! Game ini naik ke tingkat " + (tierOf(state.id) + 1) + ". " : "") + "Level " + level + " · " + doneNow.length + " dari " + ORDER.length + " game selesai";
     $("doneTitle").textContent = levelUp ? "Level " + level + "!" : "Hore!";
     $("donePill").textContent = levelUp ? "Naik level!" : "5 bintang!";
     show("done");
@@ -1273,9 +1303,10 @@ h1 em{font-style:normal;color:var(--yellow)}
     speak("Hore! Lima bintang! " + (state.name ? state.name + " hebat! " : "Kamu hebat! ") + catLine + (levelUp ? " Naik ke level " + level + "!" : ""), "cheer");
   }
 
-  function startGame(id){
+  function startGame(id, challenge){
     var g = GAMES[id];
-    state.id = id; state.game = g; state.stage = stageForLevel();
+    state.id = id; state.game = g; state.challenge = !!challenge;
+    state.stage = state.challenge ? 3 : Math.min(3, tierOf(id));
     var gs = $("game").style;
     gs.setProperty("--brand", g.brand); gs.setProperty("--brand-deep", g.deep);
     $("pillText").textContent = g.pill;
@@ -1284,6 +1315,8 @@ h1 em{font-style:normal;color:var(--yellow)}
     startRound();
   }
   function startRound(){
+    // dihitung ulang tiap putaran, supaya "Main lagi" langsung memakai tingkat yang baru naik
+    state.stage = state.challenge ? 3 : Math.min(3, tierOf(state.id));
     initAudio();
     clearTimeout(state.timer);
     state.stars = 0; state.missRound = 0;
@@ -1295,7 +1328,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   }
   function goMenu(){
     clearTimeout(state.timer);
-    stopArcade();
+    stopArcade(); $("timebar").hidden = true;
     drawMenu();
     try { if (hasSpeech) speechSynthesis.cancel(); } catch (e) {}
     show("menu");
@@ -1636,6 +1669,12 @@ h1 em{font-style:normal;color:var(--yellow)}
   function tick(t){
     if (!arcade.on) return;
     var dt = Math.min((t - arcade.last) / 1000, 0.05); arcade.last = t;
+    if (state.challenge){
+      // waktu penuh habis dalam 9 detik di awal, makin singkat sampai 4 detik
+      ch.time -= dt / Math.max(4, 9 - ch.score * 0.08);
+      $("timefill").style.width = Math.max(0, ch.time * 100) + "%";
+      if (ch.time <= 0){ loseLife("Waktu habis."); if (!arcade.on) return; }
+    }
     var motion = state.game.motion, lane = motion === "lane", sp = arcade.st.speed * arcade.boost;
     arcade.sprites.slice().forEach(function(s){
       if (s.dead) return;
@@ -1675,6 +1714,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     arcade.sprites.forEach(markOk);
     setNote("");
     ask();
+    arcade.locked = false;
   }
   function powAt(s, text){
     var p = document.createElement("div");
@@ -1683,9 +1723,65 @@ h1 em{font-style:normal;color:var(--yellow)}
     field.appendChild(p);
     setTimeout(function(){ p.remove(); }, 800);
   }
+  // ----- Tantangan: tiga nyawa, waktu terus berkurang, sasaran makin cepat, skor dicatat sebagai rekor -----
+  var ch = { lives:3, score:0, time:1 };
+  var HEART = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 90C20 68 6 52 6 34 6 19 17 9 30 9c8 0 15 4 20 11 5-7 12-11 20-11 13 0 24 10 24 25 0 18-14 34-44 56z"/></svg>';
+  function bestOf(id){ return parseInt(load("mars-rekor-" + id), 10) || 0; }
+  function drawHud(){
+    var h = "";
+    for (var i=0;i<3;i++) h += HEART.replace("<svg", '<svg class="heart' + (i < ch.lives ? " on" : "") + '"');
+    $("stars").innerHTML = h + '<b class="score" id="score">' + ch.score + '</b>';
+  }
+  function loseLife(why){
+    ch.lives--; ch.time = 1; drawHud(); soundTry();
+    field.classList.remove("shake"); void field.offsetWidth; field.classList.add("shake");
+    if (ch.lives <= 0){ gameOver(); return; }
+    setNote(why + " Sisa " + ch.lives + " nyawa.");
+  }
+  function challengeHit(){
+    ch.score++; ch.time = Math.min(1, ch.time + 0.2);
+    $("score").textContent = ch.score;
+    // makin tinggi skor, makin cepat dan makin ramai
+    arcade.boost = arcade.base * (1 + 0.05 * Math.floor(ch.score / 3));
+    arcade.st.count = arcade.count0 + Math.min(3, Math.floor(ch.score / 12));
+    // tiap 5 kena, sasaran berganti; bebek dan balon bergantian antara warna dan angka
+    if (ch.score % 5 === 0 && arcade.st.mode){
+      if (arcade.st.mode === "color") arcade.st.mode = "number"; else if (arcade.st.mode === "number") arcade.st.mode = "color";
+      bell(1047, 0, 0.16); setTarget(false);
+    }
+  }
+  function gameOver(){
+    var id = state.id, best = bestOf(id), record = ch.score > best;
+    if (record) save("mars-rekor-" + id, String(ch.score));
+    stopArcade(); field.innerHTML = ""; $("timebar").hidden = true;
+    $("donePill").textContent = record ? "Rekor baru!" : "Tantangan";
+    $("doneTitle").textContent = "Skor " + ch.score;
+    $("cheerLine").textContent = record ? (state.name ? state.name + " memecahkan rekor!" : "Kamu memecahkan rekor!") : "Rekor: " + best;
+    $("resultPill").textContent = "Hasil tantangan";
+    $("catLine").textContent = "Kena " + ch.score + " sasaran";
+    drawCats(-1);
+    $("tipText").textContent = record ? "Bisa lebih tinggi lagi?" : "Coba lagi dan kalahkan rekor " + best + ".";
+    $("nextStage").textContent = "";
+    drawMenu(); show("done");
+    if (record){ soundWin(); confetti(60); } else soundRight();
+    speak("Skor " + ch.score + "." + (record ? " Rekor baru!" : " Coba lagi, yuk!"), "cheer");
+  }
+
   function hitSprite(s){
     if (s.dead || arcade.locked || !arcade.on) return;
     var g = state.game;
+    if (state.challenge){
+      if (arcade.target.match(s.d)){
+        s.dead = true; s.el.classList.add("gone");
+        powAt(s, g.pow); g.hitSound();
+        setTimeout(function(){ dropSprite(s); }, 300);
+        challengeHit();
+      } else {
+        s.el.classList.remove("wiggle"); void s.el.offsetWidth; s.el.classList.add("wiggle");
+        loseLife("Salah sasaran.");
+      }
+      return;
+    }
     if (arcade.target.match(s.d)){
       s.dead = true; s.el.classList.add("gone");
       powAt(s, g.pow); g.hitSound();
@@ -1730,9 +1826,15 @@ h1 em{font-style:normal;color:var(--yellow)}
   function startArcade(){
     var g = state.game;
     stopArcade();
-    arcade.st = g.stages[state.stage];
+    // salinan, supaya Tantangan boleh mengubah jumlah sasaran tanpa mengubah aturan aslinya
+    arcade.st = {}; Object.keys(g.stages[state.stage]).forEach(function(k){ arcade.st[k] = g.stages[state.stage][k]; });
+    arcade.count0 = arcade.st.count;
+    ch.lives = 3; ch.score = 0; ch.time = 1;
+    $("timebar").hidden = !state.challenge;
+    if (state.challenge) drawHud();
     // Di atas level 4, sasaran bergerak makin cepat setiap naik level.
-    arcade.boost = 1 + 0.15 * Math.max(0, level - 4);
+    arcade.base = 1 + 0.15 * Math.max(0, tierOf(state.id) - 3);
+    arcade.boost = arcade.base;
     arcade.locked = false; arcade.lastKey = null;
     field.innerHTML = ""; field.removeAttribute("data-n");
     field.classList.remove("tall","has-scene"); field.classList.add("arena", g.arena);
@@ -1926,10 +2028,19 @@ h1 em{font-style:normal;color:var(--yellow)}
       var g = GAMES[id], b = document.createElement("button"), done = doneNow.indexOf(id) >= 0;
       b.className = "game-tile" + (done ? " done" : ""); b.id = "play-" + id;
       b.style.setProperty("--c", g.brand); b.style.setProperty("--d", g.deep);
-      b.innerHTML = g.icon() + (done ? CHECK : "") + "<b>" + g.title + "</b><span>" + g.age + "</span>";
+      b.innerHTML = g.icon() + (done ? CHECK : "") + "<b>" + g.title + "</b><span>Tingkat " + (tierOf(id) + 1) + "</span>";
       b.setAttribute("aria-label", g.title + (done ? ", sudah selesai di level ini" : ""));
       b.addEventListener("click", function(){ startGame(id); });
       box.appendChild(b);
+    });
+    var cbox = $("challenge"); cbox.innerHTML = "";
+    ["nyamuk","bebek","balon","tangkap"].forEach(function(id){
+      var g = GAMES[id], b = document.createElement("button");
+      b.className = "ch-tile"; b.id = "challenge-" + id;
+      b.innerHTML = g.icon() + "<span>Rekor " + bestOf(id) + "</span>";
+      b.setAttribute("aria-label", "Tantangan " + g.title + ", rekor " + bestOf(id));
+      b.addEventListener("click", function(){ startGame(id, true); });
+      cbox.appendChild(b);
     });
     $("levelPill").textContent = "Level " + level;
     $("levelLine").textContent = doneNow.length + " dari " + ORDER.length + " game selesai. Selesaikan semua untuk naik level.";

@@ -35,6 +35,8 @@ Selain itu ada **Kamar Mars**, tempat bermain dengan Mars dan kucing yang sudah 
 - Satu putaran berisi 5 bintang, kira-kira 2 sampai 3 menit.
 - Jawaban keliru tidak disalahkan. Pilihan yang keliru meredup, dan setelah dua kali keliru pilihan yang benar berdenyut.
 - Setiap putaran selesai, satu kucing teman Mars datang (ada delapan).
+- Setiap game naik tingkat sendiri begitu anak menyelesaikan satu putaran nyaris tanpa keliru.
+- **Tantangan** (Tepuk Nyamuk, Siram Bebek, Pecah Balon, Tangkap Buah): tiga nyawa, waktu terus berkurang, sasaran makin cepat dan berganti tiap 5 kena. Skor tertinggi dicatat sebagai rekor.
 - Semua game dimainkan di level yang sama. Setelah semua game selesai, level naik. Level 1 dan 2 memakai contoh gambar, level 3 dan 4 hanya menyebut nama. Di atas level 4 soal tetap di tingkat tertinggi, dan game ketangkasan makin cepat tiap naik level.
 - Setiap putaran dibuka dengan favorit si kecil: warna oranye, benda bulat, atau jeruk.
 
