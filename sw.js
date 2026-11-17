@@ -1,8 +1,8 @@
 // Super Mars: supaya bisa dibuka tanpa internet setelah kunjungan pertama.
 // Jaringan dicoba dulu agar versi terbaru selalu sampai. Kalau jaringan gagal atau terlalu lambat, pakai salinan tersimpan.
-var CACHE = "super-mars-v19";
+var CACHE = "super-mars-v20";
 var FILES = [
-  "./", "index.html", "home.js", "home.css", "play.js", "play.css", "learn.js", "audio.js", "audio/manifest.json",
+  "./", "index.html", "home.js", "home.css", "play.js", "play.css", "learn.js", "audio.js", "fx.js", "audio/manifest.json",
   "manifest.webmanifest", "privacy.html", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"
 ];
 var SLOW_MS = 4000;

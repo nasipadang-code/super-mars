@@ -739,7 +739,7 @@
   var justMoved = false;
   function drawMap(){
     var p = progress(), island = Math.floor(p / NODES), at = p % NODES, isl = ISLANDS[island % ISLANDS.length], body = $("mapBody");
-    $("map").style.background = isl[1]; body.style.background = isl[2];
+    $("map").style.background = isl[1]; body.style.backgroundColor = isl[2];
     $("mapTitle").textContent = isl[0] + " · pulau ke-" + (island + 1);
     var h = '<svg class="map-path" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><path d="';
     var pts = [];

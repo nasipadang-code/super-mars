@@ -24,6 +24,7 @@
   function openPlace(def){
     closeCur(); cur = def;
     $("placeTitle").textContent = def.title;
+    $("place").setAttribute("data-place", def.cls);
     body.className = "p-body " + def.cls; body.innerHTML = "";
     SM.show("place");
     def.build(body);
@@ -101,6 +102,7 @@
             SM.costume[key] = o.v; SM.applyCostume(SM.costume); SM.save("mars-kostum", JSON.stringify(SM.costume));
             Array.prototype.forEach.call(box.children, function(c){ c.setAttribute("aria-pressed", c === btn ? "true" : "false"); });
             hop($("wMars")); SM.bell(660 + i * 40, 0, 0.2);
+            if (window.SMFx) window.SMFx.at($("wMars"), 10);
             SM.speak(label + " " + o.name + "!", "cheer");
           });
           box.appendChild(btn);
@@ -255,6 +257,9 @@
       function hit(i, fromTape){
         SM.bell(NOTE[i], 0, 0.3);
         var el = $("key-" + i); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit");
+        // not kecil melayang dari kucing yang bernyanyi
+        var note = document.createElement("i"); note.className = "m-note"; note.style.left = (25 + Math.random() * 50) + "%";
+        el.appendChild(note); setTimeout(function(){ note.remove(); }, 800);
         if (fromTape) return;
         if (m.rec && m.rec.ev.length < 80 && Date.now() - m.rec.t0 < 30000) m.rec.ev.push([Date.now() - m.rec.t0, i]);
         if (m.song >= 0 && SONGS[m.song].notes[m.pos] === i){

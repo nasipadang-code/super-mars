@@ -72,6 +72,7 @@ Super Mars bisa dipasang seperti aplikasi dari Chrome (menu, lalu "Tambahkan ke 
 | `learn.js` | Peta Petualangan dan 15 game belajar |
 | `play.css` | Gaya untuk `play.js` dan `learn.js`, kostum, latar arena |
 | `audio.js` | Musik latar yang dibuat langsung oleh perangkat |
+| `fx.js` | Kilau bintang di setiap ketukan |
 | `audio/manifest.json` | Daftar rekaman suara (kosong sampai ada rekaman) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Pemasangan dan pemakaian tanpa internet |
 | `privacy.html` | Kebijakan privasi |

@@ -368,8 +368,9 @@ h1 em{font-style:normal;color:var(--yellow)}
     <path d="M46 82h28l-3 5H49z" fill="#fff"/>
   </symbol>
   <symbol id="mars" viewBox="0 0 130 150">
-    <path d="M100 134q28-4 22-32" fill="none" stroke="#7B8092" stroke-width="12" stroke-linecap="round"/>
-    <ellipse cx="65" cy="120" rx="40" ry="30" fill="#8B90A2"/>
+    <g><animateTransform attributeName="transform" type="rotate" values="0 100 134;9 100 134;0 100 134;-3 100 134;0 100 134" dur="2.8s" repeatCount="indefinite"/>
+      <path d="M100 134q28-4 22-32" fill="none" stroke="#7B8092" stroke-width="12" stroke-linecap="round"/></g>
+    <ellipse cx="65" cy="120" rx="40" ry="30" fill="#8B90A2"/><ellipse cx="65" cy="126" rx="22" ry="18" fill="#fff" opacity=".2"/>
     <ellipse cx="48" cy="145" rx="12" ry="6" fill="#A6ABBA"/><ellipse cx="82" cy="145" rx="12" ry="6" fill="#A6ABBA"/>
     <path d="M27 44l8-32 22 18zM103 44l-8-32-22 18z" fill="#8B90A2"/>
     <path d="M35 34l3-13 9 8zM95 34l-3-13-9 8z" fill="#F4A9BE"/>
@@ -380,6 +381,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     <path d="M60.5 69h9l-4.5 5z" fill="#F08FA6"/>
     <path d="M65 74q-5 7-11 2M65 74q5 7 11 2" fill="none" stroke="#221A52" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M30 70H15M31 76l-14 4M100 70h15M99 76l14 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+    <circle cx="30" cy="76" r="6" fill="#F58FA8" opacity=".5"/><circle cx="100" cy="76" r="6" fill="#F58FA8" opacity=".5"/>
   </symbol>
   <symbol id="cat" viewBox="0 0 130 150">
     <path d="M27 44l8-32 22 18zM103 44l-8-32-22 18z" fill="var(--fur-d)"/>
@@ -390,6 +392,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     <circle cx="43.5" cy="55.5" r="2" fill="#fff"/><circle cx="81.5" cy="55.5" r="2" fill="#fff"/>
     <path d="M60.5 69h9l-4.5 5z" fill="#F08FA6"/>
     <path d="M65 74q-5 7-11 2M65 74q5 7 11 2" fill="none" stroke="#221A52" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="30" cy="76" r="6" fill="#F58FA8" opacity=".45"/><circle cx="100" cy="76" r="6" fill="#F58FA8" opacity=".45"/>
   </symbol>
   <symbol id="sp" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></symbol>
 </svg>
@@ -472,7 +475,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     <button class="ghost" id="parentBtn">Untuk orang tua</button>
   </div>
   <p class="voice-status" id="voiceStatus" aria-live="polite"></p>
-  <p class="voice-status" style="opacity:.6">Versi 19 · <a href="privacy.html" style="color:inherit">Privasi</a></p>
+  <p class="voice-status" style="opacity:.6">Versi 20 · <a href="privacy.html" style="color:inherit">Privasi</a></p>
 </section>
 
 <!-- Panel orang tua -->
@@ -691,11 +694,12 @@ h1 em{font-style:normal;color:var(--yellow)}
     '<g class="h-topi"><path d="M40 29c2-17 14-23 25-23s23 6 25 23z" fill="#2F6FE0"/><path d="M62 29h46c-7-9-24-10-46-4z" fill="#1E4FB0"/></g>' +
     '<g class="h-koki"><path d="M46 30v-9a11 11 0 0 1 8-19 12 12 0 0 1 22 0 11 11 0 0 1 8 19v9z" fill="#fff" stroke="#C9D3E6" stroke-width="2"/></g></g>';
   function heroInner(){
-    return '<path class="cz-cape" d="M36 92L6 148h118L94 92z"/><use href="#mars" width="130" height="150"/>' +
+    return '<g class="hz"><path class="cz-cape" d="M36 92L6 148h118L94 92z"/><use href="#mars" width="130" height="150"/>' +
       '<path class="cz-mask" d="M21 50q44-13 88 0v15q-44 12-88 0z"/>' +
-      '<circle cx="46" cy="58" r="9.5" fill="#F4A62A"/><circle cx="84" cy="58" r="9.5" fill="#F4A62A"/>' +
-      '<circle cx="46" cy="58" r="5" fill="#221A52"/><circle cx="84" cy="58" r="5" fill="#221A52"/>' +
-      '<circle cx="43.5" cy="55.5" r="2" fill="#fff"/><circle cx="81.5" cy="55.5" r="2" fill="#fff"/>' + COSTUME_PARTS;
+      '<g class="hz-eyes"><circle cx="46" cy="58" r="9.5" fill="#F4A62A"/><circle cx="84" cy="58" r="9.5" fill="#F4A62A"/>' +
+      '<circle cx="46" cy="58" r="5.4" fill="#221A52"/><circle cx="84" cy="58" r="5.4" fill="#221A52"/>' +
+      '<circle cx="43.5" cy="55.5" r="2.3" fill="#fff"/><circle cx="81.5" cy="55.5" r="2.3" fill="#fff"/>' +
+      '<circle cx="48.5" cy="60.5" r="1.1" fill="#fff" opacity=".8"/><circle cx="86.5" cy="60.5" r="1.1" fill="#fff" opacity=".8"/></g>' + COSTUME_PARTS + '</g>';
   }
   function applyCostume(c){
     var r = document.documentElement;
@@ -2798,6 +2802,7 @@ h1 em{font-style:normal;color:var(--yellow)}
 <script src="play.js"></script>
 <script src="learn.js"></script>
 <script src="audio.js"></script>
+<script src="fx.js"></script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(function(){});

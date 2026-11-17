@@ -19,6 +19,8 @@ Diuji 17 dan 18 November 2026 dengan peramban Chromium yang dikendalikan otomati
 | Nama tombol dan ukuran sentuh | Rumah, menu, panel orang tua, dan 47 game serta tempat pada layar 360x640 | 0 tombol tanpa nama untuk pembaca layar, 0 tombol di bawah 30 piksel |
 | Sintaks | Semua berkas JavaScript diperiksa dengan `node --check` | Lolos |
 
+Setelah polesan tampilan di Versi 20 (gerak, latar, kilau), uji diulang: 76 putaran game di tingkat 1 dan 4, tujuh tempat bermain, dan 1.500 ketukan acak. Hasilnya dicatat di pesan commit Versi 20.
+
 ## Kesalahan yang ditemukan uji dan sudah diperbaiki
 
 1. **Susun Kata bisa membuat aplikasi macet.** Kata dengan suku kata kembar ("susu") membuat pengacak ubin berputar tanpa henti. Ditemukan robot uji. Pengacak sekarang dibatasi.

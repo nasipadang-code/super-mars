@@ -2,7 +2,7 @@
 
 Tujuan: Super Mars menjadi aplikasi bermain dan belajar untuk anak 2 sampai 10 tahun, dengan Mars si kucing pahlawan sebagai ikon, yang layak terbit di Google Play.
 
-## Status singkat (Versi 19)
+## Status singkat (Versi 20)
 
 | Tahap | Isi | Status |
 |---|---|---|
@@ -11,6 +11,8 @@ Tujuan: Super Mars menjadi aplikasi bermain dan belajar untuk anak 2 sampai 10 t
 | 3. Petualangan belajar per usia | Peta petualangan, 15 game baru untuk usia 4 sampai 10, menu per usia, cerita bercabang | Selesai |
 | 4. Kualitas produksi | Musik latar, jalur suara rekaman, latar arena berganti, kode dipecah per modul, uji otomatis | Bagian kode selesai. Rekaman suara, ilustrasi, dan uji dengan anak menunggu pemilik |
 | 5. Google Play | Bahan toko, panduan, contoh pengaturan pembungkus | Bahan siap. Akun, kunci, domain, dan pengajuan hanya bisa dikerjakan pemilik |
+
+Versi 20 menambah gerak dan suasana: Mars bernapas, berkedip, dan mengibaskan ekor di semua layar, kilau bintang di setiap ketukan, latar bertema di tiap tempat, dan sinar berputar di layar hasil.
 
 Rincian uji ada di [docs/QA.md](docs/QA.md).
 
