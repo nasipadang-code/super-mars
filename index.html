@@ -117,11 +117,11 @@ h1 em{font-style:normal;color:var(--yellow)}
 .ch-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .ch-head b{font-weight:700;font-size:21px}
 .ch-head span{font-weight:600;font-size:13.5px}
-.ch-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ch-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .ch-tile{border:0;border-radius:18px;background:#fff;color:var(--navy);cursor:pointer;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:84px;box-shadow:0 4px 0 rgba(34,26,82,.25)}
 .ch-tile:active{transform:translateY(3px)}
-.ch-tile svg{width:44px;height:44px}
-.ch-tile span{font-weight:700;font-size:12.5px;white-space:nowrap}
+.ch-tile svg{width:40px;height:40px}
+.ch-tile span{font-weight:700;font-size:11.5px;white-space:nowrap}
 .menu-actions{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
 .ghost{
   border:2px solid rgba(255,255,255,.65);background:transparent;color:#fff;border-radius:999px;
@@ -231,6 +231,9 @@ h1 em{font-style:normal;color:var(--yellow)}
 .sprite.nohit{pointer-events:none}
 .sprite .num.hi{top:27%}
 .arena.sky{background:linear-gradient(#CFEBFF 0 86%,#8FCB6B 86% 100%)}
+.arena.dusk{background:linear-gradient(#3B4FC4 0,#8E7BE8 55%,#F7A9C0 100%)}
+.hero-fly{position:absolute;left:8px;top:0;width:84px;height:96px;pointer-events:none;z-index:2;transition:transform .06s linear}
+.hero-fly svg{display:block;width:100%;height:100%;transform:rotate(14deg)}
 .basket{position:absolute;left:0;bottom:6px;width:120px;height:70px;pointer-events:none;z-index:2}
 .basket svg{display:block;width:100%;height:100%}
 .field.padmode{display:grid;place-items:center}
@@ -422,7 +425,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     <button class="ghost" id="parentBtn">Untuk orang tua</button>
   </div>
   <p class="voice-status" id="voiceStatus" aria-live="polite"></p>
-  <p class="voice-status" style="opacity:.6">Versi 16</p>
+  <p class="voice-status" style="opacity:.6">Versi 17</p>
 </section>
 
 <!-- Panel orang tua -->
@@ -747,7 +750,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     }
   };
   var GROUPS = [
-    { t:"Petualangan",     ids:["misi"] },
+    { t:"Petualangan",     ids:["terbang","misi"] },
     { t:"Ketangkasan",     ids:["nyamuk","bebek","balon","tangkap","bola"] },
     { t:"Berpikir",        ids:["kartu","ikuti","beda","pola","puzzle"] },
     { t:"Angka dan huruf", ids:["hitung","tambah","huruf","tulis"] },
@@ -2017,12 +2020,56 @@ h1 em{font-style:normal;color:var(--yellow)}
     nextLetter(true);
   }
 
+  // ---------- Super Mars Terbang ----------
+  // Mars terbang mengikuti jari naik dan turun. Benda datang dari kanan: ambil yang diminta, hindari awan petir.
+  var HERO = '<svg viewBox="0 0 130 150" aria-hidden="true"><path d="M36 92L6 148h118L94 92z" fill="#E5352B"/><use href="#mars" width="130" height="150"/>' +
+             '<path d="M21 50q44-13 88 0v15q-44 12-88 0z" fill="#2F6FE0"/><circle cx="46" cy="58" r="9.5" fill="#F4A62A"/><circle cx="84" cy="58" r="9.5" fill="#F4A62A"/>' +
+             '<circle cx="46" cy="58" r="5" fill="#221A52"/><circle cx="84" cy="58" r="5" fill="#221A52"/><circle cx="43.5" cy="55.5" r="2" fill="#fff"/><circle cx="81.5" cy="55.5" r="2" fill="#fff"/>' +
+             '<path d="M65 108l3.6 7.4 8.2 1-6 5.6 1.5 8.1-7.3-4-7.3 4 1.5-8.1-6-5.6 8.2-1z" fill="#FBD75B"/></svg>';
+  var STORM = wrap('<path d="M26 62a18 18 0 0 1 4-35 24 24 0 0 1 45 4 16 16 0 0 1-2 32z" fill="#6D7386"/><path d="M52 58L40 78h10l-6 18 20-26H53l7-12z" fill="#FBD75B"/>');
+  function zap(){ noise(0.16, 500, 0.4); tone(110, 0, 0.2, "sawtooth", 0.12); }
+  GAMES.terbang = {
+    title:"Super Mars Terbang", age:"3–6 tahun", brand:"#4263EB", deep:"#2F47B5", pill:"Terbang!", arcade:true, motion:"left", arena:"dusk", hero:true, boxed:true,
+    icon:function(){ return HERO; },
+    stages:[
+      { desc:"Kumpulkan bintang",             count:3, speed:85,  need:3, bad:0, mode:"any"    },
+      { desc:"Hindari awan petir",            count:5, speed:110, need:3, bad:2, mode:"any"    },
+      { desc:"Ambil bola warna yang disebut", count:6, speed:115, need:3, bad:2, mode:"color"  },
+      { desc:"Ambil angka yang disebut",      count:6, speed:140, need:3, bad:2, mode:"number" }
+    ],
+    pow:"Dapat!", hitSound:function(){ bell(880, 0, 0.2); bell(1319, 0.08, 0.16); }, cheer:"Kota aman berkat Super Mars!",
+    tip:"Main pesawat-pesawatan: gendong anak dan terbang ke benda yang disebut, misalnya ke kursi oranye.",
+    target:function(st, first, last){
+      if (st.mode === "color"){
+        var c = first ? "oranye" : pick(without(ALL_COLORS, [last]));
+        return { key:c, color:c, word:"bola", like:"warna " + c, ask:"Ambil bola " + c + "! Hindari awan petir.", sample:ballSVG(COLORS[c]), match:function(d){ return d.kind === "bola" && d.color === c; } };
+      }
+      if (st.mode === "number"){
+        var n = pick(without(range(1, 9), [last]));
+        return { key:n, num:n, word:"angka", like:"angka " + n, ask:"Ambil angka " + NUM_ID[n] + "! Hindari awan petir.", sample:tileSVG(n, "biru"), match:function(d){ return d.kind === "angka" && d.num === n; } };
+      }
+      return { key:"bintang", word:"bintang", like:st.bad ? "hindari awan petir" : "geser jari naik turun", ask:st.bad ? "Kumpulkan bintang! Hindari awan petir." : "Geser jari naik turun, kumpulkan bintangnya!", sample:"", match:function(d){ return d.kind === "bintang"; } };
+    },
+    sprite:function(st, target, force, list){
+      var storms = list.filter(function(s){ return s.d.kind === "awan"; }).length;
+      if (!force && storms < st.bad) return { kind:"awan", html:STORM, label:"Awan petir", size:74, cls:"nohit" };
+      if (st.mode === "color"){ var c = force ? target.color : pick(ALL_COLORS); return { kind:"bola", color:c, html:ballSVG(COLORS[c]), label:"Bola " + c, size:60, cls:"nohit" }; }
+      if (st.mode === "number"){ var n = force ? target.num : pick(range(1, 9)); return { kind:"angka", num:n, html:tileSVG(n, "biru"), label:"Angka " + NUM_ID[n], size:60, cls:"nohit" }; }
+      return { kind:"bintang", html:shapeSVG("bintang", COLORS.kuning, true), label:"Bintang", size:62, cls:"nohit" };
+    },
+    wrong:function(d, t){
+      if (d.kind === "awan") return "Awas, awan petir! Terbang menghindar, ya.";
+      if (t.num) return "Itu angka " + NUM_ID[d.num] + ". Ambil angka " + NUM_ID[t.num] + ", ya!";
+      return "Itu bola " + d.color + ". Ambil bola " + t.color + ", ya!";
+    }
+  };
+
   var arcade = { raf:0, sprites:[], hits:0, st:null, target:null, last:0, W:0, H:0, locked:false, boost:1, lastKey:null, on:false };
   function stopArcade(){
     arcade.on = false;
     cancelAnimationFrame(arcade.raf);
     arcade.sprites = [];
-    field.classList.remove("arena","air","pond","sky");
+    field.classList.remove("arena","air","pond","sky","dusk");
   }
   function arenaSize(){ var r = field.getBoundingClientRect(); arcade.W = r.width; arcade.H = r.height; }
   function place(s){ s.el.style.transform = "translate(" + s.x.toFixed(1) + "px," + s.y.toFixed(1) + "px)"; }
@@ -2033,7 +2080,11 @@ h1 em{font-style:normal;color:var(--yellow)}
     el.className = "sprite " + (d.cls || ""); el.innerHTML = d.html; el.setAttribute("aria-label", d.label);
     el.style.width = d.size + "px"; el.style.height = (d.h || d.size) + "px";
     var s = { el:el, d:d, size:d.size, h:d.h || d.size, dead:false }, sp = st.speed * arcade.boost;
-    if (g.motion === "rise" || g.motion === "fall"){
+    if (g.motion === "left"){
+      s.vx = -sp * (0.8 + Math.random() * 0.4); s.vy = 0;
+      s.y = 4 + Math.random() * Math.max(1, arcade.H - s.h - 8);
+      s.x = inside ? arcade.W * 0.45 + Math.random() * arcade.W * 0.5 : arcade.W + Math.random() * arcade.W * 0.7;
+    } else if (g.motion === "rise" || g.motion === "fall"){
       var up = g.motion === "rise";
       s.vy = (up ? -1 : 1) * sp * (0.75 + Math.random() * 0.5); s.vx = 0;
       s.x0 = 6 + Math.random() * Math.max(1, arcade.W - d.size - 12); s.x = s.x0; s.ph = Math.random() * 6.283;
@@ -2053,7 +2104,7 @@ h1 em{font-style:normal;color:var(--yellow)}
       s.x = Math.random() * Math.max(1, arcade.W - d.size); s.y = Math.random() * Math.max(1, arcade.H - d.size);
       var a = Math.random() * 6.283; s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp; s.turn = 0.4 + Math.random();
     }
-    if (!g.catcher) el.addEventListener("pointerdown", function(e){ e.preventDefault(); hitSprite(s); });
+    if (!g.catcher && !g.hero) el.addEventListener("pointerdown", function(e){ e.preventDefault(); hitSprite(s); });
     field.appendChild(el); arcade.sprites.push(s); markOk(s); place(s);
     return s;
   }
@@ -2081,7 +2132,19 @@ h1 em{font-style:normal;color:var(--yellow)}
     var motion = state.game.motion, lane = motion === "lane", sp = arcade.st.speed * arcade.boost;
     arcade.sprites.slice().forEach(function(s){
       if (s.dead) return;
-      if (motion === "rise"){
+      if (motion === "left"){
+        s.x += s.vx * dt;
+        // tersentuh Mars: kotak Mars sedikit dikecilkan supaya adil untuk jari kecil
+        var hx = 16, hy = arcade.by + 12, hw = 62, hh = 72;
+        if (s.x < hx + hw && s.x + s.size > hx && s.y < hy + hh && s.y + s.h > hy){
+          var bad = !arcade.target.match(s.d);
+          if (bad && s.d.kind === "awan") zap();
+          hitSprite(s);
+          if (!s.dead) { s.dead = true; s.el.classList.add("gone"); setTimeout(function(){ dropSprite(s); }, 250); }
+          return;
+        }
+        if (s.x < -s.size - 10) { dropSprite(s); return; }
+      } else if (motion === "rise"){
         s.y += s.vy * dt; s.ph += dt * 2; s.x = s.x0 + Math.sin(s.ph) * 10;
         if (s.y < -s.h - 10) { dropSprite(s); return; }
       } else if (motion === "fall"){
@@ -2218,10 +2281,16 @@ h1 em{font-style:normal;color:var(--yellow)}
     arcade.bx = Math.max(0, Math.min(arcade.W - 120, x - 60));
     if (arcade.basket) arcade.basket.style.transform = "translateX(" + arcade.bx.toFixed(1) + "px)";
   }
+  // Super Mars mengikuti jari naik dan turun.
+  function moveHero(y){
+    arcade.by = Math.max(0, Math.min(arcade.H - 96, y - 48));
+    if (arcade.hero) arcade.hero.style.transform = "translateY(" + arcade.by.toFixed(1) + "px)";
+  }
   function basketEvent(e){
-    if (!arcade.on || !arcade.basket) return;
+    if (!arcade.on || (!arcade.basket && !arcade.hero)) return;
     e.preventDefault();
-    moveBasket(e.clientX - field.getBoundingClientRect().left);
+    var r = field.getBoundingClientRect();
+    if (arcade.hero) moveHero(e.clientY - r.top); else moveBasket(e.clientX - r.left);
   }
   field.addEventListener("pointerdown", basketEvent);
   field.addEventListener("pointermove", basketEvent);
@@ -2249,6 +2318,11 @@ h1 em{font-style:normal;color:var(--yellow)}
       bk.className = "basket"; bk.id = "basket"; bk.innerHTML = BASKET;
       field.appendChild(bk); arcade.basket = bk; moveBasket(arcade.W / 2);
     } else arcade.basket = null;
+    if (g.hero){
+      var hr = document.createElement("div");
+      hr.className = "hero-fly"; hr.id = "heroFly"; hr.innerHTML = HERO;
+      field.appendChild(hr); arcade.hero = hr; moveHero(arcade.H / 2);
+    } else arcade.hero = null;
     setTarget(true);
     refill(true);
     arcade.last = performance.now();
@@ -2440,7 +2514,7 @@ h1 em{font-style:normal;color:var(--yellow)}
       });
     });
     var cbox = $("challenge"); cbox.innerHTML = "";
-    ["nyamuk","bebek","balon","tangkap"].forEach(function(id){
+    ["terbang","nyamuk","bebek","balon","tangkap"].forEach(function(id){
       var g = GAMES[id], b = document.createElement("button");
       b.className = "ch-tile"; b.id = "challenge-" + id;
       b.innerHTML = g.icon() + "<span>Rekor " + bestOf(id) + "</span>";

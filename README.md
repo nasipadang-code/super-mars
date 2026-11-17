@@ -8,7 +8,7 @@ Buka `index.html` di Chrome atau Safari. Suara bacaan memakai mesin suara bawaan
 
 ## Isi
 
-Dua puluh dua game, dimainkan dengan ketukan, geseran, atau goresan jari:
+Dua puluh tiga game, dimainkan dengan ketukan, geseran, atau goresan jari:
 
 | Game | Usia | Yang dilatih |
 |---|---|---|
@@ -25,6 +25,7 @@ Dua puluh dua game, dimainkan dengan ketukan, geseran, atau goresan jari:
 | Dengar & Cari | 2–5 tahun | Warna, angka, dan kata dalam bahasa Indonesia dan Inggris |
 | Aku Bisa Sendiri | 2–4 tahun | Urutan sikat gigi, ke toilet, dan mandi |
 | Bentuk Berwarna | 3–4 tahun | Dua sifat sekaligus (bentuk dan warna) |
+| Super Mars Terbang | 3–6 tahun | Koordinasi: Mars terbang mengikuti jari, mengambil benda yang disebut dan menghindari awan petir |
 | Misi Super Mars | 3–6 tahun | Cerita penyelamatan berisi lima rintangan dari lima game berbeda |
 | Ingat Kartu | 3–6 tahun | Daya ingat: mencari kartu berpasangan, 4 sampai 12 kartu |
 | Ikuti Mars | 3,5–6 tahun | Daya ingat urutan: meniru urutan tombol yang makin panjang |
@@ -43,7 +44,7 @@ Selain itu ada **Kamar Mars**, tempat bermain dengan Mars dan kucing yang sudah 
 - Jawaban keliru tidak disalahkan. Pilihan yang keliru meredup, dan setelah dua kali keliru pilihan yang benar berdenyut.
 - Setiap putaran selesai, satu kucing teman Mars datang (ada delapan).
 - Setiap game naik tingkat sendiri begitu anak menyelesaikan satu putaran nyaris tanpa keliru.
-- **Tantangan** (Tepuk Nyamuk, Siram Bebek, Pecah Balon, Tangkap Buah): tiga nyawa, waktu terus berkurang, sasaran makin cepat dan berganti tiap 5 kena. Skor tertinggi dicatat sebagai rekor.
+- **Tantangan** (Super Mars Terbang, Tepuk Nyamuk, Siram Bebek, Pecah Balon, Tangkap Buah): tiga nyawa, waktu terus berkurang, sasaran makin cepat dan berganti tiap 5 kena. Skor tertinggi dicatat sebagai rekor.
 - Semua game dimainkan di level yang sama. Setelah semua game selesai, level naik. Level 1 dan 2 memakai contoh gambar, level 3 dan 4 hanya menyebut nama. Di atas level 4 soal tetap di tingkat tertinggi, dan game ketangkasan makin cepat tiap naik level.
 - Setiap putaran dibuka dengan favorit si kecil: warna oranye, benda bulat, atau jeruk.
 
