@@ -345,6 +345,10 @@ h1 em{font-style:normal;color:var(--yellow)}
   .item.hint{outline:6px solid var(--navy);outline-offset:6px;border-radius:40%}
 }
 </style>
+<link rel="stylesheet" href="home.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#33237F">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 
@@ -388,13 +392,65 @@ h1 em{font-style:normal;color:var(--yellow)}
   <symbol id="sp" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></symbol>
 </svg>
 
+<!-- Rumah Mars: layar utama -->
+<section class="screen on" id="home">
+  <div class="h-top">
+    <span class="logo">super mars</span>
+    <button class="h-gear" id="hParent" aria-label="Untuk orang tua">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="h-needs">
+    <button class="h-need" id="need-food" role="meter" aria-label="Kenyang" aria-valuemin="0" aria-valuemax="100">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 50c14-22 44-26 62-8l16-14v44L74 58c-18 18-48 14-62-8z" fill="#4DA8F0"/><circle cx="30" cy="46" r="5" fill="#221A52"/></svg>
+    </button>
+    <button class="h-need" id="need-clean" role="meter" aria-label="Bersih" aria-valuemin="0" aria-valuemax="100">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="16" y="46" width="68" height="36" rx="15" fill="#7FD6BC"/><circle cx="32" cy="28" r="10" fill="#DFF3FF" stroke="#8FD0F0" stroke-width="3"/><circle cx="58" cy="20" r="7" fill="#DFF3FF" stroke="#8FD0F0" stroke-width="3"/></svg>
+    </button>
+    <button class="h-need" id="need-energy" role="meter" aria-label="Segar" aria-valuemin="0" aria-valuemax="100">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M66 12a40 40 0 1 0 22 62A34 34 0 0 1 66 12z" fill="#6A4BE0"/></svg>
+    </button>
+  </div>
+  <div class="h-stage" id="hStage">
+    <div class="h-rug"></div>
+    <svg class="h-shower" viewBox="0 0 100 60" aria-hidden="true"><path d="M50 0v18" stroke="#8B90A2" stroke-width="8"/><path d="M22 34h56l-8-18H30z" fill="#6D7386"/><path d="M30 42l-3 12M44 42v14M58 42v14M72 42l3 12" stroke="#4DA8F0" stroke-width="5" stroke-linecap="round"/></svg>
+    <p class="h-bubble" id="hBubble" aria-live="polite"></p>
+    <div class="h-mars" id="hMars" role="button" tabindex="0" aria-label="Elus Mars"></div>
+    <div class="h-zzz" aria-hidden="true">Zzz</div>
+    <div class="h-tray" id="hTray" hidden></div>
+  </div>
+  <div class="h-dock">
+    <button class="h-act" id="act-feed" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="56" r="34" fill="#FF8A1F"/><path d="M52 22q13-15 27-7-10 15-27 7z" fill="#2FA84F"/></svg>Makan</button>
+    <button class="h-act" id="act-bath" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="48" width="72" height="34" rx="15" fill="#7FD6BC"/><circle cx="30" cy="30" r="10" fill="#DFF3FF" stroke="#8FD0F0" stroke-width="3"/><circle cx="56" cy="22" r="7" fill="#DFF3FF" stroke="#8FD0F0" stroke-width="3"/><circle cx="74" cy="34" r="6" fill="#DFF3FF" stroke="#8FD0F0" stroke-width="3"/></svg>Mandi</button>
+    <button class="h-act" id="act-sleep" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M66 12a40 40 0 1 0 22 62A34 34 0 0 1 66 12z" fill="#6A4BE0"/></svg>Tidur</button>
+    <button class="h-act" id="act-talk"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="36" y="10" width="28" height="48" rx="14" fill="#E5352B"/><path d="M24 44a26 26 0 0 0 52 0M50 70v16M34 88h32" fill="none" stroke="#221A52" stroke-width="7" stroke-linecap="round"/></svg>Bicara</button>
+  </div>
+  <button class="h-play" id="hPlay">Ayo main
+    <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>
+  </button>
+</section>
+
+<!-- Usia anak: ditanya sekali -->
+<div id="ageBox" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
+  <div class="age-card">
+    <h2 id="ageTitle">Berapa usia anak?</h2>
+    <p>Untuk orang tua. Ini menentukan tingkat awal permainan dan bisa diubah kapan saja.</p>
+    <div class="age-grid">
+      <button data-age="2-3" data-level="1">2–3 tahun</button>
+      <button data-age="4-5" data-level="2">4–5 tahun</button>
+      <button data-age="6-7" data-level="3">6–7 tahun</button>
+      <button data-age="8+" data-level="4">8 tahun ke atas</button>
+    </div>
+  </div>
+</div>
+
 <!-- Menu -->
-<section class="screen on" id="menu">
+<section class="screen" id="menu">
   <span class="dot" style="width:12px;height:12px;background:var(--pink);left:6%;top:16%"></span>
   <svg class="spark" style="width:20px;right:12%;top:13%;fill:var(--yellow)"><use href="#sp"/></svg>
   <svg class="spark" style="width:16px;left:14%;top:26%"><use href="#sp"/></svg>
   <div class="bar">
-    <span class="logo">super mars</span>
+    <button class="to-home" id="toHome" aria-label="Kembali ke rumah Mars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Rumah</button>
     <span class="pill" id="levelPill">Level 1</span>
   </div>
   <div class="hero">
@@ -413,7 +469,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   <p class="level-line" id="levelLine"></p>
   <button class="room-tile" id="roomBtn">
     <svg viewBox="8 4 114 100" style="--fur:#F39A3D;--fur-d:#DD7F1F;--eye:#3FA66B" aria-hidden="true"><use href="#cat" width="130" height="150"/></svg>
-    <span><b>Kamar Mars</b><span id="roomSub">Main dengan Mars</span></span>
+    <span><b>Teman Mars</b><span id="roomSub">Main dengan Mars</span></span>
   </button>
   <div class="ch-box">
     <div class="ch-head"><b>Tantangan</b><span>3 nyawa, makin lama makin cepat</span></div>
@@ -425,7 +481,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     <button class="ghost" id="parentBtn">Untuk orang tua</button>
   </div>
   <p class="voice-status" id="voiceStatus" aria-live="polite"></p>
-  <p class="voice-status" style="opacity:.6">Versi 17</p>
+  <p class="voice-status" style="opacity:.6">Versi 18 · <a href="privacy.html" style="color:inherit">Privasi</a></p>
 </section>
 
 <!-- Panel orang tua -->
@@ -506,7 +562,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     <button class="home" id="roomBack" aria-label="Kembali ke menu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9h4.5v-5h3v5H18v-9" fill="none" stroke="#221A52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <span class="room-title">Kamar Mars</span>
+    <span class="room-title">Teman Mars</span>
     <div class="spacer"></div>
   </div>
   <div class="room-view" id="roomView">
@@ -1182,7 +1238,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   }
 
   // ================= Tampilan =================
-  function show(id){ ["menu","game","done","room"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
+  function show(id){ ["home","menu","game","done","room"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
   function drawStars(){
     if (state.challenge){ drawHud(); return; }
     var h = "";
@@ -1338,6 +1394,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     if (doneNow.indexOf(state.id) < 0) doneNow.push(state.id);
     if (ORDER.every(function(id){ return doneNow.indexOf(id) >= 0; })){ level++; doneNow = []; levelUp = true; }
     saveProgress(); drawMenu();
+    if (window.SMHome) window.SMHome.played();
 
     var catLine, newIndex = -1;
     if (catCount < CATS.length){
@@ -2219,6 +2276,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   function gameOver(){
     var id = state.id, best = bestOf(id), record = ch.score > best;
     if (record) save("mars-rekor-" + id, String(ch.score));
+    if (window.SMHome) window.SMHome.played();
     stopArcade(); field.innerHTML = ""; $("timebar").hidden = true;
     $("donePill").textContent = record ? "Rekor baru!" : "Tantangan";
     $("doneTitle").textContent = "Skor " + ch.score;
@@ -2600,7 +2658,19 @@ h1 em{font-style:normal;color:var(--yellow)}
   if (hasSpeech) { try { speechSynthesis.getVoices(); } catch (e) {} }
   showVoiceStatus();
   drawStars();
+  // Antarmuka kecil untuk modul lain (home.js).
+  window.SM = {
+    load:load, save:save, tone:tone, bell:bell, noise:noise, initAudio:initAudio, speak:speak, show:show, confetti:confetti,
+    goMenu:goMenu, getName:function(){ return state.name; },
+    setLevel:function(n){ level = n; doneNow = []; saveProgress(); drawMenu(); }
+  };
 })();
+</script>
+<script src="home.js"></script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
 </script>
 </body>
 </html>

@@ -1,6 +1,14 @@
 # Super Mars
 
-Game edukasi untuk anak usia 2–10 tahun, dengan maskot si kecil dan Mars si kucing abu-abu. Seluruh game ada dalam satu berkas, `index.html`, tanpa server dan tanpa instalasi.
+Game edukasi untuk anak usia 2–10 tahun, dengan maskot si kecil dan Mars si kucing abu-abu. Tanpa server dan tanpa akun: `index.html` berisi semua game, `home.js` dan `home.css` berisi Rumah Mars.
+
+## Arah produk
+
+Super Mars sedang dikembangkan dari kumpulan game menjadi dunia bermain dengan Mars sebagai tokoh utamanya. Rencana lengkapnya ada di [ROADMAP.md](ROADMAP.md).
+
+Layar pertama adalah **Rumah Mars**: anak mengelus Mars, menyeret makanan ke mulutnya, memandikannya dengan menggosok sampai berbusa, menidurkannya, dan mengajaknya bicara (Mars menirukan suara anak). Dari sana tombol "Ayo main" membuka semua game.
+
+Super Mars bisa dipasang seperti aplikasi dari Chrome (menu, lalu "Tambahkan ke layar utama") dan tetap bisa dibuka tanpa internet setelah kunjungan pertama.
 
 ## Cara membuka
 

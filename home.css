@@ -1,0 +1,108 @@
+/* Rumah Mars: layar utama. Ruangan hangat, Mars besar di tengah, tiga kebutuhan di atas, tombol besar di bawah. */
+#home{background:#33237F;color:#fff;gap:10px;align-items:center}
+.h-top{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.h-top .logo{font-weight:700;font-size:clamp(20px,6vw,28px);text-transform:lowercase;line-height:1}
+.h-gear{width:48px;height:48px;border-radius:16px;border:0;background:rgba(255,255,255,.16);cursor:pointer;display:grid;place-items:center}
+.h-gear svg{width:26px;height:26px}
+
+.h-needs{display:flex;gap:14px;justify-content:center;width:100%;max-width:560px}
+.h-need{
+  --v:70;position:relative;width:clamp(58px,17vw,74px);aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;
+  background:conic-gradient(#3DDC84 calc(var(--v) * 1%),rgba(255,255,255,.2) 0);display:grid;place-items:center;
+}
+.h-need.low{background:conic-gradient(#FF8A1F calc(var(--v) * 1%),rgba(255,255,255,.2) 0);animation:hpulse 1s ease-in-out infinite}
+.h-need::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
+.h-need svg{position:relative;width:56%;height:56%}
+@keyframes hpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+.h-stage{
+  position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:30px;overflow:hidden;touch-action:none;
+  background:linear-gradient(#FFD9A8 0 66%,#D9995A 66% 100%);
+}
+.h-stage::before{content:"";position:absolute;left:7%;top:7%;width:26%;aspect-ratio:1;border-radius:16px;background:#BFE3FF;border:7px solid #fff;transition:background .5s}
+.h-stage::after{content:"";position:absolute;inset:0;background:#141046;opacity:0;pointer-events:none;transition:opacity .5s;z-index:4}
+.h-stage.sleep::after{opacity:.6}
+.h-stage.sleep::before{background:#2B3A8C}
+.h-stage.hot{animation:hhot .3s 4}
+@keyframes hhot{50%{filter:saturate(1.6) hue-rotate(-18deg)}}
+.h-rug{position:absolute;left:9%;right:9%;bottom:4%;height:19%;border-radius:50%;background:#F28DBB}
+.h-shower{position:absolute;right:8%;top:0;width:22%;display:none;z-index:3}
+.h-stage.rinse .h-shower{display:block}
+.h-zzz{position:absolute;right:14%;top:18%;font-weight:700;font-size:38px;color:#fff;opacity:0;z-index:5;pointer-events:none}
+.h-stage.sleep .h-zzz{opacity:1;animation:hfloat 2.4s ease-in-out infinite}
+@keyframes hfloat{50%{transform:translateY(-10px)}}
+
+.h-bubble{
+  position:absolute;left:50%;top:5%;transform:translateX(-50%);max-width:80%;margin:0;z-index:5;
+  background:#fff;color:#221A52;border-radius:20px;padding:9px 16px;font-weight:700;font-size:clamp(16px,4.6vw,20px);text-align:center;
+  box-shadow:0 4px 0 rgba(34,26,82,.16);
+}
+.h-bubble:empty{display:none}
+
+.h-mars{
+  position:absolute;left:50%;bottom:7%;width:min(66%,44vh);aspect-ratio:130/150;margin-left:calc(min(66%,44vh) / -2);
+  background:none;border:0;padding:0;cursor:pointer;touch-action:none;z-index:2;
+}
+.h-mars svg{display:block;width:100%;height:100%;overflow:visible}
+.h-mars .breath{transform-origin:65px 140px;animation:hbreath 3.2s ease-in-out infinite}
+.h-mars .tail{transform-origin:100px 134px;animation:htail 2.6s ease-in-out infinite}
+@keyframes hbreath{50%{transform:scaleY(1.035)}}
+@keyframes htail{50%{transform:rotate(9deg)}}
+.h-mars .m-open,.h-mars .lids{display:none}
+.h-mars.eat .m-open{display:block}
+.h-mars.eat .m-smile{display:none}
+.h-mars.blink .lids,.h-mars.sleep .lids{display:block}
+.h-mars.blink .eyes,.h-mars.sleep .eyes{display:none}
+.h-mars .dirt{opacity:0;transition:opacity .4s}
+.h-mars.dirty .dirt{opacity:.85}
+.h-mars.listen{filter:drop-shadow(0 0 14px #FBD75B)}
+.h-mars.hop{animation:hhop .5s}
+.h-mars.sway{animation:hsway .6s}
+.h-mars.shake{animation:hshake .9s}
+@keyframes hhop{40%{transform:translateY(-22px)}}
+@keyframes hsway{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes hshake{20%,60%{transform:rotate(-8deg)}40%,80%{transform:rotate(8deg)}}
+.h-bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 30%,#DFF3FF 70%);border:2px solid #BFE3FF;transform:translate(-50%,-50%);pointer-events:none}
+.h-drop{position:absolute;width:8px;height:16px;border-radius:50%;background:#4DA8F0;transform:translate(-50%,-50%);pointer-events:none;animation:hdrop .5s linear forwards}
+@keyframes hdrop{to{transform:translate(-50%,40px);opacity:0}}
+.h-float{position:absolute;top:36%;width:38px;height:38px;pointer-events:none;z-index:3;animation:hup 1.2s ease-out forwards}
+.h-float svg{display:block;width:100%;height:100%}
+@keyframes hup{to{transform:translateY(-120px) scale(1.4);opacity:0}}
+
+.h-tray{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:center;gap:6px;padding:8px;background:rgba(255,255,255,.92);border-radius:22px 22px 0 0}
+.h-tray[hidden]{display:none}
+.h-food{width:min(14.5vw,74px);aspect-ratio:1;border:0;background:none;padding:2px;cursor:grab;touch-action:none}
+.h-food svg,.h-drag svg{display:block;width:100%;height:100%;pointer-events:none}
+.h-food.lifted{opacity:.25}
+.h-drag{position:fixed;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;z-index:50;filter:drop-shadow(0 8px 6px rgba(34,26,82,.3))}
+
+.h-dock{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:560px}
+.h-act{
+  min-height:74px;border:0;border-radius:22px;cursor:pointer;color:#221A52;font-weight:700;font-size:15px;touch-action:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25);
+}
+.h-act svg{width:36px;height:36px}
+.h-act:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.h-act[aria-pressed="true"]{background:#FBD75B}
+.h-act.rec{background:#E5352B;color:#fff}
+.h-play{
+  width:100%;max-width:560px;min-height:72px;border:0;border-radius:999px;cursor:pointer;background:#FBD75B;color:#221A52;
+  font-weight:700;font-size:26px;box-shadow:0 8px 0 #C9981C;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 30px;
+}
+.h-play:active{transform:translateY(5px);box-shadow:0 3px 0 #C9981C}
+.h-play i{width:50px;height:50px;border-radius:50%;background:#221A52;display:grid;place-items:center}
+.h-play i svg{width:24px}
+
+#ageBox{position:absolute;inset:0;background:rgba(34,26,82,.6);display:none;align-items:center;justify-content:center;padding:24px;z-index:40}
+#ageBox.on{display:flex}
+.age-card{background:#FAF6EE;color:#221A52;border-radius:28px;padding:22px 20px 24px;width:100%;max-width:380px;text-align:center}
+.age-card h2{margin:0 0 4px;font-size:26px;font-weight:700}
+.age-card p{margin:0 0 14px;font-size:15px;font-weight:600;opacity:.8}
+.age-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.age-grid button{min-height:76px;border:0;border-radius:22px;background:#6A4BE0;color:#fff;font-weight:700;font-size:21px;cursor:pointer;box-shadow:0 6px 0 #4A31B4}
+.age-grid button:active{transform:translateY(4px);box-shadow:0 2px 0 #4A31B4}
+
+.to-home{display:flex;align-items:center;gap:8px;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:8px 14px 8px 10px;cursor:pointer;font-weight:700;font-size:17px}
+.to-home svg{width:24px;height:24px}
+
+@media (max-height:660px){ .h-act{min-height:62px} .h-play{min-height:60px;font-size:22px} }
