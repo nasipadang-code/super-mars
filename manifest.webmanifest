@@ -3,6 +3,7 @@
   "short_name": "Super Mars",
   "description": "Rawat Mars si kucing pahlawan dan bermain sambil belajar.",
   "lang": "id",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

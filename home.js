@@ -10,15 +10,15 @@
   // ---------- Gambar Mars ----------
   marsBox.innerHTML =
     '<svg viewBox="0 0 130 150" aria-hidden="true">' +
-    '<path d="M36 92L4 148h122L94 92z" fill="#E5352B"/>' +
+    '<path class="cz-cape" d="M36 92L4 148h122L94 92z"/>' +
     '<path class="tail" d="M100 134q28-4 22-32" fill="none" stroke="#7B8092" stroke-width="12" stroke-linecap="round"/>' +
     '<g class="breath"><ellipse cx="65" cy="120" rx="40" ry="30" fill="#8B90A2"/><ellipse cx="65" cy="126" rx="22" ry="18" fill="#fff" opacity=".22"/>' +
-    '<path d="M65 108l3.6 7.4 8.2 1-6 5.6 1.5 8.1-7.3-4-7.3 4 1.5-8.1-6-5.6 8.2-1z" fill="#FBD75B"/></g>' +
+    '</g>' +
     '<ellipse cx="48" cy="145" rx="12" ry="6" fill="#A6ABBA"/><ellipse cx="82" cy="145" rx="12" ry="6" fill="#A6ABBA"/>' +
     '<path d="M27 44l8-32 22 18zM103 44l-8-32-22 18z" fill="#8B90A2"/><path d="M35 34l3-13 9 8zM95 34l-3-13-9 8z" fill="#F4A9BE"/>' +
     '<ellipse cx="65" cy="62" rx="45" ry="38" fill="#989DAE"/>' +
     '<g class="dirt" fill="#7A5230"><ellipse cx="30" cy="80" rx="8" ry="5"/><ellipse cx="90" cy="34" rx="7" ry="5"/><ellipse cx="50" cy="120" rx="10" ry="6"/><ellipse cx="84" cy="128" rx="7" ry="5"/></g>' +
-    '<path d="M21 50q44-13 88 0v15q-44 12-88 0z" fill="#2F6FE0"/>' +
+    '<path class="cz-mask" d="M21 50q44-13 88 0v15q-44 12-88 0z"/>' +
     '<g class="eyes"><circle cx="46" cy="58" r="9.5" fill="#F4A62A"/><circle cx="84" cy="58" r="9.5" fill="#F4A62A"/>' +
     '<g class="pupils"><circle cx="46" cy="58" r="5" fill="#221A52"/><circle cx="84" cy="58" r="5" fill="#221A52"/><circle cx="44" cy="56" r="1.8" fill="#fff"/><circle cx="82" cy="56" r="1.8" fill="#fff"/></g></g>' +
     '<g class="lids"><path d="M37 59q9 7 18 0M75 59q9 7 18 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>' +
@@ -26,7 +26,7 @@
     '<path d="M60.5 69h9l-4.5 5z" fill="#F08FA6"/>' +
     '<path class="m-smile" d="M65 74q-5 7-11 2M65 74q5 7 11 2" fill="none" stroke="#221A52" stroke-width="2.6" stroke-linecap="round"/>' +
     '<g class="m-open"><ellipse cx="65" cy="80" rx="9" ry="8" fill="#5A1F2E"/><ellipse cx="65" cy="84.5" rx="5" ry="3" fill="#F58FA8"/></g>' +
-    '<path d="M30 70H15M31 76l-14 4M100 70h15M99 76l14 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/></svg>';
+    '<path d="M30 70H15M31 76l-14 4M100 70h15M99 76l14 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>' + SM.COSTUME_PARTS + '</svg>';
   var pupils = marsBox.querySelector(".pupils");
 
   // ---------- Makanan: tiap makanan punya reaksi sendiri ----------
@@ -142,11 +142,20 @@
 
   // ---------- Makan: seret makanan ke mulut Mars ----------
   function mouthPoint(){ var r = marsBox.getBoundingClientRect(); return { x:r.left + r.width * 0.5, y:r.top + r.height * 0.53 }; }
+  function basket(){
+    try { var b = JSON.parse(SM.load("mars-kebun") || "{}"); return (b && typeof b === "object" && !Array.isArray(b)) ? b : {}; } catch (e) { return {}; }
+  }
+  function fresh(id){ var n = basket()[id]; return (typeof n === "number" && n > 0) ? Math.min(99, Math.floor(n)) : 0; }
+  var GARDEN = ["apel", "stroberi"];
   function startFeed(){
     setMode("feed"); tray.hidden = false;
-    FOODS.forEach(function(f){
-      var b = document.createElement("button");
-      b.className = "h-food"; b.id = "food-" + f.id.replace(" ", "-"); b.innerHTML = f.svg; b.setAttribute("aria-label", "Beri " + f.id);
+    var list = FOODS.slice();
+    GARDEN.forEach(function(id){ if (fresh(id)) list.push({ id:id, react:"yum", garden:true, svg:SM.fruitSVG(id, false) }); });
+    tray.classList.toggle("many", list.length > 6);
+    list.forEach(function(f){
+      var b = document.createElement("button"), n = fresh(f.id);
+      b.className = "h-food"; b.id = "food-" + f.id.replace(" ", "-"); b.innerHTML = f.svg + (n ? '<b class="h-count">' + n + '</b>' : "");
+      b.setAttribute("aria-label", "Beri " + f.id + (n ? ", " + n + " dari taman" : ""));
       b.addEventListener("pointerdown", function(e){ dragFood(e, f, b); });
       tray.appendChild(b);
     });
@@ -159,19 +168,33 @@
     function at(ev){ g.style.left = ev.clientX + "px"; g.style.top = ev.clientY + "px"; var m = mouthPoint(); var near = Math.hypot(ev.clientX - m.x, ev.clientY - m.y) < 78; marsBox.classList.toggle("eat", near); look(ev.clientX, ev.clientY); return near; }
     at(e); b.classList.add("lifted");
     try { b.setPointerCapture(e.pointerId); } catch (x) {}
-    function move(ev){ at(ev); }
+    var pid = e.pointerId, over = false;
+    function move(ev){ if (ev.pointerId === pid) at(ev); }
     function up(ev){
-      b.removeEventListener("pointermove", move); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up);
-      var near = at(ev); g.remove(); b.classList.remove("lifted");
+      if (over || ev.pointerId !== pid) return;
+      over = true;
+      b.removeEventListener("pointermove", move);
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(n){ b.removeEventListener(n, up); });
+      // hanya lepasan jari sungguhan di dekat mulut yang dihitung makan
+      var near = ev.type === "pointerup" && mode === "feed" && at(ev); g.remove(); b.classList.remove("lifted");
       if (near) eat(f); else marsBox.classList.remove("eat");
     }
-    b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+    b.addEventListener("pointermove", move);
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(n){ b.addEventListener(n, up); });
   }
   function eat(f){
     chomp(); react("hop");
     setTimeout(function(){ marsBox.classList.remove("eat"); }, 420);
-    add("food", 22);
-    var name = f.id.charAt(0).toUpperCase() + f.id.slice(1);
+    // buah hasil panen sendiri lebih mengenyangkan, dan jumlahnya berkurang satu
+    var picked = fresh(f.id), btn = $("food-" + f.id.replace(" ", "-"));
+    if (picked){
+      var bk = basket(); bk[f.id] = picked - 1; SM.save("mars-kebun", JSON.stringify(bk));
+      var badge = btn && btn.querySelector(".h-count");
+      if (badge){ if (picked - 1 > 0) badge.textContent = picked - 1; else badge.remove(); }
+      if (f.garden && picked - 1 <= 0 && btn) btn.remove();
+    }
+    add("food", picked ? 30 : 22);
+    var name = f.id.charAt(0).toUpperCase() + f.id.slice(1) + (picked ? " dari taman" : "");
     if (f.react === "hot"){ stage.classList.add("hot"); setTimeout(function(){ stage.classList.remove("hot"); }, 1500); react("shake", 900); say(name + "! Hah, pedas!", true); }
     else if (f.react === "cold"){ react("shake", 700); say(name + "! Brr, dingin!", true); }
     else if (f.react === "hmm"){ say(name + ". Hmm, sehat!", true); }
@@ -288,10 +311,23 @@
   }
   function goHome(){ setMode("idle"); SM.show("home"); greet(); }
 
+  // ---------- Gambar buatan anak dipajang di dinding ----------
+  var artBox = document.createElement("div");
+  artBox.className = "h-art"; artBox.id = "hArt"; artBox.hidden = true; artBox.innerHTML = '<img alt="Gambar buatanmu">';
+  stage.insertBefore(artBox, stage.firstChild);
+  function refreshArt(){
+    var d = SM.load("mars-gambar");
+    // hanya gambar yang dibuat di Papan Gambar atau Mewarnai; isi lain di penyimpanan diabaikan
+    if (typeof d === "string" && /^data:image\/(jpeg|svg\+xml)[;,]/.test(d) && d.length < 400000){ artBox.firstChild.src = d; artBox.hidden = false; }
+    else artBox.hidden = true;
+  }
+  refreshArt();
+
   // Setelah satu putaran game, Mars jadi sedikit lapar, kotor, dan lelah. Itu yang mengajak anak kembali merawatnya.
   window.SMHome = {
     played:function(){ need.food = Math.max(10, need.food - 8); need.clean = Math.max(10, need.clean - 6); need.energy = Math.max(10, need.energy - 8); saveNeed(); drawNeeds(); },
-    go:goHome
+    go:goHome, FOODS:FOODS, refreshArt:refreshArt,
+    feed:function(n){ add("food", n); }
   };
 
   // ---------- Usia anak: ditanya sekali, untuk menentukan tingkat awal ----------

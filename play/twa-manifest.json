@@ -1,0 +1,28 @@
+{
+  "_catatan": "Contoh pengaturan Bubblewrap untuk membungkus Super Mars sebagai aplikasi Android. Nilai bertanda GANTI harus diisi pemilik. Berkas kunci tidak boleh dimasukkan ke repositori.",
+  "packageId": "GANTI.com.namakamu.supermars",
+  "host": "nasipadang-code.github.io",
+  "name": "Super Mars",
+  "launcherName": "Super Mars",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#33237F",
+  "navigationColor": "#33237F",
+  "backgroundColor": "#33237F",
+  "enableNotifications": false,
+  "startUrl": "/super-mars/",
+  "iconUrl": "https://nasipadang-code.github.io/super-mars/icons/icon-512.png",
+  "maskableIconUrl": "https://nasipadang-code.github.io/super-mars/icons/icon-maskable-512.png",
+  "webManifestUrl": "https://nasipadang-code.github.io/super-mars/manifest.webmanifest",
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "signingKey": {
+    "path": "GANTI/letak-berkas-kunci.keystore",
+    "alias": "GANTI-alias"
+  },
+  "splashScreenFadeOutDuration": 300,
+  "fallbackType": "customtabs",
+  "features": {},
+  "minSdkVersion": 21,
+  "isChromeOSOnly": false
+}

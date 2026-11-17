@@ -345,7 +345,9 @@ h1 em{font-style:normal;color:var(--yellow)}
   .item.hint{outline:6px solid var(--navy);outline-offset:6px;border-radius:40%}
 }
 </style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="play.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#33237F">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -455,33 +457,22 @@ h1 em{font-style:normal;color:var(--yellow)}
   </div>
   <div class="hero">
     <svg viewBox="0 0 120 150" role="img" aria-label="Si kecil"><use href="#kid"/></svg>
-    <svg viewBox="0 0 130 150" role="img" aria-label="Super Mars">
-      <path d="M36 92L6 148h118L94 92z" fill="#E5352B"/>
-      <use href="#mars"/>
-      <path d="M21 50q44-13 88 0v15q-44 12-88 0z" fill="#2F6FE0"/>
-      <circle cx="46" cy="58" r="9.5" fill="#F4A62A"/><circle cx="84" cy="58" r="9.5" fill="#F4A62A"/>
-      <circle cx="46" cy="58" r="5" fill="#221A52"/><circle cx="84" cy="58" r="5" fill="#221A52"/>
-      <circle cx="43.5" cy="55.5" r="2" fill="#fff"/><circle cx="81.5" cy="55.5" r="2" fill="#fff"/>
-      <path d="M65 108l3.6 7.4 8.2 1-6 5.6 1.5 8.1-7.3-4-7.3 4 1.5-8.1-6-5.6 8.2-1z" fill="#FBD75B"/>
-    </svg>
+    <svg viewBox="0 0 130 150" role="img" aria-label="Super Mars" data-hero></svg>
   </div>
   <h1>Mau main <em>apa?</em></h1>
   <p class="level-line" id="levelLine"></p>
-  <button class="room-tile" id="roomBtn">
-    <svg viewBox="8 4 114 100" style="--fur:#F39A3D;--fur-d:#DD7F1F;--eye:#3FA66B" aria-hidden="true"><use href="#cat" width="130" height="150"/></svg>
-    <span><b>Teman Mars</b><span id="roomSub">Main dengan Mars</span></span>
-  </button>
   <div class="ch-box">
     <div class="ch-head"><b>Tantangan</b><span>3 nyawa, makin lama makin cepat</span></div>
     <div class="ch-row" id="challenge"></div>
   </div>
   <div class="games" id="games"></div>
+  <button class="ghost" id="allBtn" style="flex:none;margin-top:6px">Tampilkan semua game</button>
   <div class="menu-actions">
     <button class="ghost" id="soundBtn">Tes suara</button>
     <button class="ghost" id="parentBtn">Untuk orang tua</button>
   </div>
   <p class="voice-status" id="voiceStatus" aria-live="polite"></p>
-  <p class="voice-status" style="opacity:.6">Versi 18 · <a href="privacy.html" style="color:inherit">Privasi</a></p>
+  <p class="voice-status" style="opacity:.6">Versi 19 · <a href="privacy.html" style="color:inherit">Privasi</a></p>
 </section>
 
 <!-- Panel orang tua -->
@@ -491,6 +482,15 @@ h1 em{font-style:normal;color:var(--yellow)}
     <label for="childName">Nama panggilan anak</label>
     <input id="childName" type="text" maxlength="16" autocomplete="off" placeholder="Contoh: Kakak">
     <p class="hint-text">Mars akan memuji anak dengan nama ini. Nama hanya tersimpan di perangkat ini.</p>
+    <h3>Usia anak</h3>
+    <label for="ageSelect">Menentukan game yang ditampilkan dan tingkat awalnya</label>
+    <select id="ageSelect">
+      <option value="2-3">2–3 tahun</option><option value="4-5">4–5 tahun</option>
+      <option value="6-7">6–7 tahun</option><option value="8+">8 tahun ke atas</option>
+    </select>
+    <h3>Musik latar</h3>
+    <label for="musicSelect">Musik lembut di Rumah Mars dan menu</label>
+    <select id="musicSelect"><option value="1">Nyala</option><option value="0">Mati</option></select>
     <h3>Suara</h3>
     <label for="voiceSelect">Suara Mars</label>
     <select id="voiceSelect"></select>
@@ -596,21 +596,14 @@ h1 em{font-style:normal;color:var(--yellow)}
       <path d="M35 67q8-9 16 0M69 67q8-9 16 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
       <path d="M60 119l3.2 6.6 7.3.9-5.4 5 1.4 7.2-6.5-3.6-6.5 3.6 1.4-7.2-5.4-5 7.3-.9z" fill="#FBD75B"/>
     </svg>
-    <svg viewBox="0 0 130 150" role="img" aria-label="Super Mars">
-      <path d="M36 92L6 148h118L94 92z" fill="#E5352B"/>
-      <use href="#mars"/>
-      <path d="M21 50q44-13 88 0v15q-44 12-88 0z" fill="#2F6FE0"/>
-      <circle cx="46" cy="58" r="9.5" fill="#F4A62A"/><circle cx="84" cy="58" r="9.5" fill="#F4A62A"/>
-      <circle cx="46" cy="58" r="5" fill="#221A52"/><circle cx="84" cy="58" r="5" fill="#221A52"/>
-      <circle cx="43.5" cy="55.5" r="2" fill="#fff"/><circle cx="81.5" cy="55.5" r="2" fill="#fff"/>
-      <path d="M65 108l3.6 7.4 8.2 1-6 5.6 1.5 8.1-7.3-4-7.3 4 1.5-8.1-6-5.6 8.2-1z" fill="#FBD75B"/>
-    </svg>
+    <svg viewBox="0 0 130 150" role="img" aria-label="Super Mars" data-hero></svg>
   </div>
   <div class="result">
     <span class="pill y" id="resultPill">Teman Mars</span>
     <p id="catLine"></p>
     <div class="cats" id="cats"></div>
     <div class="tip" id="tipText"></div>
+    <small id="stickerLine"></small>
     <small id="nextStage"></small>
   </div>
   <div class="actions">
@@ -620,6 +613,7 @@ h1 em{font-style:normal;color:var(--yellow)}
 </section>
 
 <div id="fx"></div>
+<div id="rotate" role="status">Putar HP ke posisi tegak supaya Mars terlihat utuh.</div>
 
 <script>
 (function(){
@@ -685,6 +679,38 @@ h1 em{font-style:normal;color:var(--yellow)}
 
   // ================= Bantuan =================
   var $ = function(id){ return document.getElementById(id); };
+
+  // Kostum Super Mars. Warnanya disetel lewat variabel CSS, jadi semua gambar Mars berubah bersama.
+  var COSTUME_PARTS =
+    '<g class="cz-emb"><path class="e-bintang" d="M65 108l3.6 7.4 8.2 1-6 5.6 1.5 8.1-7.3-4-7.3 4 1.5-8.1-6-5.6 8.2-1z"/>' +
+    '<path class="e-hati" d="M65 131c-9-6.5-13-11-13-16.5 0-4 3-7 6.5-7 2.6 0 4.9 1.4 6.5 3.6 1.6-2.2 3.9-3.6 6.5-3.6 3.5 0 6.5 3 6.5 7 0 5.5-4 10-13 16.5z"/>' +
+    '<path class="e-petir" d="M68 106l-11 14h7l-3 12 12-15h-7z"/>' +
+    '<g class="e-tapak"><ellipse cx="65" cy="124" rx="6.5" ry="5.5"/><circle cx="56.5" cy="116" r="3.2"/><circle cx="62.2" cy="112" r="3.2"/><circle cx="67.8" cy="112" r="3.2"/><circle cx="73.5" cy="116" r="3.2"/></g></g>' +
+    '<g class="cz-hat"><path class="h-mahkota" d="M43 30l4-19 10 11 8-15 8 15 10-11 4 19z" fill="#FBD75B" stroke="#C9981C" stroke-width="2" stroke-linejoin="round"/>' +
+    '<g class="h-pesta"><path d="M49 30L65 1l16 29z" fill="#F28DBB"/><path d="M56 19h18M60 11h10" stroke="#fff" stroke-width="3"/><circle cx="65" cy="2" r="5" fill="#FBD75B"/></g>' +
+    '<g class="h-topi"><path d="M40 29c2-17 14-23 25-23s23 6 25 23z" fill="#2F6FE0"/><path d="M62 29h46c-7-9-24-10-46-4z" fill="#1E4FB0"/></g>' +
+    '<g class="h-koki"><path d="M46 30v-9a11 11 0 0 1 8-19 12 12 0 0 1 22 0 11 11 0 0 1 8 19v9z" fill="#fff" stroke="#C9D3E6" stroke-width="2"/></g></g>';
+  function heroInner(){
+    return '<path class="cz-cape" d="M36 92L6 148h118L94 92z"/><use href="#mars" width="130" height="150"/>' +
+      '<path class="cz-mask" d="M21 50q44-13 88 0v15q-44 12-88 0z"/>' +
+      '<circle cx="46" cy="58" r="9.5" fill="#F4A62A"/><circle cx="84" cy="58" r="9.5" fill="#F4A62A"/>' +
+      '<circle cx="46" cy="58" r="5" fill="#221A52"/><circle cx="84" cy="58" r="5" fill="#221A52"/>' +
+      '<circle cx="43.5" cy="55.5" r="2" fill="#fff"/><circle cx="81.5" cy="55.5" r="2" fill="#fff"/>' + COSTUME_PARTS;
+  }
+  function applyCostume(c){
+    var r = document.documentElement;
+    r.style.setProperty("--cape", c.cape === "tanpa" ? "transparent" : c.cape);
+    r.style.setProperty("--mask", c.mask === "tanpa" ? "transparent" : c.mask);
+    r.style.setProperty("--emb", c.embColor || "#FBD75B");
+    r.setAttribute("data-emb", c.emb || "bintang"); r.setAttribute("data-hat", c.hat || "tanpa");
+  }
+  var costume = { cape:"#E5352B", mask:"#2F6FE0", emb:"bintang", hat:"tanpa" };
+  try {
+    var cz = JSON.parse(localStorage.getItem("mars-kostum") || "null");
+    if (cz && typeof cz === "object") ["cape","mask","emb","hat"].forEach(function(k){ if (typeof cz[k] === "string" && /^(#[0-9A-Fa-f]{6}|[a-z]{3,10})$/.test(cz[k])) costume[k] = cz[k]; });
+  } catch (e) {}
+  applyCostume(costume);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-hero]"), function(el){ el.innerHTML = heroInner(); });
   function shuffle(a){ a = a.slice(); for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
   function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
   function without(pool, banned){ return pool.filter(function(x){ return banned.indexOf(x) < 0; }); }
@@ -806,14 +832,37 @@ h1 em{font-style:normal;color:var(--yellow)}
     }
   };
   var GROUPS = [
-    { t:"Petualangan",     ids:["terbang","misi"] },
-    { t:"Ketangkasan",     ids:["nyamuk","bebek","balon","tangkap","bola"] },
-    { t:"Berpikir",        ids:["kartu","ikuti","beda","pola","puzzle"] },
-    { t:"Angka dan huruf", ids:["hitung","tambah","huruf","tulis"] },
-    { t:"Mengenal",        ids:["warna","buah","bentuk","campur","dengar"] },
-    { t:"Sehari-hari",     ids:["dapur","rutin"] }
+    { t:"Bermain bebas",     ids:["lemari","dapurbebas","musik","gambar","warnai","taman","stiker","teman"] },
+    { t:"Petualangan",       ids:["peta","terbang","misi","cerita"] },
+    { t:"Ketangkasan",       ids:["nyamuk","bebek","balon","tangkap","bola"] },
+    { t:"Berpikir",          ids:["kartu","ikuti","beda","pola","puzzle","labirin","koding"] },
+    { t:"Angka",             ids:["hitung","tambah","kurang","banding","cepat","kali","bagi","pecahan","jam","uang"] },
+    { t:"Huruf dan membaca", ids:["huruf","tulis","suku","susun","baca","inggris"] },
+    { t:"Mengenal",          ids:["warna","buah","bentuk","campur","dengar"] },
+    { t:"Sehari-hari",       ids:["dapur","rutin"] }
   ];
-  var ORDER = []; GROUPS.forEach(function(gr){ ORDER = ORDER.concat(gr.ids); });
+  // ORDER hanya berisi game sungguhan. Tempat bermain bebas (place) tidak dihitung untuk naik level.
+  var ORDER = [];
+  function rebuildOrder(){
+    ORDER.length = 0;
+    GROUPS.forEach(function(gr){ gr.ids.forEach(function(id){ if (GAMES[id] && !GAMES[id].place) ORDER.push(id); }); });
+  }
+  // Usia anak menentukan game mana yang ditampilkan dan dihitung untuk naik level.
+  var AGE_OF = { "2-3":2.5, "4-5":4.5, "6-7":6.5, "8+":8.5 };
+  function childAge(){ return AGE_OF[load("mars-usia")] || 2.5; }
+  function ageRange(g){
+    var m = String(g.age || "").replace(/,/g, ".").match(/\d+(\.\d+)?/g) || ["2", "10"];
+    return [parseFloat(m[0]), parseFloat(m[1] || "10")];
+  }
+  function suited(id){
+    var g = GAMES[id]; if (!g || g.place) return true;
+    var r = ageRange(g), a = childAge();
+    return r[0] <= a + 0.5 && r[1] >= a - 0.5;
+  }
+  function levelList(){ var l = ORDER.filter(suited); return l.length ? l : ORDER; }
+  var showAll = load("mars-semua") === "1";
+  var FAST = /[?&]uji=1/.test(location.search); // mode uji: jeda antarsoal dipersingkat
+  var STICKER_START = 6, STICKER_MAX = 28;
 
   // Teman-teman Mars: satu kucing baru datang setiap putaran selesai, di game mana pun.
   var CATS = [
@@ -1095,12 +1144,19 @@ h1 em{font-style:normal;color:var(--yellow)}
   var state = { id:null, game:null, stage:0, stars:0, missRound:0, missQ:0, q:null, last:null, locked:false, timer:null, name:(load("mars-nama") || "").trim() };
 
   // Level: semua game dimainkan di tahap yang sama. Selesaikan semua game untuk naik level.
-  var level = parseInt(load("mars-level"), 10); if (!(level >= 1)) level = 1;
+  var level = parseInt(load("mars-level"), 10); if (!(level >= 1)) level = 1; if (level > 99) level = 99;
   var doneNow = []; try { doneNow = JSON.parse(load("mars-selesai") || "[]"); } catch (e) { doneNow = []; }
+  if (!Array.isArray(doneNow)) doneNow = [];
+  doneNow = doneNow.filter(function(x){ return typeof x === "string"; });
   if (!Array.isArray(doneNow)) doneNow = [];
   function stageForLevel(){ return Math.min(level - 1, 3); }
   // Tingkat per game: naik sendiri setiap putaran yang nyaris tanpa keliru, tanpa menunggu semua game selesai.
-  var own = {}; try { own = JSON.parse(load("mars-naik") || "{}") || {}; } catch (e) { own = {}; }
+  var own = {};
+  try {
+    var ownRaw = JSON.parse(load("mars-naik") || "{}");
+    // hanya angka tingkat 0 sampai 9 yang dipakai; isi lain di penyimpanan diabaikan
+    if (ownRaw && typeof ownRaw === "object" && !Array.isArray(ownRaw)) Object.keys(ownRaw).forEach(function(k){ var v = ownRaw[k]; if (typeof v === "number" && v >= 0 && v <= 9) own[k] = Math.floor(v); });
+  } catch (e) { own = {}; }
   function tierOf(id){ return Math.max(level - 1, own[id] || 0); }
   function saveProgress(){ save("mars-level", String(level)); save("mars-selesai", JSON.stringify(doneNow)); }
 
@@ -1185,8 +1241,44 @@ h1 em{font-style:normal;color:var(--yellow)}
     });
     return out;
   }
+  // Paket suara rekaman. Bila audio/manifest.json memuat kalimat yang sama persis, berkasnya diputar
+  // menggantikan mesin suara perangkat. Selama berkasnya belum ada, bagian ini tidak berpengaruh.
+  var voicePack = {}, voiceAudio = null, voiceBusy = false;
+  try {
+    fetch("audio/manifest.json").then(function(r){ return r.ok ? r.json() : {}; })
+      .then(function(j){ if (j && typeof j === "object") voicePack = j; }).catch(function(){});
+  } catch (e) {}
+  function stopClip(){ if (voiceAudio){ try { voiceAudio.pause(); } catch (e) {} voiceAudio = null; } voiceBusy = false; }
+  // Teks dipecah per kalimat. Bila setiap kalimatnya ada di paket suara, rekamannya diputar berurutan.
+  // Dengan begitu cukup merekam "Hebat!" dan "Ini jeruk!" sekali, tanpa merekam semua gabungannya.
+  function clipList(text){
+    function file(k){ var f = voicePack[k]; return (typeof f === "string" && /^[\w\-]+\.(mp3|m4a|ogg|wav)$/.test(f)) ? f : null; }
+    if (file(text)) return [file(text)];
+    var parts = text.match(/[^.!?]+[.!?]*\s*/g) || [], out = [];
+    for (var i = 0; i < parts.length; i++){ var f = file(parts[i].trim()); if (!f) return null; out.push(f); }
+    return out.length ? out : null;
+  }
+  function playClips(files){
+    stopClip();
+    try { if (hasSpeech) speechSynthesis.cancel(); } catch (e) {}
+    var i = 0; voiceBusy = true;
+    (function next(){
+      if (i >= files.length){ voiceBusy = false; voiceAudio = null; return; }
+      function fail(){ if (voiceAudio === a){ voiceBusy = false; voiceAudio = null; } }
+      var a;
+      try {
+        a = new Audio("audio/" + files[i++]); voiceAudio = a;
+        a.onended = function(){ if (voiceAudio === a) next(); };
+        a.onerror = fail;
+        var pr = a.play(); if (pr && pr.catch) pr.catch(fail);
+      } catch (e) { voiceBusy = false; voiceAudio = null; }
+    })();
+  }
   function speak(parts, mood){
-    if (!hasSpeech || voiceStyle === "mati") return;
+    if (voiceStyle === "mati") return;
+    if (typeof parts === "string"){ var clips = clipList(parts); if (clips){ playClips(clips); return; } }
+    stopClip();
+    if (!hasSpeech) return;
     if (typeof parts === "string"){
       // Saat memuji, seruan pertama diucapkan lebih tinggi dan riang daripada kalimat sesudahnya.
       var m1 = (mood === "cheer" && voiceStyle === "anak") ? parts.match(/^(.+?[!.])\s+(.+)$/) : null;
@@ -1238,7 +1330,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   }
 
   // ================= Tampilan =================
-  function show(id){ ["home","menu","game","done","room"].forEach(function(s){ $(s).classList.toggle("on", s === id); }); }
+  function show(id){ ["home","menu","game","done","room","place","map"].forEach(function(s){ var el = $(s); if (el) el.classList.toggle("on", s === id); }); }
   function drawStars(){
     if (state.challenge){ drawHud(); return; }
     var h = "";
@@ -1274,10 +1366,11 @@ h1 em{font-style:normal;color:var(--yellow)}
   // Menjalankan cb setelah suara bacaan selesai: paling cepat minMs, paling lama maxMs.
   function afterSpeech(cb, minMs, maxMs){
     var t0 = Date.now(), quiet = 0;
+    if (FAST){ minMs = Math.min(minMs, 250); maxMs = Math.min(maxMs, 700); }
     (function tick(){
       state.timer = setTimeout(function(){
         var el = Date.now() - t0, busy = false;
-        try { busy = hasSpeech && (speechSynthesis.speaking || speechSynthesis.pending); } catch (e) {}
+        try { busy = voiceBusy || (hasSpeech && (speechSynthesis.speaking || speechSynthesis.pending)); } catch (e) {}
         quiet = busy ? 0 : quiet + 1;
         // dua kali berturut-turut sunyi, supaya jeda antarpotongan kalimat tidak dianggap selesai
         if ((el >= minMs && quiet >= 3) || el >= maxMs) cb(); else tick();
@@ -1392,7 +1485,14 @@ h1 em{font-style:normal;color:var(--yellow)}
     var levelUp = false, rose = false;
     if (state.missRound <= (state.game.slack || 1) && tierOf(state.id) < 9){ own[state.id] = tierOf(state.id) + 1; save("mars-naik", JSON.stringify(own)); rose = true; }
     if (doneNow.indexOf(state.id) < 0) doneNow.push(state.id);
-    if (ORDER.every(function(id){ return doneNow.indexOf(id) >= 0; })){ level++; doneNow = []; levelUp = true; }
+    var list = levelList();
+    if (list.every(function(id){ return doneNow.indexOf(id) >= 0; })){ level++; doneNow = []; levelUp = true; }
+    // Stiker baru untuk album setiap putaran selesai.
+    var stkOld = parseInt(load("mars-stiker"), 10) || STICKER_START, stk = Math.min(STICKER_MAX, stkOld + 1);
+    save("mars-stiker", String(stk));
+    $("stickerLine").textContent = stk > stkOld ? "Stiker baru untuk albummu!" : "";
+    if (state.fromMap && window.SMMap) window.SMMap.advance();
+    $("againBtn").textContent = state.fromMap ? "Lanjut" : "Main lagi";
     saveProgress(); drawMenu();
     if (window.SMHome) window.SMHome.played();
 
@@ -1409,7 +1509,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     $("cheerLine").textContent = state.name ? "Super " + state.name + " dan Super Mars!" : "Super Mars bangga!";
     $("tipText").textContent = state.q.tip;
     $("nextStage").textContent = levelUp ? "Semua game selesai. Sekarang semuanya sedikit lebih sulit."
-      : (rose ? "Lancar sekali! Game ini naik ke tingkat " + (tierOf(state.id) + 1) + ". " : "") + "Level " + level + " · " + doneNow.length + " dari " + ORDER.length + " game selesai";
+      : (rose ? "Lancar sekali! Game ini naik ke tingkat " + (tierOf(state.id) + 1) + ". " : "") + "Level " + level + " · " + list.filter(function(id){ return doneNow.indexOf(id) >= 0; }).length + " dari " + list.length + " game selesai";
     $("doneTitle").textContent = levelUp ? "Level " + level + "!" : "Hore!";
     $("donePill").textContent = levelUp ? "Naik level!" : "5 bintang!";
     show("done");
@@ -1417,9 +1517,9 @@ h1 em{font-style:normal;color:var(--yellow)}
     speak("Hore! Lima bintang! " + (state.name ? state.name + " hebat! " : "Kamu hebat! ") + catLine + (levelUp ? " Naik ke level " + level + "!" : ""), "cheer");
   }
 
-  function startGame(id, challenge){
+  function startGame(id, challenge, fromMap){
     var g = GAMES[id];
-    state.id = id; state.game = g; state.challenge = !!challenge;
+    state.id = id; state.game = g; state.challenge = !!challenge; state.fromMap = !!fromMap;
     state.stage = state.challenge ? 3 : Math.min(3, tierOf(id));
     var gs = $("game").style;
     gs.setProperty("--brand", g.brand); gs.setProperty("--brand-deep", g.deep);
@@ -1434,7 +1534,8 @@ h1 em{font-style:normal;color:var(--yellow)}
     initAudio();
     clearTimeout(state.timer);
     state.stars = 0; state.missRound = 0;
-    state.round = (parseInt(load("mars-putaran"), 10) || 0) + 1; save("mars-putaran", String(state.round));
+    var played = parseInt(load("mars-putaran"), 10);
+    state.round = ((played >= 0 && played < 1e9) ? played : 0) + 1; save("mars-putaran", String(state.round));
     drawStars();
     show("game");
     stopArcade(); clearLater();
@@ -1443,6 +1544,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     $("scene").hidden = true; state.locked = false;
     if (g.arcade) startArcade(); else if (g.trace) startTrace();
     else if (g.mode === "memory") startMemory(); else if (g.mode === "simon") startSimon(); else if (g.mode === "cook") startCook();
+    else if (g.start) g.start(); // game dari modul lain membawa cara mainnya sendiri
     else newQuestion();
   }
   function goMenu(){
@@ -1620,7 +1722,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   // ---------- Ingat Kartu ----------
   var PAW = wrap('<ellipse cx="50" cy="64" rx="22" ry="18" fill="#fff"/><circle cx="24" cy="42" r="10" fill="#fff"/><circle cx="42" cy="28" r="10" fill="#fff"/><circle cx="60" cy="28" r="10" fill="#fff"/><circle cx="78" cy="42" r="10" fill="#fff"/>');
   GAMES.kartu = {
-    title:"Ingat Kartu", age:"3–6 tahun", brand:"#D9480F", deep:"#A5360A", pill:"Ingat-ingat", mode:"memory", slack:6,
+    title:"Ingat Kartu", age:"3–10 tahun", brand:"#D9480F", deep:"#A5360A", pill:"Ingat-ingat", mode:"memory", slack:6,
     icon:function(){ return PAW; },
     stages:[
       { desc:"4 kartu",  pairs:2, cols:2 },
@@ -1672,7 +1774,7 @@ h1 em{font-style:normal;color:var(--yellow)}
 
   // ---------- Ikuti Mars ----------
   GAMES.ikuti = {
-    title:"Ikuti Mars", age:"3,5–6 tahun", brand:"#1971C2", deep:"#124F8A", pill:"Lihat dan tiru", mode:"simon", slack:1,
+    title:"Ikuti Mars", age:"3,5–10 tahun", brand:"#1971C2", deep:"#124F8A", pill:"Lihat dan tiru", mode:"simon", slack:1,
     icon:function(){ return wrap('<rect x="8" y="8" width="38" height="38" rx="8" fill="#E5352B"/><rect x="54" y="8" width="38" height="38" rx="8" fill="#FFC928"/><rect x="8" y="54" width="38" height="38" rx="8" fill="#2FA84F"/><rect x="54" y="54" width="38" height="38" rx="8" fill="#fff"/>'); },
     stages:[ { desc:"Mulai dari 2 langkah", start:2 }, { desc:"Mulai dari 3 langkah", start:3 }, { desc:"Mulai dari 4 langkah", start:4 }, { desc:"Mulai dari 5 langkah", start:5 } ]
   };
@@ -1837,7 +1939,7 @@ h1 em{font-style:normal;color:var(--yellow)}
 
   var DUCK_COLORS = ["kuning","oranye","merah","biru","hijau","ungu"];
   GAMES.nyamuk = {
-    title:"Tepuk Nyamuk", age:"2,5–6 tahun", brand:"#3D4A6B", deep:"#2A3350", pill:"Tepuk cepat", arcade:true, motion:"fly", arena:"air",
+    title:"Tepuk Nyamuk", age:"2,5–10 tahun", brand:"#3D4A6B", deep:"#2A3350", pill:"Tepuk cepat", arcade:true, motion:"fly", arena:"air",
     icon:function(){ return wrap(BUG); },
     stages:[
       { desc:"3 nyamuk, pelan",             count:3, speed:60,  need:2, bugs:0 },
@@ -1862,7 +1964,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     wrong:function(){ return "Itu kupu-kupu. Jangan ditepuk, ya!"; }
   };
   GAMES.bebek = {
-    title:"Siram Bebek", age:"2,5–6 tahun", brand:"#A86A00", deep:"#7A4D00", pill:"Siram cepat", arcade:true, motion:"lane", arena:"pond", boxed:true,
+    title:"Siram Bebek", age:"2,5–10 tahun", brand:"#A86A00", deep:"#7A4D00", pill:"Siram cepat", arcade:true, motion:"lane", arena:"pond", boxed:true,
     icon:function(){ return wrap(duck(COLORS.kuning)); },
     stages:[
       { desc:"Bebek berenang pelan", count:4, speed:70,  need:2, mode:"any"    },
@@ -1899,7 +2001,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   // ---------- Pecah Balon ----------
   function popSound(){ noise(0.07, 2600, 0.5); tone(700, 0, 0.08, "square", 0.08); }
   GAMES.balon = {
-    title:"Pecah Balon", age:"2,5–6 tahun", brand:"#9C36B5", deep:"#702682", pill:"Pecahkan", arcade:true, motion:"rise", arena:"air", boxed:true,
+    title:"Pecah Balon", age:"2,5–10 tahun", brand:"#9C36B5", deep:"#702682", pill:"Pecahkan", arcade:true, motion:"rise", arena:"air", boxed:true,
     icon:function(){ return balloonSVG(COLORS.merah); },
     stages:[
       { desc:"Balon naik pelan",   count:4, speed:55,  need:3, mode:"any"    },
@@ -1936,7 +2038,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   var BASKET = '<svg viewBox="0 0 120 70" aria-hidden="true"><path d="M8 18h104l-12 46a8 8 0 0 1-8 6H28a8 8 0 0 1-8-6z" fill="#C98A4B"/>' +
                '<path d="M22 34h76M26 50h68M40 20l6 48M60 20v48M80 20l-6 48" stroke="#A56B32" stroke-width="4" fill="none"/><rect x="2" y="10" width="116" height="14" rx="7" fill="#A56B32"/></svg>';
   GAMES.tangkap = {
-    title:"Tangkap Buah", age:"3–6 tahun", brand:"#5C7C1F", deep:"#435B14", pill:"Geser keranjang", arcade:true, motion:"fall", arena:"sky", catcher:true, boxed:true,
+    title:"Tangkap Buah", age:"3–10 tahun", brand:"#5C7C1F", deep:"#435B14", pill:"Geser keranjang", arcade:true, motion:"fall", arena:"sky", catcher:true, boxed:true,
     icon:function(){ return fruitSVG("apel"); },
     stages:[
       { desc:"Tangkap semua, pelan",       count:2, speed:70,  need:3, mode:"any"   },
@@ -2079,14 +2181,11 @@ h1 em{font-style:normal;color:var(--yellow)}
 
   // ---------- Super Mars Terbang ----------
   // Mars terbang mengikuti jari naik dan turun. Benda datang dari kanan: ambil yang diminta, hindari awan petir.
-  var HERO = '<svg viewBox="0 0 130 150" aria-hidden="true"><path d="M36 92L6 148h118L94 92z" fill="#E5352B"/><use href="#mars" width="130" height="150"/>' +
-             '<path d="M21 50q44-13 88 0v15q-44 12-88 0z" fill="#2F6FE0"/><circle cx="46" cy="58" r="9.5" fill="#F4A62A"/><circle cx="84" cy="58" r="9.5" fill="#F4A62A"/>' +
-             '<circle cx="46" cy="58" r="5" fill="#221A52"/><circle cx="84" cy="58" r="5" fill="#221A52"/><circle cx="43.5" cy="55.5" r="2" fill="#fff"/><circle cx="81.5" cy="55.5" r="2" fill="#fff"/>' +
-             '<path d="M65 108l3.6 7.4 8.2 1-6 5.6 1.5 8.1-7.3-4-7.3 4 1.5-8.1-6-5.6 8.2-1z" fill="#FBD75B"/></svg>';
+  var HERO = '<svg viewBox="0 0 130 150" aria-hidden="true">' + heroInner() + '</svg>';
   var STORM = wrap('<path d="M26 62a18 18 0 0 1 4-35 24 24 0 0 1 45 4 16 16 0 0 1-2 32z" fill="#6D7386"/><path d="M52 58L40 78h10l-6 18 20-26H53l7-12z" fill="#FBD75B"/>');
   function zap(){ noise(0.16, 500, 0.4); tone(110, 0, 0.2, "sawtooth", 0.12); }
   GAMES.terbang = {
-    title:"Super Mars Terbang", age:"3–6 tahun", brand:"#4263EB", deep:"#2F47B5", pill:"Terbang!", arcade:true, motion:"left", arena:"dusk", hero:true, boxed:true,
+    title:"Super Mars Terbang", age:"3–10 tahun", brand:"#4263EB", deep:"#2F47B5", pill:"Terbang!", arcade:true, motion:"left", arena:"dusk", hero:true, boxed:true,
     icon:function(){ return HERO; },
     stages:[
       { desc:"Kumpulkan bintang",             count:3, speed:85,  need:3, bad:0, mode:"any"    },
@@ -2249,7 +2348,7 @@ h1 em{font-style:normal;color:var(--yellow)}
   // ----- Tantangan: tiga nyawa, waktu terus berkurang, sasaran makin cepat, skor dicatat sebagai rekor -----
   var ch = { lives:3, score:0, time:1 };
   var HEART = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 90C20 68 6 52 6 34 6 19 17 9 30 9c8 0 15 4 20 11 5-7 12-11 20-11 13 0 24 10 24 25 0 18-14 34-44 56z"/></svg>';
-  function bestOf(id){ return parseInt(load("mars-rekor-" + id), 10) || 0; }
+  function bestOf(id){ var v = parseInt(load("mars-rekor-" + id), 10); return (v >= 0 && v < 1e6) ? v : 0; }
   function drawHud(){
     var h = "";
     for (var i=0;i<3;i++) h += HEART.replace("<svg", '<svg class="heart' + (i < ch.lives ? " on" : "") + '"');
@@ -2279,6 +2378,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     if (window.SMHome) window.SMHome.played();
     stopArcade(); field.innerHTML = ""; $("timebar").hidden = true;
     $("donePill").textContent = record ? "Rekor baru!" : "Tantangan";
+    $("againBtn").textContent = "Main lagi"; $("stickerLine").textContent = "";
     $("doneTitle").textContent = "Skor " + ch.score;
     $("cheerLine").textContent = record ? (state.name ? state.name + " memecahkan rekor!" : "Kamu memecahkan rekor!") : "Rekor: " + best;
     $("resultPill").textContent = "Hasil tantangan";
@@ -2368,6 +2468,7 @@ h1 em{font-style:normal;color:var(--yellow)}
     arcade.locked = false; arcade.lastKey = null;
     field.innerHTML = ""; field.removeAttribute("data-n");
     field.classList.remove("tall","has-scene"); field.classList.add("arena", g.arena);
+    field.setAttribute("data-theme", String(state.round % 3)); // latar berganti tiap putaran
     $("scene").hidden = true;
     arenaSize();
     arcade.on = true;
@@ -2551,23 +2652,27 @@ h1 em{font-style:normal;color:var(--yellow)}
   $("actFeed").addEventListener("click", feedCat);
   $("actBall").addEventListener("click", playBall);
   $("actSleep").addEventListener("click", sleepCat);
-  $("roomBtn").addEventListener("click", openRoom);
+  GAMES.teman = { title:"Teman Mars", sub:"Kucing koleksi", brand:"#FBD75B", deep:"#C9981C", light:true, place:true,
+    icon:function(){ return catHead(CATS[0]); }, open:openRoom };
   $("roomBack").addEventListener("click", goMenu);
 
   // ================= Kontrol =================
   // Menu game
   var CHECK = '<i class="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
   function drawMenu(){
+    rebuildOrder();
     var box = $("games"); box.innerHTML = "";
     GROUPS.forEach(function(gr){
+      var ids = gr.ids.filter(function(id){ return GAMES[id] && (showAll || suited(id)); });
+      if (!ids.length) return;
       var h = document.createElement("h2"); h.className = "grp-title"; h.textContent = gr.t; box.appendChild(h);
-      gr.ids.forEach(function(id){
-        var g = GAMES[id], b = document.createElement("button"), done = doneNow.indexOf(id) >= 0;
-        b.className = "game-tile" + (done ? " done" : ""); b.id = "play-" + id;
+      ids.forEach(function(id){
+        var g = GAMES[id], b = document.createElement("button"), done = !g.place && doneNow.indexOf(id) >= 0;
+        b.className = "game-tile" + (done ? " done" : "") + (g.light ? " light" : ""); b.id = "play-" + id;
         b.style.setProperty("--c", g.brand); b.style.setProperty("--d", g.deep);
-        b.innerHTML = g.icon() + (done ? CHECK : "") + "<b>" + g.title + "</b><span>Tingkat " + (tierOf(id) + 1) + "</span>";
+        b.innerHTML = g.icon() + (done ? CHECK : "") + "<b>" + g.title + "</b><span>" + (g.place ? (g.sub || "Bebas") : "Tingkat " + (tierOf(id) + 1)) + "</span>";
         b.setAttribute("aria-label", g.title + (done ? ", sudah selesai di level ini" : ""));
-        b.addEventListener("click", function(){ startGame(id); });
+        b.addEventListener("click", function(){ if (g.place){ initAudio(); g.open(); } else startGame(id); });
         box.appendChild(b);
       });
     });
@@ -2581,8 +2686,9 @@ h1 em{font-style:normal;color:var(--yellow)}
       cbox.appendChild(b);
     });
     $("levelPill").textContent = "Level " + level;
-    $("levelLine").textContent = doneNow.length + " dari " + ORDER.length + " game selesai. Selesaikan semua untuk naik level.";
-    $("roomSub").textContent = catCount ? "Main dengan Mars dan " + catCount + " teman kucing" : "Main dengan Mars";
+    var list = levelList(), nDone = list.filter(function(id){ return doneNow.indexOf(id) >= 0; }).length;
+    $("levelLine").textContent = nDone + " dari " + list.length + " game untuk usia ini selesai. Selesaikan semua untuk naik level.";
+    $("allBtn").textContent = showAll ? "Tampilkan game untuk usia anak saja" : "Tampilkan semua game";
   }
   drawMenu();
 
@@ -2597,7 +2703,7 @@ h1 em{font-style:normal;color:var(--yellow)}
       if (b){ e.preventDefault(); onPick(b); }
     }
   });
-  $("againBtn").addEventListener("click", startRound);
+  $("againBtn").addEventListener("click", function(){ if (state.fromMap && window.SMMap) window.SMMap.open(); else startRound(); });
   $("menuBtn").addEventListener("click", goMenu);
   $("sayBtn").addEventListener("click", function(){ initAudio(); ask(); });
   $("soundBtn").addEventListener("click", testSound);
@@ -2650,23 +2756,48 @@ h1 em{font-style:normal;color:var(--yellow)}
     MOODS = STYLES[voiceStyle] || STYLES.alami; save("mars-gaya", voiceStyle);
     initAudio(); speak("Halo, aku Super Mars. Ayo main!", "cheer");
   });
-  $("parentBtn").addEventListener("click", function(){ drawStages(); drawVoices(); $("panel").classList.add("on"); });
+  var ageSelect = $("ageSelect");
+  ageSelect.addEventListener("change", function(){
+    save("mars-usia", ageSelect.value);
+    level = ({ "2-3":1, "4-5":2, "6-7":3, "8+":4 })[ageSelect.value] || 1; doneNow = []; saveProgress(); drawMenu(); drawStages();
+  });
+  $("allBtn").addEventListener("click", function(){ showAll = !showAll; save("mars-semua", showAll ? "1" : "0"); drawMenu(); });
+  $("parentBtn").addEventListener("click", function(){ drawStages(); drawVoices(); ageSelect.value = load("mars-usia") || "2-3"; $("panel").classList.add("on"); });
   $("closePanel").addEventListener("click", function(){ $("panel").classList.remove("on"); });
   $("panel").addEventListener("click", function(e){ if (e.target === this) this.classList.remove("on"); });
 
-  document.addEventListener("contextmenu", function(e){ if (e.target !== nameInput && e.target !== voiceSelect && e.target !== styleSelect) e.preventDefault(); });
+  document.addEventListener("contextmenu", function(e){ if (!/^(INPUT|SELECT)$/.test(e.target.tagName)) e.preventDefault(); });
   if (hasSpeech) { try { speechSynthesis.getVoices(); } catch (e) {} }
   showVoiceStatus();
   drawStars();
-  // Antarmuka kecil untuk modul lain (home.js).
+  // Antarmuka untuk modul lain (home.js, play.js, learn.js, audio.js).
   window.SM = {
-    load:load, save:save, tone:tone, bell:bell, noise:noise, initAudio:initAudio, speak:speak, show:show, confetti:confetti,
-    goMenu:goMenu, getName:function(){ return state.name; },
+    $:$, load:load, save:save, field:field, state:state, FAST:FAST,
+    // bunyi dan suara
+    tone:tone, bell:bell, noise:noise, initAudio:initAudio, speak:speak, afterSpeech:afterSpeech, actx:function(){ return actx; },
+    soundRight:soundRight, soundTry:soundTry, soundWin:soundWin, splash:splash, slap:slap, popSound:popSound, meow:meow,
+    // gambar
+    COLORS:COLORS, ALL_COLORS:ALL_COLORS, COLOR_CLASH:COLOR_CLASH, PATHS:PATHS, SHAPES:SHAPES, FRUITS:FRUITS, FRUIT_NAMES:FRUIT_NAMES,
+    CATS:CATS, MARS_CAT:MARS_CAT, THINGS:THINGS, wrap:wrap, shapeSVG:shapeSVG, fruitSVG:fruitSVG, balloonSVG:balloonSVG, tileSVG:tileSVG,
+    catHead:catHead, ballSVG:ballSVG, thingHTML:thingHTML, BUG:BUG, butterfly:butterfly, duck:duck, STORM:STORM, FISH:FISH,
+    heroInner:heroInner, COSTUME_PARTS:COSTUME_PARTS, costume:costume, applyCostume:applyCostume,
+    // bantuan
+    range:range, pick:pick, shuffle:shuffle, without:without, cap:cap, NUM_ID:NUM_ID, NUM_EN:NUM_EN, LETTER_SAY:LETTER_SAY, PRAISE:PRAISE,
+    // mesin game
+    GAMES:GAMES, GROUPS:GROUPS, register:function(id, def){ GAMES[id] = def; }, refresh:drawMenu,
+    startGame:startGame, show:show, goMenu:goMenu, confetti:confetti, drawStars:drawStars, setNote:setNote, withName:withName,
+    modePrompt:modePrompt, modeDone:modeDone, later:later, clearLater:clearLater, tierOf:tierOf,
+    childAge:childAge, suited:suited, levelList:levelList, catCount:function(){ return catCount; },
+    stickerCount:function(){ return Math.min(STICKER_MAX, parseInt(load("mars-stiker"), 10) || STICKER_START); },
+    getName:function(){ return state.name; },
     setLevel:function(n){ level = n; doneNow = []; saveProgress(); drawMenu(); }
   };
 })();
 </script>
 <script src="home.js"></script>
+<script src="play.js"></script>
+<script src="learn.js"></script>
+<script src="audio.js"></script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(function(){});

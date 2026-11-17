@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "GANTI.com.namakamu.supermars",
+      "sha256_cert_fingerprints": [
+        "GANTI:DENGAN:SIDIK:JARI:SHA256:DARI:PLAY:CONSOLE:APP:INTEGRITY"
+      ]
+    }
+  }
+]
