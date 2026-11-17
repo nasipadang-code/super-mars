@@ -11,7 +11,7 @@ Super Mars adalah aplikasi web yang bisa dipasang (PWA). Google Play menerima ap
 | Bisa dibuka tanpa internet | `sw.js` | diuji: aplikasi tetap terbuka saat jaringan dimatikan |
 | Kebijakan privasi | `privacy.html` | alamatnya diisi di Play Console |
 | Gambar fitur 1024 x 500 | `play/feature-1024x500.png` | PNG tanpa transparansi |
-| Tangkapan layar 1080 x 1920 | `play/screenshots/` | delapan gambar, perbandingan 9:16 |
+| Tangkapan layar 1080 x 1920 | `play/screenshots/` | sembilan gambar, perbandingan 9:16 |
 | Teks toko (Indonesia dan Inggris) | `play/listing.md` | judul, deskripsi singkat, deskripsi lengkap |
 | Contoh pengaturan pembungkus | `play/twa-manifest.json` | untuk Bubblewrap; nilai bertanda `GANTI` harus diisi |
 | Contoh bukti kepemilikan alamat | `play/assetlinks.json` | sidik jari kunci harus diisi |
