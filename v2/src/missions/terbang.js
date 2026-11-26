@@ -136,6 +136,10 @@ export class Terbang extends Phaser.Scene {
   spawnStorm(y){
     if (this.done) return;
     const { W, U } = unit(this);
+    // Paling banyak 2 (tingkat 5: 3) awan di layar, dan tidak menumpuk dengan awan yang baru masuk.
+    const live = this.things.filter(t => t.kind === "s" && t.state === "fly");
+    if (live.length >= (this.P.arcs ? 3 : 2)) return;
+    if (live.some(t => t.c.x > W - U * 34 && Math.abs(t.y0 - y) < U * 16)) return;
     const c = this.add.container(W + U * 16, y).setDepth(16);
     const img = fit(this.add.image(0, 0, "storm"), U * 18);
     const zap = fit(this.add.image(U * 1, U * 8, "zap"), U * 8).setAlpha(0);

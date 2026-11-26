@@ -3362,11 +3362,13 @@ class Bebek extends Phaser.Scene {
   dive(dk){
     const U = unit(this).U;
     dk.state = "dive"; dk.nextDive = this.time.now + 6000 + Math.random() * 5000;
-    this.tweens.add({ targets: dk.c, y: dk.c.y + dk.size * 0.7, duration: 280, ease: "Quad.easeIn" });
+    // Turun secukupnya supaya tetap di dalam bak, dan memudar seperti di bawah air.
+    const down = Math.max(U * 2, Math.min(dk.size * 0.7, this.tub.bot - U * 2 - this.lanes[dk.lane].y - dk.size * 0.25));
+    this.tweens.add({ targets: dk.c, y: this.lanes[dk.lane].y + down, alpha: 0.35, duration: 280, ease: "Quad.easeIn" });
     this.bubbles(dk.c.x, this.lanes[dk.lane].y, 5);
     this.time.delayedCall(1300, () => {
       if (!dk.c.active) return;
-      this.tweens.add({ targets: dk.c, y: this.lanes[dk.lane].y, duration: 320, ease: "Back.easeOut", onComplete: () => { dk.state = "swim"; } });
+      this.tweens.add({ targets: dk.c, y: this.lanes[dk.lane].y, alpha: 1, duration: 320, ease: "Back.easeOut", onComplete: () => { dk.state = "swim"; } });
       this.splash(dk.c.x, this.lanes[dk.lane].y, U, 6); sfx.splash();
     });
   }
@@ -4072,6 +4074,10 @@ class Terbang extends Phaser.Scene {
   spawnStorm(y){
     if (this.done) return;
     const { W, U } = unit(this);
+    // Paling banyak 2 (tingkat 5: 3) awan di layar, dan tidak menumpuk dengan awan yang baru masuk.
+    const live = this.things.filter(t => t.kind === "s" && t.state === "fly");
+    if (live.length >= (this.P.arcs ? 3 : 2)) return;
+    if (live.some(t => t.c.x > W - U * 34 && Math.abs(t.y0 - y) < U * 16)) return;
     const c = this.add.container(W + U * 16, y).setDepth(16);
     const img = fit(this.add.image(0, 0, "storm"), U * 18);
     const zap = fit(this.add.image(U * 1, U * 8, "zap"), U * 8).setAlpha(0);
@@ -4584,9 +4590,10 @@ const PATHS = {
     { name: "mangkuk", pts: arc(0.5, 0.25, 0.42, Math.PI, 0) }
   ],
   bentuk: [
-    { name: "lingkaran", pts: arc(0.5, 0.5, 0.4, -Math.PI / 2, Math.PI * 1.5, 40), square: true },
-    { name: "kotak", pts: [[0.15, 0.15], [0.85, 0.15], [0.85, 0.85], [0.15, 0.85], [0.15, 0.18]], square: true },
-    { name: "segitiga", pts: [[0.5, 0.1], [0.9, 0.88], [0.1, 0.88], [0.48, 0.14]], square: true }
+    // Bentuk tertutup berhenti sedikit sebelum titik awal, supaya jeruk tujuan tidak tertutup Mars di awal.
+    { name: "lingkaran", pts: arc(0.5, 0.5, 0.4, -Math.PI / 2, Math.PI * 1.3, 36), square: true },
+    { name: "kotak", pts: [[0.15, 0.15], [0.85, 0.15], [0.85, 0.85], [0.15, 0.85], [0.15, 0.4]], square: true },
+    { name: "segitiga", pts: [[0.5, 0.1], [0.9, 0.88], [0.1, 0.88], [0.36, 0.37]], square: true }
   ],
   huruf: [
     { name: "huruf L", letter: "L", pts: [[0.3, 0.1], [0.3, 0.9], [0.78, 0.9]], square: true },

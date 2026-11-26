@@ -36,9 +36,10 @@ const PATHS = {
     { name: "mangkuk", pts: arc(0.5, 0.25, 0.42, Math.PI, 0) }
   ],
   bentuk: [
-    { name: "lingkaran", pts: arc(0.5, 0.5, 0.4, -Math.PI / 2, Math.PI * 1.5, 40), square: true },
-    { name: "kotak", pts: [[0.15, 0.15], [0.85, 0.15], [0.85, 0.85], [0.15, 0.85], [0.15, 0.18]], square: true },
-    { name: "segitiga", pts: [[0.5, 0.1], [0.9, 0.88], [0.1, 0.88], [0.48, 0.14]], square: true }
+    // Bentuk tertutup berhenti sedikit sebelum titik awal, supaya jeruk tujuan tidak tertutup Mars di awal.
+    { name: "lingkaran", pts: arc(0.5, 0.5, 0.4, -Math.PI / 2, Math.PI * 1.3, 36), square: true },
+    { name: "kotak", pts: [[0.15, 0.15], [0.85, 0.15], [0.85, 0.85], [0.15, 0.85], [0.15, 0.4]], square: true },
+    { name: "segitiga", pts: [[0.5, 0.1], [0.9, 0.88], [0.1, 0.88], [0.36, 0.37]], square: true }
   ],
   huruf: [
     { name: "huruf L", letter: "L", pts: [[0.3, 0.1], [0.3, 0.9], [0.78, 0.9]], square: true },

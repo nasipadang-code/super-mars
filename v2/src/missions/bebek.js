@@ -190,11 +190,13 @@ export class Bebek extends Phaser.Scene {
   dive(dk){
     const U = unit(this).U;
     dk.state = "dive"; dk.nextDive = this.time.now + 6000 + Math.random() * 5000;
-    this.tweens.add({ targets: dk.c, y: dk.c.y + dk.size * 0.7, duration: 280, ease: "Quad.easeIn" });
+    // Turun secukupnya supaya tetap di dalam bak, dan memudar seperti di bawah air.
+    const down = Math.max(U * 2, Math.min(dk.size * 0.7, this.tub.bot - U * 2 - this.lanes[dk.lane].y - dk.size * 0.25));
+    this.tweens.add({ targets: dk.c, y: this.lanes[dk.lane].y + down, alpha: 0.35, duration: 280, ease: "Quad.easeIn" });
     this.bubbles(dk.c.x, this.lanes[dk.lane].y, 5);
     this.time.delayedCall(1300, () => {
       if (!dk.c.active) return;
-      this.tweens.add({ targets: dk.c, y: this.lanes[dk.lane].y, duration: 320, ease: "Back.easeOut", onComplete: () => { dk.state = "swim"; } });
+      this.tweens.add({ targets: dk.c, y: this.lanes[dk.lane].y, alpha: 1, duration: 320, ease: "Back.easeOut", onComplete: () => { dk.state = "swim"; } });
       this.splash(dk.c.x, this.lanes[dk.lane].y, U, 6); sfx.splash();
     });
   }
