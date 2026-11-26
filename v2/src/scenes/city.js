@@ -230,7 +230,7 @@ export class City extends Phaser.Scene {
     else {
       // Layar tegak: di sisi luar tempat bermain, supaya tidak menutupi baris di atasnya.
       const side = c.x < W / 2 ? -1 : 1;
-      x = Phaser.Math.Clamp(c.x + side * (s * 0.5 + b.r * 1.05), b.r * 1.1, W - b.r * 1.1); y = c.y - s * 0.5;
+      x = Phaser.Math.Clamp(c.x + side * (s * 0.5 + b.r * 1.05), b.r * 1.3, W - b.r * 1.3); y = c.y - s * 0.5;
     }
     b.setPosition(x, y).setVisible(true).setScale(0.2);
     b.tail.rotation = Math.atan2(c.y - s * 0.3 - y, c.x - x) - Math.PI / 2;
