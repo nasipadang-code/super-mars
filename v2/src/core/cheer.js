@@ -116,3 +116,32 @@ export function pulseLast(scene, slot){
   slot.pulsing = scene.tweens.add({ targets: [slot.b, slot.m], scale: "*=1.18", duration: 380, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   burst(scene, slot.b.x, slot.b.y, unit(scene).U, COLOR.kuning, 5);
 }
+
+// Benda diam ikut hidup: sesekali satu benda (buah, kotak, mainan) melompat kecil atau bergoyang sendiri.
+// getItems mengembalikan daftar objek; benda yang sedang dipakai (sedang ber-tween) dilewati.
+export function lively(scene, getItems, opts = {}){
+  const { U } = unit(scene);
+  return scene.time.addEvent({ delay: opts.every || 1300, loop: true, callback: () => {
+    if (scene.done || Math.random() < 0.25) return;
+    const list = getItems().filter(o => o && o.active && o.visible && !o.__hop && !scene.tweens.isTweening(o));
+    if (!list.length) return;
+    hop(scene, list[(Math.random() * list.length) | 0], (opts.height || 3) * U);
+  }});
+}
+
+export function hop(scene, o, h){
+  o.__hop = true;
+  const y0 = o.y, sx = o.scaleX, sy = o.scaleY;
+  const end = () => { o.__hop = false; };
+  if (Math.random() < 0.65){
+    scene.tweens.chain({ targets: o, tweens: [
+      { scaleX: sx * 1.14, scaleY: sy * 0.86, duration: 90, ease: "Quad.easeOut" },
+      { y: y0 - h, scaleX: sx * 0.92, scaleY: sy * 1.1, duration: 200, ease: "Quad.easeOut" },
+      { y: y0, scaleX: sx, scaleY: sy, duration: 180, ease: "Quad.easeIn" },
+      { scaleX: sx * 1.1, scaleY: sy * 0.9, duration: 70 },
+      { scaleX: sx, scaleY: sy, duration: 170, ease: "Back.easeOut", onComplete: end }
+    ]});
+  } else {
+    scene.tweens.add({ targets: o, angle: { from: -9, to: 9 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => { o.setAngle(0); end(); } });
+  }
+}

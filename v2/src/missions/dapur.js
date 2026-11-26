@@ -5,6 +5,7 @@ import { sfx, speak, sayNumber, pick, hush, angka } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, ring, popNumber } from "../core/anim.js";
 import { FRUITS } from "../core/art2.js";
+import { lively } from "../core/cheer.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 
 // kinds: berapa macam buah dalam satu pesanan. max: jumlah terbanyak per macam. total: jumlah terbanyak semua buah.
@@ -92,6 +93,14 @@ export class Dapur extends Phaser.Scene {
     const bw = Math.min(U * 24, (W - U * 8) / this.P.baskets * 0.85);
     this.baskets = this.kinds.map((f, i) => this.basket(f, U * 4 + (W - U * 8) * (i + 0.5) / this.P.baskets, by, bw));
     this.fsz = bw * 0.55;
+    // Buah di keranjang sesekali melompat kecil sendiri, supaya dapur terasa hidup.
+    lively(this, () => this.baskets.flatMap(b => b.fr));
+    // Awan berjalan di balik jendela pelanggan.
+    for (let i = 0; i < 2; i++){
+      const cl = fit(this.add.image(wx - ww / 2 + ww * (0.25 + i * 0.5), wy - wh * (0.25 - i * 0.12), "cloud"), wh * 0.18);
+      this.catLayer.add(cl);
+      this.tweens.add({ targets: cl, x: cl.x + ww * 0.25, duration: 9000 + i * 3000, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
 
     this.dots = progressDots(this, this.P.orders, "catOrangeHappy");
     homeButton(this, () => this.leave());
@@ -116,7 +125,7 @@ export class Dapur extends Phaser.Scene {
     [[-0.22, -0.28], [0.22, -0.28], [0, -0.42]].forEach(([dx, dy]) => fr.push(fit(this.add.image(dx * bw, dy * bw, "fruit_" + f.key), bw * 0.42)));
     c.add([...fr.slice(0, 2), fr[2], g]);
     c.setSize(bw, bw).setInteractive(new Phaser.Geom.Rectangle(0, 0, bw, bw * 1.1), Phaser.Geom.Rectangle.Contains);
-    const b = { c, f, bw };
+    const b = { c, f, bw, fr };
     c.on("pointerdown", () => this.add1(b));
     return b;
   }

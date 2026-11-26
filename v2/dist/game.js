@@ -4566,7 +4566,36 @@ function pulseLast(scene, slot){
   burst(scene, slot.b.x, slot.b.y, unit(scene).U, COLOR.kuning, 5);
 }
 
-Object.defineProperties(__exp, { levelBanner: { get: () => levelBanner, enumerable: true }, sidekick: { get: () => sidekick, enumerable: true }, missionFlair: { get: () => missionFlair, enumerable: true }, pulseLast: { get: () => pulseLast, enumerable: true } });
+// Benda diam ikut hidup: sesekali satu benda (buah, kotak, mainan) melompat kecil atau bergoyang sendiri.
+// getItems mengembalikan daftar objek; benda yang sedang dipakai (sedang ber-tween) dilewati.
+function lively(scene, getItems, opts = {}){
+  const { U } = unit(scene);
+  return scene.time.addEvent({ delay: opts.every || 1300, loop: true, callback: () => {
+    if (scene.done || Math.random() < 0.25) return;
+    const list = getItems().filter(o => o && o.active && o.visible && !o.__hop && !scene.tweens.isTweening(o));
+    if (!list.length) return;
+    hop(scene, list[(Math.random() * list.length) | 0], (opts.height || 3) * U);
+  }});
+}
+
+function hop(scene, o, h){
+  o.__hop = true;
+  const y0 = o.y, sx = o.scaleX, sy = o.scaleY;
+  const end = () => { o.__hop = false; };
+  if (Math.random() < 0.65){
+    scene.tweens.chain({ targets: o, tweens: [
+      { scaleX: sx * 1.14, scaleY: sy * 0.86, duration: 90, ease: "Quad.easeOut" },
+      { y: y0 - h, scaleX: sx * 0.92, scaleY: sy * 1.1, duration: 200, ease: "Quad.easeOut" },
+      { y: y0, scaleX: sx, scaleY: sy, duration: 180, ease: "Quad.easeIn" },
+      { scaleX: sx * 1.1, scaleY: sy * 0.9, duration: 70 },
+      { scaleX: sx, scaleY: sy, duration: 170, ease: "Back.easeOut", onComplete: end }
+    ]});
+  } else {
+    scene.tweens.add({ targets: o, angle: { from: -9, to: 9 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => { o.setAngle(0); end(); } });
+  }
+}
+
+Object.defineProperties(__exp, { levelBanner: { get: () => levelBanner, enumerable: true }, sidekick: { get: () => sidekick, enumerable: true }, missionFlair: { get: () => missionFlair, enumerable: true }, pulseLast: { get: () => pulseLast, enumerable: true }, lively: { get: () => lively, enumerable: true }, hop: { get: () => hop, enumerable: true } });
 },
 "src/missions/bebek.js": function(__exp, __req){
 // Misi Mandikan Bebek: bebek-bebek kena lumpur. Ketuk bebek yang kotor, Mars menyemprotnya dengan air sampai bersih.
@@ -5623,6 +5652,7 @@ const { sfx, speak, sayNumber, pick, hush, angka } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
 const { FRUITS } = __req("src/core/art2.js");
+const { lively } = __req("src/core/cheer.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
 // kinds: berapa macam buah dalam satu pesanan. max: jumlah terbanyak per macam. total: jumlah terbanyak semua buah.
@@ -5710,6 +5740,14 @@ class Dapur extends Phaser.Scene {
     const bw = Math.min(U * 24, (W - U * 8) / this.P.baskets * 0.85);
     this.baskets = this.kinds.map((f, i) => this.basket(f, U * 4 + (W - U * 8) * (i + 0.5) / this.P.baskets, by, bw));
     this.fsz = bw * 0.55;
+    // Buah di keranjang sesekali melompat kecil sendiri, supaya dapur terasa hidup.
+    lively(this, () => this.baskets.flatMap(b => b.fr));
+    // Awan berjalan di balik jendela pelanggan.
+    for (let i = 0; i < 2; i++){
+      const cl = fit(this.add.image(wx - ww / 2 + ww * (0.25 + i * 0.5), wy - wh * (0.25 - i * 0.12), "cloud"), wh * 0.18);
+      this.catLayer.add(cl);
+      this.tweens.add({ targets: cl, x: cl.x + ww * 0.25, duration: 9000 + i * 3000, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
 
     this.dots = progressDots(this, this.P.orders, "catOrangeHappy");
     homeButton(this, () => this.leave());
@@ -5734,7 +5772,7 @@ class Dapur extends Phaser.Scene {
     [[-0.22, -0.28], [0.22, -0.28], [0, -0.42]].forEach(([dx, dy]) => fr.push(fit(this.add.image(dx * bw, dy * bw, "fruit_" + f.key), bw * 0.42)));
     c.add([...fr.slice(0, 2), fr[2], g]);
     c.setSize(bw, bw).setInteractive(new Phaser.Geom.Rectangle(0, 0, bw, bw * 1.1), Phaser.Geom.Rectangle.Contains);
-    const b = { c, f, bw };
+    const b = { c, f, bw, fr };
     c.on("pointerdown", () => this.add1(b));
     return b;
   }
@@ -6047,6 +6085,14 @@ class Jejak extends Phaser.Scene {
     const cr = this.add.graphics();
     RAINBOW.slice(0, 4).forEach((c, i) => { cr.fillStyle(c, 1); cr.fillRoundedRect(bx1 - U * 22 + i * U * 5, by1 + U * 1.5, U * 4, U * 12, U * 1.5); });
     cr.setDepth(1);
+    // Coretan lucu di pojok kertas: bergoyang, dan meletup gembira saat disentuh.
+    const doodles = [[bx0 + U * 7, by0 + U * 7, 0xFFD23F, 5], [bx1 - U * 7, by0 + U * 7, 0xFF8FB1, 6], [bx0 + U * 7, by1 - U * 7, 0x8ED8FF, 8]];
+    doodles.forEach(([dx, dy, col, pts], i) => {
+      const d = this.add.star(dx, dy, pts, U * 1.8, U * 4, col).setStrokeStyle(U * 0.5, COLOR.garis).setDepth(1).setInteractive({ useHandCursor: true });
+      this.tweens.add({ targets: d, angle: { from: -12, to: 12 }, duration: 900 + i * 200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.tweens.add({ targets: d, scale: 1.12, duration: 700 + i * 150, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      d.on("pointerdown", () => { sfx.pop(); burst(this, d.x, d.y, U, col, 8); this.tweens.add({ targets: d, scale: 1.6, duration: 120, yoyo: true }); });
+    });
     const m = U * 12;
     this.box = { x0: bx0 + m, x1: bx1 - m, y0: by0 + m, y1: by1 - m };
 
@@ -6104,6 +6150,12 @@ class Jejak extends Phaser.Scene {
     this.dotLayer.add(arr);
     this.tweens.add({ targets: arr, alpha: 0.3, duration: 400, yoyo: true, repeat: -1 });
     this.arrow = arr;
+    // Gelombang kecil berjalan di sepanjang titik-titik: "ikuti aku!" (hanya titik yang belum dilewati).
+    if (this.waveEv) this.waveEv.remove();
+    this.waveEv = this.time.addEvent({ delay: 2800, loop: true, callback: () => {
+      if (this.pressing || this.done || !this.active) return;
+      this.dotObjs.forEach((o, n) => { if (o.k > this.i) this.time.delayedCall(n * 45, () => o.active && this.tweens.add({ targets: o, scale: { from: 1, to: 1.7 }, duration: 110, yoyo: true, ease: "Quad.easeOut" })); });
+    }});
     const end = pts[pts.length - 1];
     this.goal.setPosition(end.x, end.y).setVisible(true).setAlpha(1);
     this.placeMars(0, true);
@@ -6159,7 +6211,7 @@ class Jejak extends Phaser.Scene {
     for (const o of this.dotObjs) if (!o.lit && o.k <= j){
       o.lit = true;
       o.setFillStyle(RAINBOW[Math.floor(o.k / 10) % RAINBOW.length], 1);
-      this.tweens.add({ targets: o, scale: 1.8, duration: 120, yoyo: true });
+      this.tweens.killTweensOf(o); this.tweens.add({ targets: o, scale: { from: 1, to: 1.8 }, duration: 120, yoyo: true });
     }
     if (this.arrow && j > 4){ this.arrow.destroy(); this.arrow = null; this.startRing.setVisible(false); }
     const prog = j / (this.pts.length - 1);

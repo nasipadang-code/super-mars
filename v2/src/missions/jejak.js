@@ -86,6 +86,14 @@ export class Jejak extends Phaser.Scene {
     const cr = this.add.graphics();
     RAINBOW.slice(0, 4).forEach((c, i) => { cr.fillStyle(c, 1); cr.fillRoundedRect(bx1 - U * 22 + i * U * 5, by1 + U * 1.5, U * 4, U * 12, U * 1.5); });
     cr.setDepth(1);
+    // Coretan lucu di pojok kertas: bergoyang, dan meletup gembira saat disentuh.
+    const doodles = [[bx0 + U * 7, by0 + U * 7, 0xFFD23F, 5], [bx1 - U * 7, by0 + U * 7, 0xFF8FB1, 6], [bx0 + U * 7, by1 - U * 7, 0x8ED8FF, 8]];
+    doodles.forEach(([dx, dy, col, pts], i) => {
+      const d = this.add.star(dx, dy, pts, U * 1.8, U * 4, col).setStrokeStyle(U * 0.5, COLOR.garis).setDepth(1).setInteractive({ useHandCursor: true });
+      this.tweens.add({ targets: d, angle: { from: -12, to: 12 }, duration: 900 + i * 200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.tweens.add({ targets: d, scale: 1.12, duration: 700 + i * 150, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      d.on("pointerdown", () => { sfx.pop(); burst(this, d.x, d.y, U, col, 8); this.tweens.add({ targets: d, scale: 1.6, duration: 120, yoyo: true }); });
+    });
     const m = U * 12;
     this.box = { x0: bx0 + m, x1: bx1 - m, y0: by0 + m, y1: by1 - m };
 
@@ -143,6 +151,12 @@ export class Jejak extends Phaser.Scene {
     this.dotLayer.add(arr);
     this.tweens.add({ targets: arr, alpha: 0.3, duration: 400, yoyo: true, repeat: -1 });
     this.arrow = arr;
+    // Gelombang kecil berjalan di sepanjang titik-titik: "ikuti aku!" (hanya titik yang belum dilewati).
+    if (this.waveEv) this.waveEv.remove();
+    this.waveEv = this.time.addEvent({ delay: 2800, loop: true, callback: () => {
+      if (this.pressing || this.done || !this.active) return;
+      this.dotObjs.forEach((o, n) => { if (o.k > this.i) this.time.delayedCall(n * 45, () => o.active && this.tweens.add({ targets: o, scale: { from: 1, to: 1.7 }, duration: 110, yoyo: true, ease: "Quad.easeOut" })); });
+    }});
     const end = pts[pts.length - 1];
     this.goal.setPosition(end.x, end.y).setVisible(true).setAlpha(1);
     this.placeMars(0, true);
@@ -198,7 +212,7 @@ export class Jejak extends Phaser.Scene {
     for (const o of this.dotObjs) if (!o.lit && o.k <= j){
       o.lit = true;
       o.setFillStyle(RAINBOW[Math.floor(o.k / 10) % RAINBOW.length], 1);
-      this.tweens.add({ targets: o, scale: 1.8, duration: 120, yoyo: true });
+      this.tweens.killTweensOf(o); this.tweens.add({ targets: o, scale: { from: 1, to: 1.8 }, duration: 120, yoyo: true });
     }
     if (this.arrow && j > 4){ this.arrow.destroy(); this.arrow = null; this.startRing.setVisible(false); }
     const prog = j / (this.pts.length - 1);
