@@ -6159,7 +6159,7 @@ class Gigi extends Phaser.Scene {
     this.mars = rig(this, "mars", landscape ? W * 0.13 : W * 0.15, landscape ? H * 0.94 : H * 0.97, mh).setDepth(8);
 
     // Sikat gigi: diam di tempatnya sambil bergoyang, mengikuti jari saat ditekan.
-    this.brushRest = landscape ? { x: W * 0.88, y: H * 0.62 } : { x: W * 0.78, y: H * 0.86 };
+    this.brushRest = landscape ? { x: W * 0.88, y: H * 0.62 } : { x: W * 0.6, y: H * 0.88 };
     this.brush = this.makeBrush(R * 0.5).setPosition(this.brushRest.x, this.brushRest.y).setDepth(30);
     this.brushT = { ...this.brushRest };
     this.restWiggle = this.tweens.add({ targets: this.brush, angle: { from: -12, to: 4 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
