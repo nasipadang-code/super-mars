@@ -90,7 +90,7 @@ class Boot extends Phaser.Scene {
         if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
         if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
         if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);
-        if (UJI === "celebrate"){ const L = Number(params.get("level")) || 3; return this.scene.start("celebrate", { mission: params.get("misi") || "nyamuk", stars: 3, changed: 1, count: 5, level: L, unlocked: L < 10 ? L + 1 : 0, passed: params.get("gagal") !== "1" }); }
+        if (UJI === "celebrate"){ const L = Number(params.get("level")) || 3; for (const m of MISSIONS) d.levels[m] = d.levels[m].map((_, i) => i < L ? 2 : 0); return this.scene.start("celebrate", { mission: params.get("misi") || "nyamuk", stars: 3, changed: 1, count: 5, level: L, unlocked: L < 10 ? L + 1 : 0, passed: params.get("gagal") !== "1" }); }
         if (UJI === "levels") return this.scene.start("levels", { mission: params.get("misi") || "nyamuk" });
         return this.scene.start(UJI);
       }
