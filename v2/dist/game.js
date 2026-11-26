@@ -1628,12 +1628,12 @@ class Bola extends Phaser.Scene {
 
     // Ketapel dan Mars di sebelah kiri.
     this.c = Math.min(U * 11, W * 0.09);
-    const sx = Math.max(W * 0.15, U * 20), slingH = U * 34;
+    const sx = Math.max(W * 0.2, U * 27), slingH = U * 34;
     fit(this.add.image(sx, this.groundY + U, "sling").setOrigin(0.5, 1), slingH);
     this.anchor = { x: sx, y: this.groundY + U - slingH * 0.84 };
     this.forkL = { x: sx - slingH * 0.2, y: this.anchor.y - slingH * 0.03 };
     this.forkR = { x: sx + slingH * 0.2, y: this.anchor.y - slingH * 0.03 };
-    this.mars = fit(this.add.image(sx - U * (landscape ? 20 : 12), this.groundY + U, "mars").setOrigin(0.5, 1), U * (landscape ? 24 : 18));
+    this.mars = fit(this.add.image(sx - U * 15, this.groundY + U, "mars").setOrigin(0.5, 1), U * 21);
     this.bands = this.add.graphics().setDepth(5);
     this.dots = this.add.graphics().setDepth(4);
     this.maxPull = U * 20;
@@ -1833,6 +1833,14 @@ class Bola extends Phaser.Scene {
         burst(this, k.img.x, k.img.y, U, COLOR.kuning, 8);
         k.img.setTint(0xFFF2B0);
         this.time.delayedCall(200, () => { if (k.img.active) k.img.clearTint(); });
+        // Kotak yang sudah dihitung menghilang dengan "pop", supaya anak melihat jelas berapa yang tersisa.
+        this.time.delayedCall(900, () => {
+          if (!k.img.active) return;
+          this.tweens.add({ targets: k.img, alpha: 0, duration: 200, onComplete: () => {
+            if (!k.img.active) return;
+            burst(this, k.img.x, k.img.y, U, COLOR.oranye, 6); sfx.pop(); k.img.destroy();
+          }});
+        });
         this.mars.setTexture("marsHappy");
         this.tweens.add({ targets: this.mars, y: this.mars.y - U * 4, duration: 140, yoyo: true });
         if (this.knocked >= this.total) this.time.delayedCall(1200, () => this.finish());
