@@ -44,8 +44,8 @@ export class Levels extends Phaser.Scene {
     this.time.addEvent({ delay: 7000, loop: true, callback: () => bird(this, U, H * (0.08 + Math.random() * 0.12)) });
 
     // Tempat bermainnya sendiri di atas, sebagai "gerbang" peta ini.
-    const ls = landscape ? Math.min(W * 0.14, H * 0.26) : Math.min(W * 0.3, H * 0.15);
-    const lx = landscape ? W * 0.5 : W * 0.5, ly = landscape ? H * 0.37 : H * 0.235;
+    const ls = landscape ? Math.min(W * 0.13, H * 0.22) : Math.min(W * 0.3, H * 0.15);
+    const lx = W * 0.5, ly = landscape ? H * 0.31 : H * 0.235;
     const mark = landmark(this, m, lx, ly, ls).setDepth(5);
     const mz = this.add.zone(lx, ly - ls * 0.3, ls * 1.05, ls * 1.2).setInteractive({ useHandCursor: true }).setDepth(6);
     mz.on("pointerdown", () => { mark.poke(); speak(MISSION_INFO[m].name); });
@@ -114,7 +114,7 @@ export class Levels extends Phaser.Scene {
     for (let i = 0; i < LEVELS; i++){
       if (landscape){
         const t = i / (LEVELS - 1);
-        pts.push({ x: W * (0.08 + 0.84 * t), y: H * (0.71 + 0.12 * Math.sin(t * Math.PI * 2.6 + 0.4)) });
+        pts.push({ x: W * (0.08 + 0.84 * t), y: H * (0.74 + 0.1 * Math.sin(t * Math.PI * 2.6 + 0.4)) });
       } else {
         pts.push({ x: W * (i % 2 ? 0.7 : 0.3), y: H * (0.4 + 0.061 * i) });
       }
@@ -241,8 +241,10 @@ export class Levels extends Phaser.Scene {
   showBubble(L){
     const b = this.bubble, p = this.pts[L - 1], { W, landscape } = unit(this);
     // Layar lebar: di atas kepala Mars. Layar tegak: di tengah antara dua lajur batu, setinggi kepala Mars.
-    const x = landscape ? Phaser.Math.Clamp(p.x - this.r * 0.25, b.r * 1.3, W - b.r * 1.3) : W / 2;
-    const y = landscape ? Math.max(b.r * 1.3, p.y - this.mh - b.r * 1.15) : p.y - this.mh * 0.7;
+    // Layar lebar: di samping kanan kepala Mars (di atasnya bila dekat tepi kanan), supaya tidak menutupi tempat bermain.
+    const side = landscape && p.x < W * 0.82;
+    const x = !landscape ? W / 2 : side ? p.x + this.r * 0.3 + this.mh * 0.4 + b.r * 1.1 : Phaser.Math.Clamp(p.x - this.r * 0.25, b.r * 1.3, W - b.r * 1.3);
+    const y = !landscape ? p.y - this.mh * 0.7 : side ? p.y - this.mh * 0.75 : Math.max(b.r * 1.3, p.y - this.mh - b.r * 1.15);
     b.setPosition(x, y).setVisible(true).setScale(0.2);
     this.tweens.killTweensOf(b);
     this.tweens.add({ targets: b, scale: 1, duration: 320, ease: "Back.easeOut" });

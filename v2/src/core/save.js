@@ -4,7 +4,7 @@ import { LEVELS, emptyLevels, levelsFromTier } from "./levels.js";
 
 const KEY = "sm2";
 // Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
-export const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "jejak"];
+export const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "jejak", "gigi"];
 const each = f => Object.fromEntries(MISSIONS.map(m => [m, f(m)]));
 export const DEFAULTS = () => ({
   v: 1,

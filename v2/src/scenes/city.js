@@ -17,8 +17,8 @@ import { LEVELS, unlockedLevel } from "../core/levels.js";
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
-const SPOTS_WIDE = [[0.12, 0.85], [0.35, 0.87], [0.58, 0.85], [0.82, 0.87], [0.88, 0.58], [0.65, 0.56], [0.42, 0.58], [0.19, 0.56]];
-const SPOTS_TALL = [[0.27, 0.43], [0.73, 0.43], [0.73, 0.585], [0.27, 0.585], [0.27, 0.74], [0.73, 0.74], [0.73, 0.895], [0.27, 0.895]];
+const SPOTS_WIDE = [[0.1, 0.86], [0.3, 0.88], [0.5, 0.86], [0.7, 0.88], [0.9, 0.86], [0.85, 0.57], [0.62, 0.55], [0.39, 0.57], [0.16, 0.55]];
+const SPOTS_TALL = [[0.27, 0.4], [0.73, 0.4], [0.73, 0.525], [0.27, 0.525], [0.27, 0.65], [0.73, 0.65], [0.73, 0.775], [0.27, 0.775], [0.27, 0.9]];
 
 export class City extends Phaser.Scene {
   constructor(){ super("city"); }
@@ -72,7 +72,7 @@ export class City extends Phaser.Scene {
     }
 
     // Ukuran pulau tempat bermain dan titik-titiknya.
-    const s = landscape ? Math.min(W * 0.12, H * 0.2) : Math.min(W * 0.23, H * 0.13);
+    const s = landscape ? Math.min(W * 0.105, H * 0.19) : Math.min(W * 0.22, H * 0.105);
     this.s = s;
     const spots = (landscape ? SPOTS_WIDE : SPOTS_TALL).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
     this.spots = spots;
@@ -94,7 +94,7 @@ export class City extends Phaser.Scene {
       const c = landmark(this, m, p.x, p.y, s).setDepth(10 + p.y / H * 10);
       // Lencana angka di depan pulau = level terbaru yang terbuka; bintang bila semua level sudah selesai.
       c.add(this.levelBadge(d.levels[m], s));
-      const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.05, s * 1.25).setDepth(20).setInteractive({ useHandCursor: true });
+      const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.05, s * (landscape ? 1.25 : 1.1)).setDepth(20).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
       return c;

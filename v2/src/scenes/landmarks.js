@@ -287,6 +287,52 @@ const BUILD = {
     };
     scene.events.on("update", tick); scene.events.once("shutdown", () => scene.events.off("update", tick));
     return { poke(){ sfx.ding(); p = 0; rate = 3; } };
+  },
+  gigi(scene, c, s){
+    pad(scene, c, s, 0x38C1C9);
+    // Gigi besar tersenyum yang disikat bolak-balik, busa sabun melayang.
+    const tooth = scene.add.container(0, -s * 0.36);
+    const g = scene.add.graphics(), w = s * 0.42, h = s * 0.48;
+    g.fillStyle(0xffffff, 1); g.lineStyle(s * 0.022, LINE, 1);
+    g.beginPath();
+    g.moveTo(-w * 0.5, -h * 0.25);
+    g.arc(-w * 0.25, -h * 0.25, w * 0.25, Math.PI, Math.PI * 1.95);
+    g.arc(w * 0.25, -h * 0.25, w * 0.25, Math.PI * 1.05, 0);
+    g.lineTo(w * 0.42, h * 0.2); g.lineTo(w * 0.28, h * 0.5); g.lineTo(w * 0.12, h * 0.5); g.lineTo(0, h * 0.25);
+    g.lineTo(-w * 0.12, h * 0.5); g.lineTo(-w * 0.28, h * 0.5); g.lineTo(-w * 0.42, h * 0.2);
+    g.closePath(); g.fillPath(); g.strokePath();
+    g.fillStyle(LINE, 1); g.fillCircle(-w * 0.16, -h * 0.08, s * 0.022); g.fillCircle(w * 0.16, -h * 0.08, s * 0.022);
+    g.lineStyle(s * 0.018, LINE, 1); g.beginPath(); g.arc(0, h * 0.02, w * 0.14, 0.3, Math.PI - 0.3); g.strokePath();
+    g.fillStyle(0xFF8FB1, 0.6); g.fillEllipse(-w * 0.3, h * 0.05, w * 0.16, w * 0.09); g.fillEllipse(w * 0.3, h * 0.05, w * 0.16, w * 0.09);
+    tooth.add(g); c.add(tooth);
+    scene.tweens.add({ targets: tooth, scaleY: 1.04, scaleX: 0.97, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const br = scene.add.graphics();
+    br.fillStyle(COLOR.oranye, 1); br.fillRoundedRect(0, -s * 0.025, s * 0.32, s * 0.05, s * 0.025);
+    br.lineStyle(s * 0.012, LINE, 1); br.strokeRoundedRect(0, -s * 0.025, s * 0.32, s * 0.05, s * 0.025);
+    br.fillStyle(0xffffff, 1); br.fillRoundedRect(-s * 0.1, -s * 0.035, s * 0.11, s * 0.07, s * 0.015);
+    br.fillStyle(0x8ED8FF, 1); for (let k = 0; k < 4; k++) br.fillRect(-s * 0.095 + k * s * 0.027, -s * 0.075, s * 0.014, s * 0.04);
+    br.setPosition(w * 0.45, -s * 0.38).setAngle(-25);
+    c.add(br);
+    let fast = 1;
+    const scrub = () => scene.tweens.add({ targets: br, x: { from: w * 0.35, to: w * 0.6 }, y: { from: -s * 0.42, to: -s * 0.34 }, duration: 260 / fast, yoyo: true, repeat: 3,
+      onComplete: () => { if (!br.active) return; fast = 1; scene.time.delayedCall(900, scrub); } });
+    scrub();
+    const bubbleEv = scene.time.addEvent({ delay: 500, loop: true, callback: () => {
+      if (!c.active) return;
+      const b = scene.add.circle(w * 0.3 + Math.random() * s * 0.1, -s * 0.45, s * (0.02 + Math.random() * 0.025), 0xffffff, 0.9).setStrokeStyle(s * 0.006, 0x8ED8FF);
+      c.add(b);
+      scene.tweens.add({ targets: b, y: -s * 0.85, x: b.x + (Math.random() - 0.5) * s * 0.2, alpha: 0, duration: 1600, onComplete: () => b.destroy() });
+    }});
+    c.once("destroy", () => bubbleEv.remove());
+    return { poke(){
+      sfx.bubble(); fast = 3;
+      scene.tweens.add({ targets: tooth, angle: { from: -8, to: 8 }, duration: 80, yoyo: true, repeat: 3, onComplete: () => tooth.setAngle(0) });
+      for (let k = 0; k < 6; k++){
+        const st = scene.add.star((Math.random() - 0.5) * w, -s * 0.36 + (Math.random() - 0.5) * h, 4, s * 0.015, s * 0.05, 0xffffff).setStrokeStyle(s * 0.006, 0x8ED8FF);
+        c.add(st);
+        scene.tweens.add({ targets: st, scale: { from: 0.2, to: 1.3 }, alpha: 0, angle: 90, duration: 600, delay: k * 60, onComplete: () => st.destroy() });
+      }
+    } };
   }
 };
 

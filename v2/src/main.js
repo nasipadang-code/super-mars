@@ -12,6 +12,7 @@ import { Kereta } from "./missions/kereta.js";
 import { Terbang } from "./missions/terbang.js";
 import { Dapur } from "./missions/dapur.js";
 import { Jejak } from "./missions/jejak.js";
+import { Gigi } from "./missions/gigi.js";
 import { setup as setupUji } from "./core/testbot.js";
 import { installJuice } from "./core/juice.js";
 import { unlock, startMusic, stopMusic, isMusicWanted } from "./core/audio.js";
@@ -34,7 +35,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Celebrate]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Celebrate]
 });
 
 let t = null;

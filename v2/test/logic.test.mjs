@@ -30,7 +30,7 @@ assert.equal(unlockedDecor(0), 0); assert.equal(unlockedDecor(12), 2); assert.eq
 const old = sanitize({ stars: 7, tiers: { nyamuk: 3, bola: 2 }, wins: { nyamuk: 4 } });
 assert.equal(old.tiers.nyamuk, 3); assert.equal(old.tiers.balon, 1); assert.equal(old.tiers.jejak, 1);
 assert.equal(old.wins.bebek, 0); assert.deepEqual(old.track.dapur, { wins: 0, fails: 0 });
-assert.equal(Object.keys(DEFAULTS().tiers).length, 8);
+assert.equal(Object.keys(DEFAULTS().tiers).length, 9);
 
 // Level per permainan
 assert.equal(LEVELS, 10);
