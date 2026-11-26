@@ -39,9 +39,10 @@ export function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE
 
 // Tombol hanya bereaksi jika jari mulai menekan di tombol itu juga (bukan geser dari tempat lain).
 // Pasang sekali per tombol; hasilnya fungsi pengecek untuk dipakai di pointerup.
+const DBG = typeof location !== "undefined" && /[?&]uji=/.test(location.search);
 export function tapGuard(obj){
-  obj.on("pointerdown", p => { obj.__downAt = p.downTime; });
-  return p => obj.__downAt !== undefined && obj.__downAt === p.downTime;
+  obj.on("pointerdown", p => { obj.__downAt = p.downTime; if (DBG) document.title = `UJI tg down ${p.downTime} ${p.isDown}`; });
+  return p => { if (DBG) document.title = `UJI tg up ${obj.__downAt} ${p.downTime} ${p.upTime}`; return obj.__downAt !== undefined && obj.__downAt === p.downTime; };
 }
 
 // Tombol bulat besar dengan ikon. Area sentuh sedikit lebih besar dari gambarnya.
