@@ -61,4 +61,7 @@ game.events.once("ready", () => {
   installJuice(game);
   // Papan level, Super L yang bersorak, dan combo di setiap misi.
   MISSIONS.forEach(k => { const sc = game.scene.getScene(k); sc && sc.events.on("create", () => missionFlair(sc)); });
+  // Uji: ?lambat=0.2 memperlambat semua animasi supaya bisa dipotret.
+  const slow = parseFloat(new URLSearchParams(location.search).get("lambat"));
+  if (slow > 0) game.scene.scenes.forEach(sc => sc.events.on("create", () => { sc.time.timeScale = slow; sc.tweens.timeScale = slow; }));
 });
