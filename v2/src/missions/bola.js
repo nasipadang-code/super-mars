@@ -102,7 +102,7 @@ export class Bola extends Phaser.Scene {
       img.setStatic(true);
       // Mata kotak: gambar terpisah yang mengikuti kotak (tubuh fisika kotak tidak diubah).
       const eyes = this.add.image(x, y, "crateEyes").setDepth(1);
-      eyes.setScale(c * 0.6 / eyes.width);
+      eyes.setScale(c * 0.72 / eyes.width);
       this.crates.push({ img, eyes, x0: x, y0: y, down: false, mood: "crateEyes" });
     };
     const column = (x, n, base) => { for (let i = 0; i < n; i++) add(x, base - c / 2 - i * (c + 1)); };
@@ -303,7 +303,7 @@ export class Bola extends Phaser.Scene {
       const want = k.down ? "crateEyesDizzy" : coming ? "crateEyesWow" : k.mood === "crateEyesWow" || k.mood === "crateEyesDizzy" ? "crateEyes" : k.mood;
       if (want !== k.mood){ k.mood = want; k.eyes.setTexture(want); }
       const r = k.img.rotation, look = ball ? Phaser.Math.Clamp((ball.x - k.img.x) / W, -1, 1) * c * 0.05 : 0;
-      const ox = look, oy = -c * 0.32;
+      const ox = look, oy = -c * 0.3;
       k.eyes.setPosition(k.img.x + ox * Math.cos(r) - oy * Math.sin(r), k.img.y + ox * Math.sin(r) + oy * Math.cos(r));
       k.eyes.rotation = r; k.eyes.setAlpha(k.img.alpha);
     }

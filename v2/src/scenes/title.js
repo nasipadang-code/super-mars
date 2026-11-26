@@ -34,7 +34,7 @@ export class Title extends Phaser.Scene {
     // Judul: setiap huruf melompat bergantian seperti gelombang.
     const word = (str, y, size, color, d0) => {
       const letters = [...str].map(ch => text(this, 0, y, ch, size, color));
-      const gap = size * 0.06, total = letters.reduce((a, l) => a + l.width, 0) + gap * (letters.length - 1);
+      const gap = -size * 0.1, total = letters.reduce((a, l) => a + l.width, 0) + gap * (letters.length - 1);
       let x = tx - total / 2;
       letters.forEach((l, i) => {
         l.x = x + l.width / 2; x += l.width + gap;
