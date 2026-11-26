@@ -190,7 +190,7 @@ const BUILD = {
 
   terbang(scene, c, s){
     pad(scene, c, s, 0x3D8BFF);
-    const cloud = fit(scene.add.image(0, -s * 0.5, "cloud"), s * 0.28);
+    const cloud = fit(scene.add.image(0, -s * 0.48, "cloud"), s * 0.4);
     cloud.y0 = cloud.y; c.add(cloud);
     scene.tweens.add({ targets: cloud, y: cloud.y0 - s * 0.04, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     const fruits = [0, 1].map(i => { const f = fit(scene.add.image(0, 0, "fruit_jeruk"), s * 0.13); c.add(f); return f; });

@@ -1659,7 +1659,7 @@ class City extends Phaser.Scene {
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     this.lastCraneTalk = 0; this.resting = false;
-    this.sel = -1; this.walking = false; this.entering = false;
+    this.sel = -1; this.walking = false; this.entering = false; this.__botStarted = false;
     wipeIn(this);
     startMusic();
     sky(this, COLOR.biruMuda, 0xFFF4E0);
@@ -1996,7 +1996,7 @@ class City extends Phaser.Scene {
     const i = MISSIONS.indexOf(m);
     if (i < 0) return;
     this.time.delayedCall(1200, () => this.tapMark(i));
-    this.time.delayedCall(3600, () => this.tapMark(i));
+    if (params.get("masuk") !== "0") this.time.delayedCall(3600, () => this.tapMark(i));
   }
 
   crane(x, y, U){
@@ -2386,7 +2386,7 @@ const BUILD = {
 
   terbang(scene, c, s){
     pad(scene, c, s, 0x3D8BFF);
-    const cloud = fit(scene.add.image(0, -s * 0.5, "cloud"), s * 0.28);
+    const cloud = fit(scene.add.image(0, -s * 0.48, "cloud"), s * 0.4);
     cloud.y0 = cloud.y; c.add(cloud);
     scene.tweens.add({ targets: cloud, y: cloud.y0 - s * 0.04, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     const fruits = [0, 1].map(i => { const f = fit(scene.add.image(0, 0, "fruit_jeruk"), s * 0.13); c.add(f); return f; });
