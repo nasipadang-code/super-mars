@@ -1,5 +1,5 @@
 // Kota Jeruk: layar utama. Dua rumah misi, kota yang tumbuh dari bintang, dan banyak benda yang bisa disentuh.
-import { unit, sky, fit, text, COLOR, iconButton, holdButton, burst, starCounter, onResize, FONT } from "../core/ui.js";
+import { unit, sky, fit, text, COLOR, iconButton, holdButton, burst, starCounter, onResize, FONT, startedOn } from "../core/ui.js";
 import { sfx, speak, setPrefs, startMusic, pick, hush } from "../core/audio.js";
 import { data, saveNow } from "../core/progress.js";
 import { DECOR, unlockedDecor, reset } from "../core/save.js";
@@ -248,7 +248,7 @@ export class City extends Phaser.Scene {
       }});
       c.once("destroy", () => ev.remove());
     } else {
-      c.on("pointerup", () => { sfx.tap(); onTap(); if (c.active) draw(); });
+      c.on("pointerup", p => { if (!startedOn(c, p)) return; sfx.tap(); onTap(); if (c.active) draw(); });
     }
     return c;
   }

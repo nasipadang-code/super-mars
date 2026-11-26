@@ -489,6 +489,12 @@ function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE.garis)
   }).setOrigin(0.5).setPadding(4, 4, 4, 4);
 }
 
+// Tombol hanya bereaksi jika jari mulai menekan di tombol itu juga (bukan geser dari tempat lain).
+function startedOn(obj, p, pad = 0){
+  const b = obj.getBounds();
+  return p.downX >= b.x - pad && p.downX <= b.right + pad && p.downY >= b.y - pad && p.downY <= b.bottom + pad;
+}
+
 // Tombol bulat besar dengan ikon. Area sentuh sedikit lebih besar dari gambarnya.
 function iconButton(scene, x, y, size, iconKey, fill, onTap){
   const c = scene.add.container(x, y);
@@ -503,8 +509,8 @@ function iconButton(scene, x, y, size, iconKey, fill, onTap){
   c.setInteractive(new Phaser.Geom.Circle(size * 0.575, size * 0.575, size * 0.575), Phaser.Geom.Circle.Contains);
   let busy = false;
   c.on("pointerdown", () => { scene.tweens.add({ targets: c, scale: 0.88, duration: 80, yoyo: true }); sfx.tap(); });
-  c.on("pointerup", () => {
-    if (busy) return; busy = true;
+  c.on("pointerup", p => {
+    if (busy || !startedOn(c, p, size * 0.2)) return; busy = true;
     scene.time.delayedCall(450, () => { busy = false; });
     onTap && onTap();
   });
@@ -590,7 +596,7 @@ function hintHand(scene, U){
   return g;
 }
 
-Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
+Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, startedOn: { get: () => startedOn, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
 },
 "src/core/audio.js": function(__exp, __req){
 // Suara Super Mars 2.0. Efek dan musik dibuat dengan Web Audio (tanpa file, tanpa unduhan).
@@ -863,6 +869,8 @@ function grid(game){
     const b = document.createElement("button");
     b.setAttribute("aria-label", `ketuk k${c}b${r}`);
     b.style.cssText = `position:absolute;left:calc(${(c + 0.5) * 100 / N}% - 6px);top:calc(${(r + 0.5) * 100 / N}% - 6px);width:12px;height:12px;padding:0;border:0;border-radius:6px;background:rgba(255,0,255,.35);pointer-events:auto`;
+    // Klik asli pada tombol uji tidak boleh ikut sampai ke game (Phaser juga mendengar mouseup di window).
+    ["mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"].forEach(n => b.addEventListener(n, e => e.stopPropagation()));
     b.addEventListener("click", e => {
       e.preventDefault();
       const rc = b.getBoundingClientRect(), x = rc.left + rc.width / 2, y = rc.top + rc.height / 2;
@@ -961,7 +969,7 @@ Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, fi
 },
 "src/scenes/city.js": function(__exp, __req){
 // Kota Jeruk: layar utama. Dua rumah misi, kota yang tumbuh dari bintang, dan banyak benda yang bisa disentuh.
-const { unit, sky, fit, text, COLOR, iconButton, holdButton, burst, starCounter, onResize, FONT } = __req("src/core/ui.js");
+const { unit, sky, fit, text, COLOR, iconButton, holdButton, burst, starCounter, onResize, FONT, startedOn } = __req("src/core/ui.js");
 const { sfx, speak, setPrefs, startMusic, pick, hush } = __req("src/core/audio.js");
 const { data, saveNow } = __req("src/core/progress.js");
 const { DECOR, unlockedDecor, reset } = __req("src/core/save.js");
@@ -1210,7 +1218,7 @@ class City extends Phaser.Scene {
       }});
       c.once("destroy", () => ev.remove());
     } else {
-      c.on("pointerup", () => { sfx.tap(); onTap(); if (c.active) draw(); });
+      c.on("pointerup", p => { if (!startedOn(c, p)) return; sfx.tap(); onTap(); if (c.active) draw(); });
     }
     return c;
   }

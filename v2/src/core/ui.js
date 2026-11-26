@@ -37,6 +37,12 @@ export function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE
   }).setOrigin(0.5).setPadding(4, 4, 4, 4);
 }
 
+// Tombol hanya bereaksi jika jari mulai menekan di tombol itu juga (bukan geser dari tempat lain).
+export function startedOn(obj, p, pad = 0){
+  const b = obj.getBounds();
+  return p.downX >= b.x - pad && p.downX <= b.right + pad && p.downY >= b.y - pad && p.downY <= b.bottom + pad;
+}
+
 // Tombol bulat besar dengan ikon. Area sentuh sedikit lebih besar dari gambarnya.
 export function iconButton(scene, x, y, size, iconKey, fill, onTap){
   const c = scene.add.container(x, y);
@@ -51,8 +57,8 @@ export function iconButton(scene, x, y, size, iconKey, fill, onTap){
   c.setInteractive(new Phaser.Geom.Circle(size * 0.575, size * 0.575, size * 0.575), Phaser.Geom.Circle.Contains);
   let busy = false;
   c.on("pointerdown", () => { scene.tweens.add({ targets: c, scale: 0.88, duration: 80, yoyo: true }); sfx.tap(); });
-  c.on("pointerup", () => {
-    if (busy) return; busy = true;
+  c.on("pointerup", p => {
+    if (busy || !startedOn(c, p, size * 0.2)) return; busy = true;
     scene.time.delayedCall(450, () => { busy = false; });
     onTap && onTap();
   });
