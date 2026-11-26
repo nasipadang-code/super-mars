@@ -104,14 +104,14 @@ export class Jejak extends Phaser.Scene {
     this.input.on("pointermove", p => { if (this.pressing) this.trace(p.x, p.y, false); });
     this.input.on("pointerup", () => { this.pressing = false; this.onPath = false; });
 
-    this.load(this.queue[0]);
+    this.setPath(this.queue[0]);
     this.idle = idleHint(this, () => this.hint());
     onResize(this, () => this.scene.restart());
     this.events.once("shutdown", () => hush());
   }
 
   // Ubah jejak 0..1 menjadi titik-titik rapat di layar.
-  load(def){
+  setPath(def){
     const U = unit(this).U, b = this.box;
     let x0 = b.x0, y0 = b.y0, w = b.x1 - b.x0, h = b.y1 - b.y0;
     if (def.square){ const s = Math.min(w, h); x0 += (w - s) / 2; y0 += (h - s) / 2; w = h = s; }
@@ -227,7 +227,7 @@ export class Jejak extends Phaser.Scene {
     const line = this.def.letter ? `Hebat! Kamu menulis ${this.def.name}!` : pick(["Hore! Mars dapat jeruk!", "Pintar! Jejaknya pas sekali!", "Keren! Garisnya rapi!"]);
     speak(line);
     if (this.doneCount >= ROUND) return this.time.delayedCall(900, () => this.finish());
-    this.time.delayedCall(1900, () => { if (!this.done) this.load(this.queue[this.doneCount]); });
+    this.time.delayedCall(1900, () => { if (!this.done) this.setPath(this.queue[this.doneCount]); });
   }
 
   hint(){

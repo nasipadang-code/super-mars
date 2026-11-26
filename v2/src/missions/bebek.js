@@ -48,7 +48,7 @@ export class Bebek extends Phaser.Scene {
     g.lineBetween(wx, wy - U * 9, wx, wy + U * 9); g.lineBetween(wx - U * 9, wy, wx + U * 9, wy);
 
     const tx0 = landscape ? W * 0.26 : U * 4, tx1 = landscape ? W - U * 6 : W - U * 4;
-    const tTop = landscape ? H * 0.36 : H * 0.38, tBot = landscape ? floorY - U * 2 : H * 0.7;
+    const tTop = landscape ? H * 0.36 : H * 0.34, tBot = landscape ? floorY - U * 2 : H * 0.7;
     this.tub = { x0: tx0, x1: tx1, top: tTop, bot: tBot };
     const back = this.add.graphics();
     back.fillStyle(0xffffff, 1); back.fillRoundedRect(tx0, tTop, tx1 - tx0, tBot - tTop, U * 8);
@@ -60,9 +60,10 @@ export class Bebek extends Phaser.Scene {
     }
 
     // Dua jalur bebek: belakang (lebih tinggi) dan depan. Air digambar di depan setiap jalur.
-    const size = this.P.size * U;
+    const perLane = Math.ceil((this.P.dirty + this.P.clean) / 2);
+    const size = Math.min(this.P.size * U, (tx1 - tx0) / (perLane * 1.2 + 0.3));
     this.size = size;
-    const surf0 = tTop + U * 8 + size * 0.2, surf1 = surf0 + Math.min(size * 0.55, (tBot - surf0) * 0.45);
+    const surf0 = tTop + U * 5 + size * 0.7, surf1 = surf0 + Math.min(size * 0.85, (tBot - surf0) * 0.55);
     this.lanes = [{ y: surf0, depth: 10 }, { y: surf1, depth: 12 }];
     this.water = this.lanes.map((ln, i) => ({ g: this.add.graphics().setDepth(ln.depth + 1), y: ln.y, phase: i * 2 }));
     this.rim = this.add.graphics().setDepth(14);
@@ -81,8 +82,12 @@ export class Bebek extends Phaser.Scene {
     this.mars = rig(this, "mars", mx, floorY + U * 2, mh).setDepth(16);
     this.nozzle = { x: mx + mh * 0.34, y: floorY + U * 2 - mh * 0.52 };
     const hose = this.add.graphics().setDepth(15);
-    hose.lineStyle(U * 2.2, 0x2F7BEA, 1); hose.beginPath(); hose.moveTo(this.nozzle.x, this.nozzle.y);
-    hose.lineTo(this.nozzle.x - U * 2, this.nozzle.y + U * 8); hose.lineTo(mx + mh * 0.5, floorY + U * 2); hose.lineTo(-U * 5, floorY + U * 6); hose.strokePath();
+    // Selang melengkung dari tangan Mars ke lantai, lalu keluar layar ke kiri (garis tepi supaya terbaca sebagai benda).
+    const hc = new Phaser.Curves.Spline([this.nozzle.x, this.nozzle.y, this.nozzle.x + U * 3, this.nozzle.y + U * 10,
+      mx + mh * 0.45, floorY + U * 5, mx - mh * 0.2, floorY + U * 8, -U * 6, floorY + U * 7]);
+    const hp = hc.getPoints(40);
+    hose.lineStyle(U * 3.4, COLOR.garis, 1); hose.strokePoints(hp);
+    hose.lineStyle(U * 2.2, 0x2F7BEA, 1); hose.strokePoints(hp);
     this.noz = this.add.container(this.nozzle.x, this.nozzle.y).setDepth(17);
     const nz = this.add.graphics();
     nz.fillStyle(0xFFD23F, 1); nz.fillRoundedRect(-U * 1.6, -U * 1.6, U * 7, U * 3.2, U * 1.2);

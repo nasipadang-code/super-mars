@@ -65,7 +65,10 @@ export class Dapur extends Phaser.Scene {
     const cg = this.add.graphics().setDepth(2);
     cg.fillStyle(0xFFB347, 1); cg.fillRect(0, this.counterY, W, H - this.counterY);
     cg.fillStyle(0xE0610A, 1); cg.fillRect(0, this.counterY, W, U * 3);
-    cg.fillStyle(0xFFC46B, 1); for (let x = U * 8; x < W; x += U * 30) cg.fillRoundedRect(x, this.counterY + U * 8, U * 22, H - this.counterY - U * 12, U * 3);
+    // Pintu lemari dibagi rata selebar layar (tidak terpotong di tepi).
+    const nd = Math.max(2, Math.round((W - U * 8) / (U * 30))), dw = (W - U * 8) / nd;
+    cg.fillStyle(0xFFC46B, 1);
+    for (let i = 0; i < nd; i++) cg.fillRoundedRect(U * 4 + i * dw + U * 3, this.counterY + U * 8, dw - U * 6, H - this.counterY - U * 12, U * 3);
 
     // Piring di tengah meja.
     this.plateX = landscape ? W * 0.42 : W * 0.5; this.plateY = this.counterY - U * 2;

@@ -625,7 +625,11 @@ ART2.duck = { w: 160, h: 130, svg: duck(DUCK_EYE) };
 ART2.duckHappy = { w: 160, h: 130, svg: duck(DUCK_HAPPY) };
 ART2.duckWow = { w: 160, h: 130, svg: duck(DUCK_WOW) };
 for (const k of Object.keys(FRUIT)) ART2["fruit_" + k] = { w: 90, h: 90, svg: FRUIT[k] };
-for (const k of SHAPES) ART2["shape_" + k] = { w: 90, h: 90, svg: svg(90, 90, shapePath(k, "#fff") + `<ellipse cx="32" cy="30" rx="8" ry="5" fill="#fff" opacity="0.6"/>`) };
+// Bentuk berwarna oranye (barang di meja) dan abu-abu (tanda di gerbong). Tidak memakai tint, supaya warnanya sama di semua HP.
+for (const k of SHAPES){
+  ART2["shape_" + k] = { w: 90, h: 90, svg: svg(90, 90, shapePath(k, "#FF8A1F") + `<ellipse cx="32" cy="30" rx="8" ry="5" fill="#fff" opacity="0.6"/>`) };
+  ART2["shapeG_" + k] = { w: 90, h: 90, svg: svg(90, 90, shapePath(k, "#C9CFDC")) };
+}
 ART2.engine = { w: 200, h: 150, svg: ENGINE };
 ART2.storm = { w: 220, h: 130, svg: STORM };
 ART2.stormDizzy = { w: 220, h: 130, svg: STORM_DIZZY };
@@ -3216,7 +3220,7 @@ class Bebek extends Phaser.Scene {
     g.lineBetween(wx, wy - U * 9, wx, wy + U * 9); g.lineBetween(wx - U * 9, wy, wx + U * 9, wy);
 
     const tx0 = landscape ? W * 0.26 : U * 4, tx1 = landscape ? W - U * 6 : W - U * 4;
-    const tTop = landscape ? H * 0.36 : H * 0.38, tBot = landscape ? floorY - U * 2 : H * 0.7;
+    const tTop = landscape ? H * 0.36 : H * 0.34, tBot = landscape ? floorY - U * 2 : H * 0.7;
     this.tub = { x0: tx0, x1: tx1, top: tTop, bot: tBot };
     const back = this.add.graphics();
     back.fillStyle(0xffffff, 1); back.fillRoundedRect(tx0, tTop, tx1 - tx0, tBot - tTop, U * 8);
@@ -3228,9 +3232,10 @@ class Bebek extends Phaser.Scene {
     }
 
     // Dua jalur bebek: belakang (lebih tinggi) dan depan. Air digambar di depan setiap jalur.
-    const size = this.P.size * U;
+    const perLane = Math.ceil((this.P.dirty + this.P.clean) / 2);
+    const size = Math.min(this.P.size * U, (tx1 - tx0) / (perLane * 1.2 + 0.3));
     this.size = size;
-    const surf0 = tTop + U * 8 + size * 0.2, surf1 = surf0 + Math.min(size * 0.55, (tBot - surf0) * 0.45);
+    const surf0 = tTop + U * 5 + size * 0.7, surf1 = surf0 + Math.min(size * 0.85, (tBot - surf0) * 0.55);
     this.lanes = [{ y: surf0, depth: 10 }, { y: surf1, depth: 12 }];
     this.water = this.lanes.map((ln, i) => ({ g: this.add.graphics().setDepth(ln.depth + 1), y: ln.y, phase: i * 2 }));
     this.rim = this.add.graphics().setDepth(14);
@@ -3249,8 +3254,12 @@ class Bebek extends Phaser.Scene {
     this.mars = rig(this, "mars", mx, floorY + U * 2, mh).setDepth(16);
     this.nozzle = { x: mx + mh * 0.34, y: floorY + U * 2 - mh * 0.52 };
     const hose = this.add.graphics().setDepth(15);
-    hose.lineStyle(U * 2.2, 0x2F7BEA, 1); hose.beginPath(); hose.moveTo(this.nozzle.x, this.nozzle.y);
-    hose.lineTo(this.nozzle.x - U * 2, this.nozzle.y + U * 8); hose.lineTo(mx + mh * 0.5, floorY + U * 2); hose.lineTo(-U * 5, floorY + U * 6); hose.strokePath();
+    // Selang melengkung dari tangan Mars ke lantai, lalu keluar layar ke kiri (garis tepi supaya terbaca sebagai benda).
+    const hc = new Phaser.Curves.Spline([this.nozzle.x, this.nozzle.y, this.nozzle.x + U * 3, this.nozzle.y + U * 10,
+      mx + mh * 0.45, floorY + U * 5, mx - mh * 0.2, floorY + U * 8, -U * 6, floorY + U * 7]);
+    const hp = hc.getPoints(40);
+    hose.lineStyle(U * 3.4, COLOR.garis, 1); hose.strokePoints(hp);
+    hose.lineStyle(U * 2.2, 0x2F7BEA, 1); hose.strokePoints(hp);
     this.noz = this.add.container(this.nozzle.x, this.nozzle.y).setDepth(17);
     const nz = this.add.graphics();
     nz.fillStyle(0xFFD23F, 1); nz.fillRoundedRect(-U * 1.6, -U * 1.6, U * 7, U * 3.2, U * 1.2);
@@ -3587,7 +3596,7 @@ class Kereta extends Phaser.Scene {
     for (let x = U * 8; x < W; x += Math.max(U * 26, W / 6)) grass(this, x, this.trackY - U * 2, U);
 
     // Meja buah (barang yang akan dimasukkan).
-    const tableY = landscape ? H * 0.42 : H * 0.36;
+    const tableY = landscape ? H * 0.42 : H * 0.42;
     this.tableY = tableY;
     const tx0 = landscape ? W * 0.2 : U * 6, tx1 = W - U * 6;
     g.fillStyle(0xFFD9A8, 1); g.fillRoundedRect(tx0 - U * 2, tableY - U * 2, tx1 - tx0 + U * 4, U * 6, U * 2);
@@ -3596,7 +3605,8 @@ class Kereta extends Phaser.Scene {
 
     // Mars si kondektur berdiri dekat meja dan memberi tanda.
     const mh = landscape ? H * 0.3 : H * 0.14;
-    this.mars = rig(this, "mars", landscape ? W * 0.09 : W * 0.86, landscape ? tableY + U * 14 : U * 30 + mh * 0.6, mh).setDepth(5);
+    // Layar tegak: Mars berdiri di rumput di bawah rel, supaya tidak menutupi buah.
+    this.mars = rig(this, "mars", landscape ? W * 0.09 : W * 0.22, landscape ? tableY + U * 14 : H * 0.96, mh).setDepth(5);
 
     // Isi ronde: warna (atau bentuk) setiap gerbong, dan barang yang harus dimasukkan.
     if (this.P.shapes){
@@ -3640,7 +3650,6 @@ class Kereta extends Phaser.Scene {
   addItem(kind, x, y){
     const tex = this.P.shapes ? "shape_" + kind : "fruit_" + kind;
     const img = fit(this.add.image(x, y, tex), this.isz).setDepth(20);
-    if (this.P.shapes) img.setTint(hex(pick(COLORS).fill));
     img.bs = img.scale;
     const it = { img, kind, home: { x, y }, state: "idle" };
     it.bob = this.tweens.add({ targets: img, y: y - this.isz * 0.06, duration: 700 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: Math.random() * 600 });
@@ -3674,8 +3683,7 @@ class Kereta extends Phaser.Scene {
       gg.fillStyle(base, 1); gg.fillRoundedRect(-ww / 2 + U, -wh / 2 + U, ww - U * 2, wh - U * 3, U * 2);
       gg.lineStyle(U * 0.7, COLOR.garis, 1); gg.strokeRoundedRect(-ww / 2, -wh / 2, ww, wh, U * 2.5);
       gg.fillStyle(0xffffff, 0.9); gg.fillCircle(0, wh * 0.05, wh * 0.3); gg.lineStyle(U * 0.5, COLOR.garis, 1); gg.strokeCircle(0, wh * 0.05, wh * 0.3);
-      const icon = fit(this.add.image(0, wh * 0.05, this.P.shapes ? "shape_" + k : "fruit_" + k), wh * 0.46);
-      if (this.P.shapes) icon.setTint(0x9AA3B5);
+      const icon = fit(this.add.image(0, wh * 0.05, this.P.shapes ? "shapeG_" + k : "fruit_" + k), wh * 0.46);
       const pile = this.add.container(0, -wh / 2);
       box.add([gg, icon, pile]);
       this.train.add(box);
@@ -3843,7 +3851,6 @@ class Kereta extends Phaser.Scene {
     this.tweens.add({ targets: it.img, x: wx, y: wy, scaleX: it.img.bs * 0.75, scaleY: it.img.bs * 0.75, duration: 300, ease: "Quad.easeIn", onComplete: () => {
       // Pindahkan ke dalam gerbong supaya ikut bergerak bersama kereta.
       const img = fit(this.add.image(px, py, it.img.texture.key), this.isz * 0.75);
-      if (this.P.shapes) img.setTint(it.img.tintTopLeft);
       w.pile.add(img); it.img.destroy();
       this.tweens.add({ targets: w.box, scaleY: 0.9, scaleX: 1.06, duration: 90, yoyo: true });
       dust(this, wx, wy + this.isz * 0.2, this.isz * 1.3, 4);
@@ -4265,7 +4272,10 @@ class Dapur extends Phaser.Scene {
     const cg = this.add.graphics().setDepth(2);
     cg.fillStyle(0xFFB347, 1); cg.fillRect(0, this.counterY, W, H - this.counterY);
     cg.fillStyle(0xE0610A, 1); cg.fillRect(0, this.counterY, W, U * 3);
-    cg.fillStyle(0xFFC46B, 1); for (let x = U * 8; x < W; x += U * 30) cg.fillRoundedRect(x, this.counterY + U * 8, U * 22, H - this.counterY - U * 12, U * 3);
+    // Pintu lemari dibagi rata selebar layar (tidak terpotong di tepi).
+    const nd = Math.max(2, Math.round((W - U * 8) / (U * 30))), dw = (W - U * 8) / nd;
+    cg.fillStyle(0xFFC46B, 1);
+    for (let i = 0; i < nd; i++) cg.fillRoundedRect(U * 4 + i * dw + U * 3, this.counterY + U * 8, dw - U * 6, H - this.counterY - U * 12, U * 3);
 
     // Piring di tengah meja.
     this.plateX = landscape ? W * 0.42 : W * 0.5; this.plateY = this.counterY - U * 2;
@@ -4642,14 +4652,14 @@ class Jejak extends Phaser.Scene {
     this.input.on("pointermove", p => { if (this.pressing) this.trace(p.x, p.y, false); });
     this.input.on("pointerup", () => { this.pressing = false; this.onPath = false; });
 
-    this.load(this.queue[0]);
+    this.setPath(this.queue[0]);
     this.idle = idleHint(this, () => this.hint());
     onResize(this, () => this.scene.restart());
     this.events.once("shutdown", () => hush());
   }
 
   // Ubah jejak 0..1 menjadi titik-titik rapat di layar.
-  load(def){
+  setPath(def){
     const U = unit(this).U, b = this.box;
     let x0 = b.x0, y0 = b.y0, w = b.x1 - b.x0, h = b.y1 - b.y0;
     if (def.square){ const s = Math.min(w, h); x0 += (w - s) / 2; y0 += (h - s) / 2; w = h = s; }
@@ -4765,7 +4775,7 @@ class Jejak extends Phaser.Scene {
     const line = this.def.letter ? `Hebat! Kamu menulis ${this.def.name}!` : pick(["Hore! Mars dapat jeruk!", "Pintar! Jejaknya pas sekali!", "Keren! Garisnya rapi!"]);
     speak(line);
     if (this.doneCount >= ROUND) return this.time.delayedCall(900, () => this.finish());
-    this.time.delayedCall(1900, () => { if (!this.done) this.load(this.queue[this.doneCount]); });
+    this.time.delayedCall(1900, () => { if (!this.done) this.setPath(this.queue[this.doneCount]); });
   }
 
   hint(){

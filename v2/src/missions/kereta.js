@@ -47,7 +47,7 @@ export class Kereta extends Phaser.Scene {
     for (let x = U * 8; x < W; x += Math.max(U * 26, W / 6)) grass(this, x, this.trackY - U * 2, U);
 
     // Meja buah (barang yang akan dimasukkan).
-    const tableY = landscape ? H * 0.42 : H * 0.36;
+    const tableY = landscape ? H * 0.42 : H * 0.42;
     this.tableY = tableY;
     const tx0 = landscape ? W * 0.2 : U * 6, tx1 = W - U * 6;
     g.fillStyle(0xFFD9A8, 1); g.fillRoundedRect(tx0 - U * 2, tableY - U * 2, tx1 - tx0 + U * 4, U * 6, U * 2);
@@ -56,7 +56,8 @@ export class Kereta extends Phaser.Scene {
 
     // Mars si kondektur berdiri dekat meja dan memberi tanda.
     const mh = landscape ? H * 0.3 : H * 0.14;
-    this.mars = rig(this, "mars", landscape ? W * 0.09 : W * 0.86, landscape ? tableY + U * 14 : U * 30 + mh * 0.6, mh).setDepth(5);
+    // Layar tegak: Mars berdiri di rumput di bawah rel, supaya tidak menutupi buah.
+    this.mars = rig(this, "mars", landscape ? W * 0.09 : W * 0.22, landscape ? tableY + U * 14 : H * 0.96, mh).setDepth(5);
 
     // Isi ronde: warna (atau bentuk) setiap gerbong, dan barang yang harus dimasukkan.
     if (this.P.shapes){
@@ -100,7 +101,6 @@ export class Kereta extends Phaser.Scene {
   addItem(kind, x, y){
     const tex = this.P.shapes ? "shape_" + kind : "fruit_" + kind;
     const img = fit(this.add.image(x, y, tex), this.isz).setDepth(20);
-    if (this.P.shapes) img.setTint(hex(pick(COLORS).fill));
     img.bs = img.scale;
     const it = { img, kind, home: { x, y }, state: "idle" };
     it.bob = this.tweens.add({ targets: img, y: y - this.isz * 0.06, duration: 700 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: Math.random() * 600 });
@@ -134,8 +134,7 @@ export class Kereta extends Phaser.Scene {
       gg.fillStyle(base, 1); gg.fillRoundedRect(-ww / 2 + U, -wh / 2 + U, ww - U * 2, wh - U * 3, U * 2);
       gg.lineStyle(U * 0.7, COLOR.garis, 1); gg.strokeRoundedRect(-ww / 2, -wh / 2, ww, wh, U * 2.5);
       gg.fillStyle(0xffffff, 0.9); gg.fillCircle(0, wh * 0.05, wh * 0.3); gg.lineStyle(U * 0.5, COLOR.garis, 1); gg.strokeCircle(0, wh * 0.05, wh * 0.3);
-      const icon = fit(this.add.image(0, wh * 0.05, this.P.shapes ? "shape_" + k : "fruit_" + k), wh * 0.46);
-      if (this.P.shapes) icon.setTint(0x9AA3B5);
+      const icon = fit(this.add.image(0, wh * 0.05, this.P.shapes ? "shapeG_" + k : "fruit_" + k), wh * 0.46);
       const pile = this.add.container(0, -wh / 2);
       box.add([gg, icon, pile]);
       this.train.add(box);
@@ -303,7 +302,6 @@ export class Kereta extends Phaser.Scene {
     this.tweens.add({ targets: it.img, x: wx, y: wy, scaleX: it.img.bs * 0.75, scaleY: it.img.bs * 0.75, duration: 300, ease: "Quad.easeIn", onComplete: () => {
       // Pindahkan ke dalam gerbong supaya ikut bergerak bersama kereta.
       const img = fit(this.add.image(px, py, it.img.texture.key), this.isz * 0.75);
-      if (this.P.shapes) img.setTint(it.img.tintTopLeft);
       w.pile.add(img); it.img.destroy();
       this.tweens.add({ targets: w.box, scaleY: 0.9, scaleX: 1.06, duration: 90, yoyo: true });
       dust(this, wx, wy + this.isz * 0.2, this.isz * 1.3, 4);

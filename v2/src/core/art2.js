@@ -180,7 +180,11 @@ ART2.duck = { w: 160, h: 130, svg: duck(DUCK_EYE) };
 ART2.duckHappy = { w: 160, h: 130, svg: duck(DUCK_HAPPY) };
 ART2.duckWow = { w: 160, h: 130, svg: duck(DUCK_WOW) };
 for (const k of Object.keys(FRUIT)) ART2["fruit_" + k] = { w: 90, h: 90, svg: FRUIT[k] };
-for (const k of SHAPES) ART2["shape_" + k] = { w: 90, h: 90, svg: svg(90, 90, shapePath(k, "#fff") + `<ellipse cx="32" cy="30" rx="8" ry="5" fill="#fff" opacity="0.6"/>`) };
+// Bentuk berwarna oranye (barang di meja) dan abu-abu (tanda di gerbong). Tidak memakai tint, supaya warnanya sama di semua HP.
+for (const k of SHAPES){
+  ART2["shape_" + k] = { w: 90, h: 90, svg: svg(90, 90, shapePath(k, "#FF8A1F") + `<ellipse cx="32" cy="30" rx="8" ry="5" fill="#fff" opacity="0.6"/>`) };
+  ART2["shapeG_" + k] = { w: 90, h: 90, svg: svg(90, 90, shapePath(k, "#C9CFDC")) };
+}
 ART2.engine = { w: 200, h: 150, svg: ENGINE };
 ART2.storm = { w: 220, h: 130, svg: STORM };
 ART2.stormDizzy = { w: 220, h: 130, svg: STORM_DIZZY };
