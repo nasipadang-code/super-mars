@@ -218,7 +218,8 @@ export class City extends Phaser.Scene {
     b.setSize(r * 2.4, r * 2.4).setInteractive(new Phaser.Geom.Circle(r * 1.2, r * 1.2, r * 1.2), Phaser.Geom.Circle.Contains);
     b.on("pointerdown", () => { if (this.sel >= 0) this.enter(this.sel); });
     this.tweens.add({ targets: ringC, scale: 1.5, alpha: 0, duration: 900, repeat: -1 });
-    this.tweens.add({ targets: [g, icon], scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: g, scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: icon, scale: icon.scale * 1.08, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     b.r = r; b.tail = tail;
     return b;
   }

@@ -203,8 +203,10 @@ export class Levels extends Phaser.Scene {
 
   // Posisi kaki Mars dan Super L di atas sebuah batu.
   standAt(L){
-    const p = this.pts[L - 1], r = this.r;
-    return { mx: p.x + r * 0.28, kx: p.x - r * 0.55, y: p.y + r * 0.1 };
+    const p = this.pts[L - 1], r = this.r, { W, landscape } = unit(this);
+    // Super L berdiri di sisi luar supaya tidak tertutup Mars dan tidak menghalangi gelembung main.
+    const out = landscape ? -1 : (p.x < W / 2 ? -1 : 1);
+    return { mx: p.x - out * r * 0.25, kx: p.x + out * r * 1.1, y: p.y + r * 0.1 };
   }
 
   makeBubble(U){
@@ -225,16 +227,18 @@ export class Levels extends Phaser.Scene {
     b.setSize(r * 2.4, r * 2.4).setInteractive(new Phaser.Geom.Circle(r * 1.2, r * 1.2, r * 1.2), Phaser.Geom.Circle.Contains);
     b.on("pointerdown", () => this.start());
     this.tweens.add({ targets: ringC, scale: 1.5, alpha: 0, duration: 900, repeat: -1 });
-    this.tweens.add({ targets: [g, icon], scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: g, scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: icon, scale: icon.scale * 1.08, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     b.r = r;
     return b;
   }
 
   // Gelembung main di atas kepala Mars, tidak keluar layar.
   showBubble(L){
-    const b = this.bubble, p = this.pts[L - 1], { W } = unit(this);
-    const x = Phaser.Math.Clamp(p.x + this.r * 0.3, b.r * 1.3, W - b.r * 1.3);
-    const y = Math.max(b.r * 1.3, p.y - this.mh - b.r * 1.15);
+    const b = this.bubble, p = this.pts[L - 1], { W, landscape } = unit(this);
+    // Layar lebar: di atas kepala Mars. Layar tegak: di tengah antara dua lajur batu, setinggi kepala Mars.
+    const x = landscape ? Phaser.Math.Clamp(p.x - this.r * 0.25, b.r * 1.3, W - b.r * 1.3) : W / 2;
+    const y = landscape ? Math.max(b.r * 1.3, p.y - this.mh - b.r * 1.15) : p.y - this.mh * 0.7;
     b.setPosition(x, y).setVisible(true).setScale(0.2);
     this.tweens.killTweensOf(b);
     this.tweens.add({ targets: b, scale: 1, duration: 320, ease: "Back.easeOut" });
