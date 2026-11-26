@@ -199,30 +199,41 @@ export class City extends Phaser.Scene {
   }
 
   makeBubble(s, U){
-    const r = Math.max(s * 0.3, U * 7);
+    // Cukup besar untuk jari kecil (sekitar 2 cm), tapi tidak menutupi tempat bermain lain.
+    const r = Math.max(s * 0.32, 40);
     const b = this.add.container(0, 0).setDepth(55).setVisible(false);
+    // Ekor gelembung menunjuk ke tempat bermain yang dipilih (diputar saat gelembung muncul).
+    const tail = this.add.graphics();
+    tail.fillStyle(COLOR.hijau, 1); tail.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1);
+    tail.fillTriangle(-r * 0.3, r * 0.75, r * 0.3, r * 0.75, 0, r * 1.4);
+    tail.lineBetween(-r * 0.3, r * 0.82, 0, r * 1.4); tail.lineBetween(r * 0.3, r * 0.82, 0, r * 1.4);
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.15); g.fillCircle(r * 0.08, r * 0.12, r);
     g.fillStyle(COLOR.hijau, 1); g.fillCircle(0, 0, r);
     g.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1); g.strokeCircle(0, 0, r);
     g.fillStyle(0xffffff, 0.35); g.fillEllipse(-r * 0.35, -r * 0.45, r * 0.6, r * 0.32);
-    // Ekor gelembung menunjuk ke tempat bermain.
-    g.fillStyle(COLOR.hijau, 1); g.fillTriangle(-r * 0.25, r * 0.85, r * 0.25, r * 0.85, 0, r * 1.35);
-    g.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1); g.lineBetween(-r * 0.25, r * 0.9, 0, r * 1.35); g.lineBetween(r * 0.25, r * 0.9, 0, r * 1.35);
     const icon = fit(this.add.image(r * 0.06, 0, "iconPlay"), r * 1.1);
     const ringC = this.add.circle(0, 0, r, 0xffffff, 0).setStrokeStyle(Math.max(3, r * 0.1), 0xffffff, 0.9);
-    b.add([ringC, g, icon]);
-    b.setSize(r * 2.4, r * 2.4).setInteractive(new Phaser.Geom.Circle(0, 0, r * 1.25), Phaser.Geom.Circle.Contains);
+    b.add([ringC, tail, g, icon]);
+    b.setSize(r * 2.4, r * 2.4).setInteractive(new Phaser.Geom.Circle(r * 1.2, r * 1.2, r * 1.2), Phaser.Geom.Circle.Contains);
     b.on("pointerdown", () => { if (this.sel >= 0) this.enter(this.sel); });
     this.tweens.add({ targets: ringC, scale: 1.5, alpha: 0, duration: 900, repeat: -1 });
     this.tweens.add({ targets: [g, icon], scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    b.r = r;
+    b.r = r; b.tail = tail;
     return b;
   }
 
   showBubble(i){
-    const c = this.marks[i], b = this.bubble, s = this.s;
-    b.setPosition(c.x, Math.max(b.r * 1.2, c.y - s * 1.02)).setVisible(true).setScale(0.2);
+    const c = this.marks[i], b = this.bubble, s = this.s, { W, landscape } = unit(this);
+    let x, y;
+    if (landscape){ x = c.x; y = Math.max(b.r * 1.2, c.y - s * 1.02); }
+    else {
+      // Layar tegak: di sisi luar tempat bermain, supaya tidak menutupi baris di atasnya.
+      const side = c.x < W / 2 ? -1 : 1;
+      x = Phaser.Math.Clamp(c.x + side * (s * 0.5 + b.r * 1.05), b.r * 1.1, W - b.r * 1.1); y = c.y - s * 0.5;
+    }
+    b.setPosition(x, y).setVisible(true).setScale(0.2);
+    b.tail.rotation = Math.atan2(c.y - s * 0.3 - y, c.x - x) - Math.PI / 2;
     this.tweens.killTweensOf(b);
     this.tweens.add({ targets: b, scale: 1, duration: 320, ease: "Back.easeOut" });
   }
