@@ -204,12 +204,12 @@ export class City extends Phaser.Scene {
     const b = this.add.container(0, 0).setDepth(55).setVisible(false);
     // Ekor gelembung menunjuk ke tempat bermain yang dipilih (diputar saat gelembung muncul).
     const tail = this.add.graphics();
-    tail.fillStyle(COLOR.hijau, 1); tail.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1);
+    tail.fillStyle(COLOR.oranye, 1); tail.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1);
     tail.fillTriangle(-r * 0.3, r * 0.75, r * 0.3, r * 0.75, 0, r * 1.4);
     tail.lineBetween(-r * 0.3, r * 0.82, 0, r * 1.4); tail.lineBetween(r * 0.3, r * 0.82, 0, r * 1.4);
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.15); g.fillCircle(r * 0.08, r * 0.12, r);
-    g.fillStyle(COLOR.hijau, 1); g.fillCircle(0, 0, r);
+    g.fillStyle(COLOR.oranye, 1); g.fillCircle(0, 0, r);
     g.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1); g.strokeCircle(0, 0, r);
     g.fillStyle(0xffffff, 0.35); g.fillEllipse(-r * 0.35, -r * 0.45, r * 0.6, r * 0.32);
     const icon = fit(this.add.image(r * 0.06, 0, "iconPlay"), r * 1.1);

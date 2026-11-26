@@ -14,7 +14,9 @@ function pad(scene, c, s, accent){
   g.fillStyle(0x8BD36E, 1); g.fillEllipse(0, -s * 0.01, s * 0.98, s * 0.33);
   g.lineStyle(Math.max(2, s * 0.018), LINE, 1); g.strokeEllipse(0, s * 0.005, s * 0.98, s * 0.35);
   // Pinggir berwarna khas tiap permainan, supaya tiap pulau mudah dibedakan.
-  g.lineStyle(Math.max(2, s * 0.03), accent, 0.9); g.beginPath(); g.arc(0, -s * 0.01, s * 0.42, 0.25, Math.PI - 0.25); g.strokePath();
+  g.lineStyle(Math.max(2, s * 0.03), accent, 0.95); g.beginPath();
+  for (let k = 0; k <= 16; k++){ const a = 0.35 + (Math.PI - 0.7) * k / 16, px = Math.cos(a) * s * 0.45, py = s * 0.005 + Math.sin(a) * s * 0.15; k ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokePath();
   c.add(g);
   return g;
 }

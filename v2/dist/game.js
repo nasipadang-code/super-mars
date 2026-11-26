@@ -1839,12 +1839,12 @@ class City extends Phaser.Scene {
     const b = this.add.container(0, 0).setDepth(55).setVisible(false);
     // Ekor gelembung menunjuk ke tempat bermain yang dipilih (diputar saat gelembung muncul).
     const tail = this.add.graphics();
-    tail.fillStyle(COLOR.hijau, 1); tail.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1);
+    tail.fillStyle(COLOR.oranye, 1); tail.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1);
     tail.fillTriangle(-r * 0.3, r * 0.75, r * 0.3, r * 0.75, 0, r * 1.4);
     tail.lineBetween(-r * 0.3, r * 0.82, 0, r * 1.4); tail.lineBetween(r * 0.3, r * 0.82, 0, r * 1.4);
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.15); g.fillCircle(r * 0.08, r * 0.12, r);
-    g.fillStyle(COLOR.hijau, 1); g.fillCircle(0, 0, r);
+    g.fillStyle(COLOR.oranye, 1); g.fillCircle(0, 0, r);
     g.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1); g.strokeCircle(0, 0, r);
     g.fillStyle(0xffffff, 0.35); g.fillEllipse(-r * 0.35, -r * 0.45, r * 0.6, r * 0.32);
     const icon = fit(this.add.image(r * 0.06, 0, "iconPlay"), r * 1.1);
@@ -2221,7 +2221,9 @@ function pad(scene, c, s, accent){
   g.fillStyle(0x8BD36E, 1); g.fillEllipse(0, -s * 0.01, s * 0.98, s * 0.33);
   g.lineStyle(Math.max(2, s * 0.018), LINE, 1); g.strokeEllipse(0, s * 0.005, s * 0.98, s * 0.35);
   // Pinggir berwarna khas tiap permainan, supaya tiap pulau mudah dibedakan.
-  g.lineStyle(Math.max(2, s * 0.03), accent, 0.9); g.beginPath(); g.arc(0, -s * 0.01, s * 0.42, 0.25, Math.PI - 0.25); g.strokePath();
+  g.lineStyle(Math.max(2, s * 0.03), accent, 0.95); g.beginPath();
+  for (let k = 0; k <= 16; k++){ const a = 0.35 + (Math.PI - 0.7) * k / 16, px = Math.cos(a) * s * 0.45, py = s * 0.005 + Math.sin(a) * s * 0.15; k ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokePath();
   c.add(g);
   return g;
 }
