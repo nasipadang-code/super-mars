@@ -868,7 +868,7 @@ function grid(game){
       const rc = b.getBoundingClientRect(), x = rc.left + rc.width / 2, y = rc.top + rc.height / 2;
       const opt = { clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y, bubbles: true, cancelable: true, button: 0, buttons: 1, view: window };
       game.canvas.dispatchEvent(new MouseEvent("mousedown", opt));
-      setTimeout(() => { opt.buttons = 0; game.canvas.dispatchEvent(new MouseEvent("mouseup", opt)); }, 80);
+      setTimeout(() => { opt.buttons = 0; game.canvas.dispatchEvent(new MouseEvent("mouseup", opt)); }, Number(params.get("tahan")) || 80);
     });
     box.appendChild(b);
   }
