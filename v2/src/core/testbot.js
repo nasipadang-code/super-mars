@@ -1,0 +1,67 @@
+// Mode uji (hanya aktif bila alamat diberi ?uji=...). Dipakai untuk menguji game secara otomatis di browser:
+// langsung membuka layar tertentu, memainkan misi sendiri, dan menulis keadaan di judul halaman.
+// Tanpa ?uji, berkas ini tidak berbuat apa-apa.
+export const params = new URLSearchParams(location.search);
+export const UJI = params.get("uji");
+
+export function setup(game){
+  if (!UJI) return;
+  const log = s => { document.title = "UJI " + s; };
+  window.addEventListener("error", e => log("ERROR " + e.message + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
+  window.addEventListener("unhandledrejection", e => log("ERROR " + (e.reason && e.reason.message)));
+  // Titik merah di setiap sentuhan, untuk memeriksa bahwa posisi sentuh tepat di semua ukuran layar.
+  game.events.on("step", () => {
+    for (const s of game.scene.getScenes(true)){
+      if (s.__ujiHooked) continue; s.__ujiHooked = true;
+      s.input.on("pointerdown", p => { const d = s.add.circle(p.x, p.y, 10 * (game.scale.width / window.innerWidth), 0xff0000).setDepth(999); s.time.delayedCall(1500, () => d.destroy()); });
+    }
+  });
+  const bot = params.get("bot") === "1";
+  setInterval(() => {
+    const s = game.scene.getScenes(true)[0];
+    if (!s) return;
+    const k = s.scene.key;
+    if (k === "nyamuk") log(`nyamuk t${s.tier} tepuk=${s.swatted}/${s.P.need} lolos=${s.escaped} salah=${s.mistakes}`);
+    else if (k === "bola") log(`bola t${s.tier} lempar=${s.shots} jatuh=${s.knocked}/${s.total} bola=${s.ballState}`);
+    else if (k === "celebrate") log(`celebrate ${JSON.stringify(s.info)} bintangTotal=${game.registry.get("save").stars} tier=${JSON.stringify(game.registry.get("save").tiers)}`);
+    else log(k + " bintang=" + (game.registry.get("save") || {}).stars);
+    if (!bot) return;
+    if (k === "nyamuk") botNyamuk(s);
+    if (k === "bola") botBola(s);
+    if (k === "celebrate" && !s.__botNext){ s.__botNext = true; setTimeout(() => s.go(params.get("ulang") === "1" ? s.info.mission : "city"), 3500); }
+  }, 700);
+}
+
+function botNyamuk(s){
+  if (s.done) return;
+  const m = s.flyers.find(f => f.kind === "m" && f.state === "fly");
+  // Sesekali sengaja meleset atau menepuk kupu-kupu, seperti balita sungguhan.
+  const r = Math.random();
+  if (r < 0.1){ const b = s.flyers.find(f => f.kind === "b" && f.state === "fly"); if (b) return s.tap(b.c.x, b.c.y); }
+  if (r < 0.2) return s.tap(s.scale.width * Math.random(), s.scale.height * 0.5);
+  if (m) s.tap(m.c.x + (Math.random() - 0.5) * 20, m.c.y + (Math.random() - 0.5) * 20);
+}
+
+function botBola(s){
+  if (s.done || s.ballState !== "ready" || !s.ball || s.ball.alpha < 1) return;
+  const target = s.crates.find(k => !k.down && k.img.active);
+  if (!target) return;
+  // Cari tarikan yang lintasannya paling dekat ke kotak sasaran, lalu beri sedikit acak.
+  let best = null, bd = Infinity;
+  for (let a = 0.05; a < 1.5; a += 0.05) for (let p = 0.3; p <= 1; p += 0.05){
+    const dx = -Math.cos(a) * s.maxPull * p, dy = Math.sin(a) * s.maxPull * p;
+    const { vx, vy } = s.launchVel(dx, dy);
+    let x = s.anchor.x, y = s.anchor.y, v = vy;
+    for (let i = 0; i < 240; i++){
+      v += s.gStep; x += vx; y += v;
+      const dd = Math.hypot(x - target.img.x, y - target.img.y);
+      if (dd < bd){ bd = dd; best = { dx, dy }; }
+      if (y > s.groundY) break;
+    }
+  }
+  const j = () => (Math.random() - 0.5) * s.maxPull * 0.06;
+  const px = s.anchor.x + best.dx + j(), py = s.anchor.y + best.dy + j();
+  s.grab({ x: s.anchor.x, y: s.anchor.y });
+  s.drag({ x: (s.anchor.x + px) / 2, y: (s.anchor.y + py) / 2 });
+  setTimeout(() => { s.drag({ x: px, y: py }); setTimeout(() => s.release(), 200); }, 200);
+}

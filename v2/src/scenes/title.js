@@ -9,7 +9,7 @@ export class Title extends Phaser.Scene {
     sky(this, COLOR.biruMuda, 0xFFF4E0);
     fit(this.add.image(W - U * 16, U * 16, "sun"), U * 26);
     for (let i = 0; i < 3; i++){
-      const c = fit(this.add.image(W * (0.15 + i * 0.32), H * (0.12 + (i % 2) * 0.1), "cloud"), U * 12).setAlpha(0.95);
+      const c = fit(this.add.image(W * (0.12 + i * 0.27), H * (0.12 + (i % 2) * 0.1), "cloud"), U * 12).setAlpha(0.95);
       this.tweens.add({ targets: c, x: c.x + U * 12, duration: 5000 + i * 1500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
     const g = this.add.graphics();

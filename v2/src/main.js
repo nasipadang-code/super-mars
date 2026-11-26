@@ -5,6 +5,7 @@ import { City } from "./scenes/city.js";
 import { Celebrate } from "./scenes/celebrate.js";
 import { Nyamuk } from "./missions/nyamuk.js";
 import { Bola } from "./missions/bola.js";
+import { setup as setupUji } from "./core/testbot.js";
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -37,4 +38,4 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden){ game.loop.sleep(); try { speechSynthesis.cancel(); } catch (e) {} }
   else game.loop.wake();
 });
-window.__game = game;
+setupUji(game);

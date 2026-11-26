@@ -1,6 +1,7 @@
 import { loadArt } from "../core/art.js";
 import { load } from "../core/save.js";
 import { text, unit } from "../core/ui.js";
+import { UJI, params } from "../core/testbot.js";
 
 export class Boot extends Phaser.Scene {
   constructor(){ super("boot"); }
@@ -13,6 +14,18 @@ export class Boot extends Phaser.Scene {
     this.game.registry.set("sessionStart", Date.now());
     // Tekstur cukup tajam untuk tampilan terbesar yang dipakai (sekitar setengah tinggi layar).
     const scale = Math.max(1, Math.min(3, Math.min(W, H) / 420));
-    loadArt(this, scale).then(() => this.scene.start("title"));
+    loadArt(this, scale).then(() => {
+      // Mode uji: langsung ke layar tertentu, dengan tingkat dan bintang yang diminta.
+      if (UJI){
+        const d = this.game.registry.get("save");
+        const t = Number(params.get("tier")); if (t) d.tiers.nyamuk = d.tiers.bola = Math.max(1, Math.min(5, t));
+        if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
+        if (params.get("baru") === "1"){ d.wins.nyamuk = d.wins.bola = 0; }
+        if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);
+        if (UJI === "celebrate") return this.scene.start("celebrate", { mission: "nyamuk", stars: 3, changed: 1, count: 5 });
+        return this.scene.start(UJI);
+      }
+      this.scene.start("title");
+    });
   }
 }
