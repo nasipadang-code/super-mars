@@ -4,6 +4,7 @@ import { sfx, speak, angka, pick } from "../core/audio.js";
 import { data } from "../core/progress.js";
 import { rig, goTo, wipeIn } from "../core/anim.js";
 import { praise } from "../core/missions.js";
+import { firework } from "../core/juice.js";
 
 export class Celebrate extends Phaser.Scene {
   constructor(){ super("celebrate"); }
@@ -38,6 +39,8 @@ export class Celebrate extends Phaser.Scene {
     }});
 
     confetti(this, U, 70);
+    // Kembang api kecil beberapa kali di langit.
+    this.time.addEvent({ delay: 650, repeat: 6, callback: () => firework(this, W * (0.12 + Math.random() * 0.76), H * (0.08 + Math.random() * 0.3), U) });
     sfx.cheer();
 
     // Kalimat pujian sesuai apa yang baru dilakukan anak.
@@ -51,7 +54,7 @@ export class Celebrate extends Phaser.Scene {
     const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
     if (L){
-      const lv = text(this, cx, cy - U * 22, `Level ${L}`, U * 6, "#ffffff", "#E0610A");
+      const lv = text(this, cx, cy + U * 18, `Level ${L}`, U * 6, "#ffffff", "#E0610A");
       this.tweens.add({ targets: lv, scale: { from: 0.9, to: 1.08 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
 

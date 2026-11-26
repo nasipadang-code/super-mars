@@ -17,6 +17,7 @@ const { Terbang } = __req("src/missions/terbang.js");
 const { Dapur } = __req("src/missions/dapur.js");
 const { Jejak } = __req("src/missions/jejak.js");
 const { setup: setupUji } = __req("src/core/testbot.js");
+const { installJuice } = __req("src/core/juice.js");
 const { unlock, startMusic, stopMusic, isMusicWanted } = __req("src/core/audio.js");
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
@@ -56,6 +57,8 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 setupUji(game);
+// Sentuhan ajaib (riak dan kilau) di semua layar.
+game.events.once("ready", () => installJuice(game));
 
 Object.defineProperties(__exp, {  });
 },
@@ -87,7 +90,7 @@ class Boot extends Phaser.Scene {
         if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
         if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
         if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);
-        if (UJI === "celebrate") return this.scene.start("celebrate", { mission: params.get("misi") || "nyamuk", stars: 3, changed: 1, count: 5 });
+        if (UJI === "celebrate"){ const L = Number(params.get("level")) || 3; return this.scene.start("celebrate", { mission: params.get("misi") || "nyamuk", stars: 3, changed: 1, count: 5, level: L, unlocked: L < 10 ? L + 1 : 0, passed: params.get("gagal") !== "1" }); }
         if (UJI === "levels") return this.scene.start("levels", { mission: params.get("misi") || "nyamuk" });
         return this.scene.start(UJI);
       }
@@ -1452,6 +1455,8 @@ function rig(scene, type, x, y, h, face = "idle"){
   c.calm = 1;           // 1 biasa, kurang dari 1 = mengantuk (gerak lambat)
   c.look = 0; c.lookT = 0;
   c.extra = { head: 0, lean: 0 }; // dipakai tween reaksi (geleng kepala, condong)
+  c.wag = 1; c.wagS = 1;  // kibasan ekor dan jubah (lebih dari 1 = bersemangat)
+  c.fidget = true;        // gerak iseng saat diam; misi boleh mematikannya
 
   const show = () => p.head.setTexture(c.blinking ? R.faces.blink : (R.faces[c.face] || R.faces.idle));
   c.setFace = f => { c.face = R.alias[f] || f; show(); return c; };
@@ -1481,8 +1486,9 @@ function rig(scene, type, x, y, h, face = "idle"){
     c.look += (c.lookT - c.look) * Math.min(1, dt * 5);
     p.head.angle = Math.sin(t * TAU / 3.3) * 2.5 + c.look + c.extra.head;
     const move = Phaser.Math.Clamp(vy, -3, 3);
-    if (p.tail) p.tail.angle = Math.sin(t * TAU / 1.4) * 12 * c.calm + move * 10;
-    p.cape.angle = Math.sin(t * TAU / 2.4 + 1) * 2.5 + c.extra.lean * 0.5;
+    c.wagS += (c.wag - c.wagS) * Math.min(1, dt * 6);
+    if (p.tail) p.tail.angle = Math.sin(t * TAU / 1.4 * (0.6 + c.wagS * 0.4)) * 12 * c.calm * c.wagS + move * 10;
+    p.cape.angle = Math.sin(t * TAU / 2.4 + 1) * 2.5 * c.wagS + c.extra.lean * 0.5;
     p.cape.scaleY = p.cape.bs * (1 - move * 0.05);
     p.cape.x = p.cape.bx - move * 3;
     c.angle = c.extra.lean;
@@ -1502,6 +1508,35 @@ function rig(scene, type, x, y, h, face = "idle"){
     scene.time.delayedCall(1800 + Math.random() * 3200, blink);
   };
   scene.time.delayedCall(600 + Math.random() * 2000, blink);
+
+  // Gerak iseng saat diam, supaya tokoh tidak terasa seperti patung: menoleh kiri-kanan, memiringkan kepala,
+  // memantul kecil di tempat, tersenyum sebentar, atau mengibas ekor dan jubah.
+  const fidget = () => {
+    if (!c.active) return;
+    scene.time.delayedCall(2800 + Math.random() * 4000, fidget);
+    if (!c.fidget || c.jumping || c.calm < 1 || c.face !== c.restFace || c.blinking) return;
+    const k = Math.floor(Math.random() * 5);
+    if (k === 0){
+      const d = Math.random() < 0.5 ? -1 : 1;
+      c.lookT = d * 9;
+      scene.time.delayedCall(550, () => { c.lookT = -d * 9; scene.time.delayedCall(550, () => { c.lookT = 0; }); });
+    } else if (k === 1){
+      scene.tweens.add({ targets: c.extra, head: (Math.random() < 0.5 ? -1 : 1) * 13, duration: 260, yoyo: true, hold: 500, ease: "Sine.easeInOut" });
+    } else if (k === 2){
+      const s = c.base;
+      scene.tweens.chain({ targets: c, tweens: [
+        { scaleX: s * 1.08, scaleY: s * 0.92, duration: 110, ease: "Quad.easeOut" },
+        { scaleX: s * 0.95, scaleY: s * 1.07, duration: 130 },
+        { scaleX: s, scaleY: s, duration: 280, ease: "Back.easeOut" }
+      ]});
+    } else if (k === 3){
+      c.setFace("happy");
+      scene.time.delayedCall(800, () => { if (c.active && !c.jumping && c.face === (R.alias.happy || "happy")) c.setFace(c.restFace); });
+    } else {
+      c.wag = 2.6; scene.time.delayedCall(1000, () => { c.wag = 1; });
+    }
+  };
+  scene.time.delayedCall(1500 + Math.random() * 3000, fidget);
 
   // Lompat: ancang-ancang (gepeng), melesat (memanjang), diam sebentar di puncak, turun, mendarat (gepeng) lalu memantul.
   c.jump = (height = h * 0.22, opts = {}) => {
@@ -1720,6 +1755,7 @@ const { PALETTE } = __req("src/core/art.js");
 const { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } = __req("src/core/anim.js");
 const { landmark } = __req("src/scenes/landmarks.js");
 const { params } = __req("src/core/testbot.js");
+const { surpriseBalloons } = __req("src/core/juice.js");
 const { LEVELS, unlockedLevel } = __req("src/core/levels.js");
 
 const REST_MINUTES = 20;
@@ -1866,6 +1902,8 @@ class City extends Phaser.Scene {
       this.game.registry.set("restShown", true);
       this.time.delayedCall(fresh ? 3500 : 800, () => this.restPrompt());
     }
+    // Kejutan: sesekali balon terbang lewat, bisa diletuskan.
+    surpriseBalloons(this, { every: 16000, first: 9000 });
     onResize(this, () => this.scene.restart());
   }
 
@@ -2607,6 +2645,92 @@ function landmark(scene, mission, x, y, s){
 
 Object.defineProperties(__exp, { landmark: { get: () => landmark, enumerable: true } });
 },
+"src/core/juice.js": function(__exp, __req){
+// Efek kecil yang membuat seluruh game terasa ajaib saat disentuh. Dipasang sekali untuk semua layar (lihat main.js).
+// Semua efek pendek dan jumlahnya dibatasi supaya tetap ringan di HP kelas menengah.
+const { unit, fit, COLOR, burst, confetti } = __req("src/core/ui.js");
+const { sfx } = __req("src/core/audio.js");
+
+const SPARK = [0xFFD23F, 0xFF8A1F, 0xFF8FB1, 0x8ED8FF, 0xffffff, 0xA879F0];
+
+// Sentuhan di mana pun: riak cincin kecil dan percikan bintang. Jari yang digeser meninggalkan jejak kilau.
+function touchMagic(scene){
+  if (scene.__magic) return;
+  scene.__magic = true;
+  scene.events.once("shutdown", () => { scene.__magic = false; });
+  let alive = 0, lastX = 0, lastY = 0, lastT = 0, down = false;
+  const spark = (x, y, size, life, spread) => {
+    if (alive > 34) return;
+    alive++;
+    const col = SPARK[(Math.random() * SPARK.length) | 0];
+    const s = scene.add.star(x, y, 4, size * 0.35, size, col).setDepth(950).setAngle(Math.random() * 90);
+    const a = Math.random() * Math.PI * 2, d = spread * (0.5 + Math.random() * 0.5);
+    scene.tweens.add({ targets: s, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d - spread * 0.3, angle: s.angle + 120, scale: 0.1, alpha: 0,
+      duration: life, ease: "Quad.easeOut", onComplete: () => { s.destroy(); alive--; } });
+  };
+  scene.input.on("pointerdown", p => {
+    const { U } = unit(scene);
+    down = true; lastX = p.x; lastY = p.y; lastT = scene.time.now;
+    const r = scene.add.circle(p.x, p.y, U * 2.5, 0xffffff, 0).setStrokeStyle(U * 0.6, 0xffffff, 0.9).setDepth(950);
+    scene.tweens.add({ targets: r, scale: 2.6, alpha: 0, duration: 380, ease: "Quad.easeOut", onComplete: () => r.destroy() });
+    for (let i = 0; i < 5; i++) spark(p.x, p.y, U * 1.3, 420 + Math.random() * 200, U * 7);
+  });
+  scene.input.on("pointermove", p => {
+    if (!down || !p.isDown || scene.noTrail) return;
+    const { U } = unit(scene), now = scene.time.now;
+    if (now - lastT < 40 || Math.hypot(p.x - lastX, p.y - lastY) < U * 2) return;
+    lastX = p.x; lastY = p.y; lastT = now;
+    spark(p.x, p.y, U * 1.1, 500, U * 3);
+  });
+  const up = () => { down = false; };
+  scene.input.on("pointerup", up);
+  scene.input.on("pointerupoutside", up);
+}
+
+// Kembang api kecil: cincin, bintang memancar, lalu kilau jatuh.
+function firework(scene, x, y, U, color){
+  const col = color || SPARK[(Math.random() * 4) | 0];
+  sfx.pop();
+  const r = scene.add.circle(x, y, U * 2, col, 0).setStrokeStyle(U * 0.8, col, 1).setDepth(5);
+  scene.tweens.add({ targets: r, scale: 5, alpha: 0, duration: 600, ease: "Cubic.easeOut", onComplete: () => r.destroy() });
+  burst(scene, x, y, U, col, 10);
+  for (let i = 0; i < 6; i++){
+    const d = scene.add.circle(x + (Math.random() - 0.5) * U * 14, y + (Math.random() - 0.5) * U * 8, U * 0.7, col).setDepth(5);
+    scene.tweens.add({ targets: d, y: d.y + U * 14, alpha: 0, duration: 900 + Math.random() * 400, delay: 200, ease: "Quad.easeIn", onComplete: () => d.destroy() });
+  }
+}
+
+// Kejutan kecil sesekali: balon terbang naik dari bawah. Disentuh: meletus jadi bintang dan kertas warna.
+function surpriseBalloons(scene, opts = {}){
+  const colors = ["oranye", "biru", "hijau", "merah", "kuning", "ungu"];
+  const one = () => {
+    const { W, H, U } = unit(scene);
+    if (!scene.textures.exists("balloon_oranye")) return;
+    const x = W * (0.1 + Math.random() * 0.8), h = U * (12 + Math.random() * 4);
+    const b = fit(scene.add.image(x, H + h, "balloon_" + colors[(Math.random() * colors.length) | 0]), h).setDepth(opts.depth || 45).setInteractive({ useHandCursor: true });
+    const dur = 9000 + Math.random() * 3000;
+    scene.tweens.add({ targets: b, y: -h, duration: dur, onComplete: () => b.destroy() });
+    scene.tweens.add({ targets: b, x: x + U * 6, angle: 6, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    b.once("pointerdown", () => {
+      scene.tweens.killTweensOf(b);
+      sfx.pop(); sfx.giggle();
+      burst(scene, b.x, b.y, U, COLOR.kuning, 12);
+      confetti(scene, U, 18);
+      scene.tweens.add({ targets: b, scale: b.scale * 1.5, alpha: 0, duration: 120, onComplete: () => b.destroy() });
+      opts.onPop && opts.onPop(b);
+    });
+  };
+  return scene.time.addEvent({ delay: opts.every || 15000, startAt: opts.first ? (opts.every || 15000) - opts.first : 0, loop: true, callback: one });
+}
+
+// Memasang sentuhan ajaib di setiap layar setiap kali layar itu dibuat.
+function installJuice(game){
+  const hook = s => s.events.on("create", () => touchMagic(s));
+  game.scene.scenes.forEach(hook);
+}
+
+Object.defineProperties(__exp, { touchMagic: { get: () => touchMagic, enumerable: true }, firework: { get: () => firework, enumerable: true }, surpriseBalloons: { get: () => surpriseBalloons, enumerable: true }, installJuice: { get: () => installJuice, enumerable: true } });
+},
 "src/scenes/levels.js": function(__exp, __req){
 // Peta level satu permainan: 10 batu loncatan di jalan berkelok. Batu yang sudah terbuka berwarna dan bisa disentuh,
 // yang belum terbuka abu-abu dengan gembok. Mars dan Super L berdiri di level yang dipilih, dengan gelembung main di atasnya.
@@ -2620,6 +2744,7 @@ const { rig, goTo, wipeIn, sway, grass, bird, drifting, dust, ring } = __req("sr
 const { landmark } = __req("src/scenes/landmarks.js");
 const { LEVELS, unlockedLevel } = __req("src/core/levels.js");
 const { params } = __req("src/core/testbot.js");
+const { surpriseBalloons } = __req("src/core/juice.js");
 
 // Warna batu bergantian supaya jalan terlihat ceria; batu terakhir emas.
 const STONE = [0xFF8A1F, 0x38C1C9, 0xA879F0, 0x7ED36B, 0xFF8FB1, 0x2F7BEA, 0xFFB347, 0x38C1C9, 0xFF5A5A, 0xFFD23F];
@@ -2710,6 +2835,9 @@ class Levels extends Phaser.Scene {
 
     // Batu level yang berikutnya sesekali melompat kecil mengajak dimainkan.
     this.time.addEvent({ delay: 4000, loop: true, callback: () => { const s = this.stones[this.top - 1]; if (s && !this.hopping) s.hop(); } });
+
+    // Kejutan: sesekali balon terbang lewat, bisa diletuskan.
+    surpriseBalloons(this, { every: 14000, first: 6000 });
 
     onResize(this, () => this.scene.restart({ mission: m }));
   }
@@ -2986,6 +3114,7 @@ const { sfx, speak, angka, pick } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn } = __req("src/core/anim.js");
 const { praise } = __req("src/core/missions.js");
+const { firework } = __req("src/core/juice.js");
 
 class Celebrate extends Phaser.Scene {
   constructor(){ super("celebrate"); }
@@ -3020,6 +3149,8 @@ class Celebrate extends Phaser.Scene {
     }});
 
     confetti(this, U, 70);
+    // Kembang api kecil beberapa kali di langit.
+    this.time.addEvent({ delay: 650, repeat: 6, callback: () => firework(this, W * (0.12 + Math.random() * 0.76), H * (0.08 + Math.random() * 0.3), U) });
     sfx.cheer();
 
     // Kalimat pujian sesuai apa yang baru dilakukan anak.
@@ -3033,7 +3164,7 @@ class Celebrate extends Phaser.Scene {
     const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
     if (L){
-      const lv = text(this, cx, cy - U * 22, `Level ${L}`, U * 6, "#ffffff", "#E0610A");
+      const lv = text(this, cx, cy + U * 18, `Level ${L}`, U * 6, "#ffffff", "#E0610A");
       this.tweens.add({ targets: lv, scale: { from: 0.9, to: 1.08 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
 
@@ -3431,6 +3562,7 @@ class Bola extends Phaser.Scene {
   }
 
   create(){
+    this.noTrail = true; // jejak kilau jari dimatikan: layar ini punya garisnya sendiri
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "bola", TIERS, LEVEL_STEP);
@@ -5667,6 +5799,7 @@ class Jejak extends Phaser.Scene {
   constructor(){ super("jejak"); }
 
   create(){
+    this.noTrail = true; // jejak kilau jari dimatikan: layar ini punya garisnya sendiri
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "jejak", TIERS, STEP);

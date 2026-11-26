@@ -12,6 +12,7 @@ import { PALETTE } from "../core/art.js";
 import { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } from "../core/anim.js";
 import { landmark } from "./landmarks.js";
 import { params } from "../core/testbot.js";
+import { surpriseBalloons } from "../core/juice.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
 
 const REST_MINUTES = 20;
@@ -158,6 +159,8 @@ export class City extends Phaser.Scene {
       this.game.registry.set("restShown", true);
       this.time.delayedCall(fresh ? 3500 : 800, () => this.restPrompt());
     }
+    // Kejutan: sesekali balon terbang lewat, bisa diletuskan.
+    surpriseBalloons(this, { every: 16000, first: 9000 });
     onResize(this, () => this.scene.restart());
   }
 

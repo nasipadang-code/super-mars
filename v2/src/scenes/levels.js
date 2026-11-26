@@ -10,6 +10,7 @@ import { rig, goTo, wipeIn, sway, grass, bird, drifting, dust, ring } from "../c
 import { landmark } from "./landmarks.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
 import { params } from "../core/testbot.js";
+import { surpriseBalloons } from "../core/juice.js";
 
 // Warna batu bergantian supaya jalan terlihat ceria; batu terakhir emas.
 const STONE = [0xFF8A1F, 0x38C1C9, 0xA879F0, 0x7ED36B, 0xFF8FB1, 0x2F7BEA, 0xFFB347, 0x38C1C9, 0xFF5A5A, 0xFFD23F];
@@ -100,6 +101,9 @@ export class Levels extends Phaser.Scene {
 
     // Batu level yang berikutnya sesekali melompat kecil mengajak dimainkan.
     this.time.addEvent({ delay: 4000, loop: true, callback: () => { const s = this.stones[this.top - 1]; if (s && !this.hopping) s.hop(); } });
+
+    // Kejutan: sesekali balon terbang lewat, bisa diletuskan.
+    surpriseBalloons(this, { every: 14000, first: 6000 });
 
     onResize(this, () => this.scene.restart({ mission: m }));
   }

@@ -59,6 +59,7 @@ export class Jejak extends Phaser.Scene {
   constructor(){ super("jejak"); }
 
   create(){
+    this.noTrail = true; // jejak kilau jari dimatikan: layar ini punya garisnya sendiri
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "jejak", TIERS, STEP);

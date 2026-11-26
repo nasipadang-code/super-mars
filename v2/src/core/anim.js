@@ -57,6 +57,8 @@ export function rig(scene, type, x, y, h, face = "idle"){
   c.calm = 1;           // 1 biasa, kurang dari 1 = mengantuk (gerak lambat)
   c.look = 0; c.lookT = 0;
   c.extra = { head: 0, lean: 0 }; // dipakai tween reaksi (geleng kepala, condong)
+  c.wag = 1; c.wagS = 1;  // kibasan ekor dan jubah (lebih dari 1 = bersemangat)
+  c.fidget = true;        // gerak iseng saat diam; misi boleh mematikannya
 
   const show = () => p.head.setTexture(c.blinking ? R.faces.blink : (R.faces[c.face] || R.faces.idle));
   c.setFace = f => { c.face = R.alias[f] || f; show(); return c; };
@@ -86,8 +88,9 @@ export function rig(scene, type, x, y, h, face = "idle"){
     c.look += (c.lookT - c.look) * Math.min(1, dt * 5);
     p.head.angle = Math.sin(t * TAU / 3.3) * 2.5 + c.look + c.extra.head;
     const move = Phaser.Math.Clamp(vy, -3, 3);
-    if (p.tail) p.tail.angle = Math.sin(t * TAU / 1.4) * 12 * c.calm + move * 10;
-    p.cape.angle = Math.sin(t * TAU / 2.4 + 1) * 2.5 + c.extra.lean * 0.5;
+    c.wagS += (c.wag - c.wagS) * Math.min(1, dt * 6);
+    if (p.tail) p.tail.angle = Math.sin(t * TAU / 1.4 * (0.6 + c.wagS * 0.4)) * 12 * c.calm * c.wagS + move * 10;
+    p.cape.angle = Math.sin(t * TAU / 2.4 + 1) * 2.5 * c.wagS + c.extra.lean * 0.5;
     p.cape.scaleY = p.cape.bs * (1 - move * 0.05);
     p.cape.x = p.cape.bx - move * 3;
     c.angle = c.extra.lean;
@@ -107,6 +110,35 @@ export function rig(scene, type, x, y, h, face = "idle"){
     scene.time.delayedCall(1800 + Math.random() * 3200, blink);
   };
   scene.time.delayedCall(600 + Math.random() * 2000, blink);
+
+  // Gerak iseng saat diam, supaya tokoh tidak terasa seperti patung: menoleh kiri-kanan, memiringkan kepala,
+  // memantul kecil di tempat, tersenyum sebentar, atau mengibas ekor dan jubah.
+  const fidget = () => {
+    if (!c.active) return;
+    scene.time.delayedCall(2800 + Math.random() * 4000, fidget);
+    if (!c.fidget || c.jumping || c.calm < 1 || c.face !== c.restFace || c.blinking) return;
+    const k = Math.floor(Math.random() * 5);
+    if (k === 0){
+      const d = Math.random() < 0.5 ? -1 : 1;
+      c.lookT = d * 9;
+      scene.time.delayedCall(550, () => { c.lookT = -d * 9; scene.time.delayedCall(550, () => { c.lookT = 0; }); });
+    } else if (k === 1){
+      scene.tweens.add({ targets: c.extra, head: (Math.random() < 0.5 ? -1 : 1) * 13, duration: 260, yoyo: true, hold: 500, ease: "Sine.easeInOut" });
+    } else if (k === 2){
+      const s = c.base;
+      scene.tweens.chain({ targets: c, tweens: [
+        { scaleX: s * 1.08, scaleY: s * 0.92, duration: 110, ease: "Quad.easeOut" },
+        { scaleX: s * 0.95, scaleY: s * 1.07, duration: 130 },
+        { scaleX: s, scaleY: s, duration: 280, ease: "Back.easeOut" }
+      ]});
+    } else if (k === 3){
+      c.setFace("happy");
+      scene.time.delayedCall(800, () => { if (c.active && !c.jumping && c.face === (R.alias.happy || "happy")) c.setFace(c.restFace); });
+    } else {
+      c.wag = 2.6; scene.time.delayedCall(1000, () => { c.wag = 1; });
+    }
+  };
+  scene.time.delayedCall(1500 + Math.random() * 3000, fidget);
 
   // Lompat: ancang-ancang (gepeng), melesat (memanjang), diam sebentar di puncak, turun, mendarat (gepeng) lalu memantul.
   c.jump = (height = h * 0.22, opts = {}) => {

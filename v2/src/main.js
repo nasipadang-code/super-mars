@@ -13,6 +13,7 @@ import { Terbang } from "./missions/terbang.js";
 import { Dapur } from "./missions/dapur.js";
 import { Jejak } from "./missions/jejak.js";
 import { setup as setupUji } from "./core/testbot.js";
+import { installJuice } from "./core/juice.js";
 import { unlock, startMusic, stopMusic, isMusicWanted } from "./core/audio.js";
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
@@ -52,3 +53,5 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 setupUji(game);
+// Sentuhan ajaib (riak dan kilau) di semua layar.
+game.events.once("ready", () => installJuice(game));
