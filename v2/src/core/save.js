@@ -1,0 +1,61 @@
+// Simpanan progres di perangkat (localStorage). Tidak ada data anak yang dikirim ke mana pun.
+import { clamp } from "./difficulty.js";
+
+const KEY = "sm2";
+export const DEFAULTS = () => ({
+  v: 1,
+  stars: 0,
+  tiers: { nyamuk: 1, bola: 1 },
+  wins: { nyamuk: 0, bola: 0 },
+  track: { nyamuk: { wins: 0, fails: 0 }, bola: { wins: 0, fails: 0 } },
+  settings: { sfx: true, music: true, voice: true, english: false }
+});
+
+// Bersihkan data apa pun yang dibaca, supaya data rusak tidak membuat game macet.
+export function sanitize(raw){
+  const d = DEFAULTS();
+  if (!raw || typeof raw !== "object") return d;
+  const n = x => (Number.isFinite(Number(x)) && Number(x) >= 0) ? Math.floor(Number(x)) : 0;
+  d.stars = Math.min(n(raw.stars), 99999);
+  for (const m of ["nyamuk", "bola"]){
+    if (raw.tiers) d.tiers[m] = clamp(raw.tiers[m]);
+    if (raw.wins) d.wins[m] = n(raw.wins[m]);
+    if (raw.track && raw.track[m]){
+      d.track[m].wins = Math.min(n(raw.track[m].wins), 2);
+      d.track[m].fails = Math.min(n(raw.track[m].fails), 1);
+    }
+  }
+  if (raw.settings) for (const k of ["sfx", "music", "voice", "english"]) if (typeof raw.settings[k] === "boolean") d.settings[k] = raw.settings[k];
+  return d;
+}
+
+export function load(storage){
+  storage = storage || safeStorage();
+  try { return sanitize(JSON.parse(storage.getItem(KEY) || "null")); }
+  catch (e) { return DEFAULTS(); }
+}
+
+export function save(data, storage){
+  storage = storage || safeStorage();
+  try { storage.setItem(KEY, JSON.stringify(sanitize(data))); return true; }
+  catch (e) { return false; }
+}
+
+export function reset(storage){
+  storage = storage || safeStorage();
+  try { storage.removeItem(KEY); } catch (e) {}
+  return DEFAULTS();
+}
+
+function safeStorage(){
+  try { const s = globalThis.localStorage; s.getItem("x"); return s; }
+  catch (e) {
+    const mem = {};
+    return { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  }
+}
+
+// Hadiah kota: setiap N bintang membuka satu hiasan baru di Kota Jeruk.
+export const DECOR_EVERY = 5;
+export const DECOR = ["pohon jeruk", "tumpukan jeruk", "balon", "bunga", "pohon jeruk", "pelangi", "balon", "bunga"];
+export function unlockedDecor(stars){ return Math.min(DECOR.length, Math.floor(stars / DECOR_EVERY)); }

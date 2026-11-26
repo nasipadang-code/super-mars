@@ -1,0 +1,40 @@
+// Super Mars 2.0 (prototipe). Titik masuk: menyiapkan Phaser dan semua layar.
+import { Boot } from "./scenes/boot.js";
+import { Title } from "./scenes/title.js";
+import { City } from "./scenes/city.js";
+import { Celebrate } from "./scenes/celebrate.js";
+import { Nyamuk } from "./missions/nyamuk.js";
+import { Bola } from "./missions/bola.js";
+
+// Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const size = () => ({ w: Math.max(320, window.innerWidth), h: Math.max(320, window.innerHeight) });
+const s = size();
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: "game",
+  backgroundColor: "#E6F7FF",
+  width: Math.round(s.w * DPR),
+  height: Math.round(s.h * DPR),
+  zoom: 1 / DPR,
+  scale: { mode: Phaser.Scale.NONE },
+  input: { activePointers: 3 },
+  render: { antialias: true, powerPreference: "default" },
+  fps: { target: 60 },
+  disableContextMenu: true,
+  banner: false,
+  scene: [Boot, Title, City, Nyamuk, Bola, Celebrate]
+});
+
+let t = null;
+window.addEventListener("resize", () => {
+  clearTimeout(t);
+  t = setTimeout(() => { const n = size(); game.scale.resize(Math.round(n.w * DPR), Math.round(n.h * DPR)); }, 120);
+});
+// Musik dan suara berhenti saat aplikasi ditinggal (misalnya HP dikunci).
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){ game.loop.sleep(); try { speechSynthesis.cancel(); } catch (e) {} }
+  else game.loop.wake();
+});
+window.__game = game;

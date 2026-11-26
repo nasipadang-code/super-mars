@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'">
+<title>Super Mars 2.0: lembar desain</title>
+<style>
+  :root { --garis:#2B2350; --oranye:#FF8A1F; --krem:#FFF4E0; --biru:#2F7BEA; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.5 "Nunito", "Trebuchet MS", Arial, sans-serif; color: var(--garis); background: var(--krem); }
+  header { background: linear-gradient(#8ED8FF, #E6F7FF); padding: 28px 16px 20px; text-align: center; }
+  h1 { margin: 0; font-size: 34px; color: var(--oranye); text-shadow: 0 3px 0 var(--garis); letter-spacing: .5px; }
+  h2 { margin: 36px 0 8px; font-size: 24px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .card { background: #fff; border: 3px solid var(--garis); border-radius: 22px; padding: 14px; text-align: center; }
+  .card img { width: 100%; height: 170px; object-fit: contain; }
+  .card b { display: block; font-size: 19px; margin-top: 6px; }
+  .card p { margin: 4px 0 0; font-size: 15px; }
+  .sw { display: flex; flex-wrap: wrap; gap: 10px; }
+  .sw div { width: 120px; border: 3px solid var(--garis); border-radius: 16px; overflow: hidden; background: #fff; font-size: 14px; text-align: center; }
+  .sw span { display: block; height: 64px; }
+  ul { padding-left: 22px; }
+  .note { background: #fff; border-left: 6px solid var(--oranye); padding: 12px 16px; border-radius: 10px; }
+  a.play { display: inline-block; margin-top: 14px; background: var(--oranye); color: #fff; font-weight: 800; text-decoration: none; padding: 12px 22px; border-radius: 999px; border: 3px solid var(--garis); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Super Mars 2.0</h1>
+  <div>Lembar desain Fase 3: karakter, warna, dan Kota Jeruk</div>
+  <a class="play" href="./">Coba prototipenya</a>
+</header>
+<main>
+  <h2>Pemeran utama</h2>
+  <div class="grid" id="main"></div>
+  <h2>Teman dan lawan main</h2>
+  <div class="grid" id="others"></div>
+  <h2>Benda dan Kota Jeruk</h2>
+  <div class="grid" id="things"></div>
+  <h2>Palet warna</h2>
+  <div class="sw" id="palette"></div>
+  <h2>Aturan gaya</h2>
+  <ul>
+    <li>Garis tepi tebal ungu tua (#2B2350) di semua gambar, supaya bentuk jelas untuk mata balita dan tetap terbaca di layar kecil.</li>
+    <li>Bentuk bulat dan gemuk, tanpa sudut tajam. Wajah selalu ramah; "lawan" hanya nakal, tidak menakutkan.</li>
+    <li>Oranye adalah warna pahlawan (jubah, bola, atap rumah misi). Biru untuk topeng dan hal yang bisa disentuh.</li>
+    <li>Tidak ada yang mati atau terluka: nyamuk yang kena tepuk menjadi pusing lalu terbang pergi; kotak hanya jatuh.</li>
+    <li>Semua gambar dibuat sendiri sebagai SVG di dalam kode (src/core/art.js), jadi bebas hak cipta pihak lain dan ringan diunduh.</li>
+  </ul>
+  <h2>Kota Jeruk</h2>
+  <p>Layar utama berupa kota kecil. Dua rumah misi bisa dimasuki sekarang (Pasukan Nyamuk dan Bola Super). Petak lain bergambar derek pembangunan dan terbuka menjadi pohon jeruk, balon, bunga, atau pelangi setiap 5 bintang. Matahari, awan, Mars, dan Si Kecil semuanya bereaksi bila disentuh.</p>
+  <div class="note">Si Kecil adalah avatar pahlawan cilik, bukan foto anak. Untuk versi publik nanti, wajah dan nama anak tidak dipakai.</div>
+</main>
+<script type="module" src="src/desain.js"></script>
+</body>
+</html>

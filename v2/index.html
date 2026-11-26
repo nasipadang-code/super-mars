@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="theme-color" content="#FF8A1F">
+<title>Super Mars 2.0 (prototipe)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #E6F7FF; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  #game { position: fixed; inset: 0; }
+  #game canvas { display: block; }
+  #nojs { font: 20px/1.4 Arial, sans-serif; color: #2B2350; padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<noscript><p id="nojs">Super Mars butuh JavaScript untuk berjalan.</p></noscript>
+<script src="vendor/phaser.min.js"></script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

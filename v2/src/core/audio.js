@@ -1,0 +1,183 @@
+// Suara Super Mars 2.0. Efek dan musik dibuat dengan Web Audio (tanpa file, tanpa unduhan).
+// Suara bicara memakai suara bawaan perangkat untuk sementara (placeholder sampai rekaman asli).
+
+let ctx = null, master = null, sfxBus = null, musicBus = null, noiseBuf = null;
+const state = { sfx: true, music: true, voice: true, musicOn: false };
+let musicTimer = null, nextNote = 0, step = 0;
+
+export function unlock(){
+  if (!ctx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0.9;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4;
+    master.connect(comp); comp.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0.22; musicBus.connect(master);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state === "suspended") ctx.resume();
+  // Beberapa perangkat baru memuat daftar suara setelah interaksi pertama.
+  if ("speechSynthesis" in window) pickVoice();
+}
+
+export function setPrefs(p){
+  state.sfx = !!p.sfx; state.voice = !!p.voice;
+  if (p.music !== state.music){ state.music = !!p.music; p.music ? startMusic() : stopMusic(); }
+}
+
+// ---------- alat bantu ----------
+function env(g, t, a, peak, d, end = 0.0001){
+  g.gain.cancelScheduledValues(t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + a);
+  g.gain.exponentialRampToValueAtTime(end, t + a + d);
+}
+function tone(type, f0, f1, dur, vol, when = 0, bus = sfxBus){
+  const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t);
+  if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  env(g, t, 0.008, vol, dur);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+}
+function noise(dur, vol, filterType, freq, q = 1, when = 0, bus = sfxBus, freqEnd){
+  const t = ctx.currentTime + when, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noiseBuf; f.type = filterType; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+  env(g, t, 0.004, vol, dur);
+  s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+}
+const ok = () => ctx && state.sfx;
+
+// ---------- efek ----------
+export const sfx = {
+  // tepukan tangan pada nyamuk: ledakan kecil + "boing" lucu
+  plak(){ if (!ok()) return; noise(0.09, 0.9, "bandpass", 1800, 0.8); tone("triangle", 520, 180, 0.18, 0.35); tone("sine", 900, 1400, 0.12, 0.15, 0.05); },
+  // nyamuk pusing berputar menjauh
+  dizzy(){ if (!ok()) return; for (let i = 0; i < 4; i++) tone("sine", 1200 - i * 160, 900 - i * 160, 0.09, 0.12, 0.08 + i * 0.07); },
+  // ketukan meleset: lembut, tidak menghukum
+  soft(){ if (!ok()) return; tone("sine", 330, 300, 0.12, 0.14); },
+  // nyamuk lolos lewat jendela
+  escape(){ if (!ok()) return; tone("triangle", 700, 1400, 0.25, 0.12); noise(0.25, 0.08, "highpass", 3000); },
+  buzz(){ if (!ok()) return; const t = ctx.currentTime, o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.value = 520; l.frequency.value = 22; lg.gain.value = 40; l.connect(lg); lg.connect(o.frequency);
+    const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 900; f.Q.value = 2;
+    env(g, t, 0.05, 0.05, 0.6); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); l.start(t); o.stop(t + 0.7); l.stop(t + 0.7); },
+  pop(){ if (!ok()) return; tone("sine", 600, 1500, 0.08, 0.35); noise(0.04, 0.3, "highpass", 2000); },
+  tap(){ if (!ok()) return; tone("sine", 880, 1320, 0.07, 0.2); },
+  // tarikan ketapel: nada naik mengikuti tarikan
+  stretch(power){ if (!ok()) return; tone("triangle", 200 + power * 300, 220 + power * 320, 0.06, 0.06); },
+  whoosh(){ if (!ok()) return; noise(0.35, 0.35, "bandpass", 500, 1.2, 0, sfxBus, 2400); },
+  boing(){ if (!ok()) return; tone("sine", 160, 90, 0.25, 0.4); tone("triangle", 320, 640, 0.2, 0.12, 0.02); },
+  thud(v = 1){ if (!ok()) return; tone("sine", 110, 55, 0.18, 0.35 * v); noise(0.08, 0.25 * v, "lowpass", 600); },
+  // satu kotak jatuh: nada naik setiap kotak, seperti menghitung
+  count(n){ if (!ok()) return; const scale = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760]; const f = scale[Math.min(n - 1, 9)];
+    tone("triangle", f, 0, 0.3, 0.3); tone("sine", f * 2, 0, 0.2, 0.08); },
+  star(){ if (!ok()) return; [1047, 1319, 1568, 2093].forEach((f, i) => tone("triangle", f, 0, 0.25, 0.22, i * 0.07)); },
+  cheer(){ if (!ok()) return; [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => { tone("triangle", f, 0, 0.22, 0.25, i * 0.09); tone("sine", f / 2, 0, 0.22, 0.1, i * 0.09); });
+    for (let i = 0; i < 10; i++) noise(0.05, 0.12, "highpass", 4000 + Math.random() * 3000, 1, 0.1 + Math.random() * 0.8); },
+  meow(){ if (!ok()) return; const t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.15); o.frequency.exponentialRampToValueAtTime(420, t + 0.45);
+    f.type = "bandpass"; f.Q.value = 3; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(2200, t + 0.15); f.frequency.exponentialRampToValueAtTime(800, t + 0.45);
+    env(g, t, 0.04, 0.3, 0.45); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.55); },
+  splash(){ if (!ok()) return; noise(0.4, 0.4, "lowpass", 2500, 1, 0, sfxBus, 400); },
+  giggle(){ if (!ok()) return; [880, 1047, 880, 1175].forEach((f, i) => tone("sine", f, f * 1.1, 0.08, 0.15, i * 0.1)); },
+  yawn(){ if (!ok()) return; tone("sawtooth", 300, 180, 0.9, 0.06); }
+};
+
+// ---------- musik: lagu riang pendek berulang, volume rendah ----------
+// Progresi C - G - Am - F, marimba + bas + shaker. 100 BPM, 8 ketukan per bar (seperdelapan).
+const BPM = 100, EIGHTH = 60 / BPM / 2;
+const CH = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]];
+const MEL = [ // per bar, 8 seperdelapan, 0 = diam
+  [72, 0, 76, 0, 79, 76, 74, 0], [74, 0, 71, 0, 74, 76, 74, 0],
+  [72, 0, 76, 0, 77, 76, 72, 0], [69, 0, 72, 74, 72, 0, 0, 0]
+];
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function marimba(f, t, vol){
+  const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), g2 = ctx.createGain();
+  o.type = "sine"; o.frequency.value = f; o2.type = "sine"; o2.frequency.value = f * 4;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(vol * 0.3, t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+  o.connect(g); o2.connect(g2); g.connect(musicBus); g2.connect(musicBus);
+  o.start(t); o2.start(t); o.stop(t + 0.55); o2.stop(t + 0.1);
+}
+function bass(f, t){
+  const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+  o.type = "triangle"; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 500;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + EIGHTH * 1.8);
+  o.connect(lp); lp.connect(g); g.connect(musicBus); o.start(t); o.stop(t + EIGHTH * 2);
+}
+function shaker(t, v){
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 6000;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  s.connect(f); f.connect(g); g.connect(musicBus); s.start(t, Math.random() * 0.5); s.stop(t + 0.07);
+}
+function schedule(){
+  while (nextNote < ctx.currentTime + 0.2){
+    const bar = Math.floor(step / 8) % 4, s = step % 8, chord = CH[bar];
+    if (s === 0 || s === 4) bass(hz(chord[0] - 24), nextNote);
+    if (s === 2 || s === 6) chord.forEach(n => marimba(hz(n), nextNote, 0.08));
+    const m = MEL[bar][s]; if (m) marimba(hz(m), nextNote, 0.16);
+    shaker(nextNote, s % 2 ? 0.05 : 0.09);
+    nextNote += EIGHTH; step++;
+  }
+}
+export function startMusic(){
+  state.musicOn = true;
+  if (!ctx || !state.music || musicTimer) return;
+  nextNote = ctx.currentTime + 0.1; step = 0;
+  musicTimer = setInterval(schedule, 50);
+}
+export function stopMusic(){
+  state.musicOn = false;
+  if (musicTimer){ clearInterval(musicTimer); musicTimer = null; }
+}
+// Musik dikecilkan saat ada suara bicara.
+function duck(on){ if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.07 : 0.22, ctx.currentTime, 0.15); }
+
+// ---------- suara bicara (sementara: suara perangkat) ----------
+let voice = null, enVoice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  if (!vs.length) return;
+  const en = vs.filter(v => /^en/i.test(v.lang));
+  enVoice = en.find(v => /female|samantha|karen|zira|aria|jenny/i.test(v.name)) || en.find(v => /en.US/i.test(v.lang)) || en[0] || null;
+  const id = vs.filter(v => /^id|ind/i.test(v.lang));
+  // Utamakan suara wanita yang dikenal (lebih lembut untuk balita); jika tidak ada, suara Indonesia apa saja.
+  voice = id.find(v => /damayanti|gadis|female|wanita|perempuan/i.test(v.name)) || id.find(v => /google/i.test(v.name)) || id[0] || null;
+}
+if (typeof window !== "undefined" && "speechSynthesis" in window){
+  pickVoice(); speechSynthesis.onvoiceschanged = pickVoice;
+}
+export function speak(text, opts = {}){
+  if (!state.voice || !("speechSynthesis" in window)) return;
+  try {
+    if (opts.interrupt !== false) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (opts.lang === "en"){ u.lang = "en-US"; if (enVoice) u.voice = enVoice; }
+    else { u.lang = "id-ID"; if (voice) u.voice = voice; }
+    u.rate = opts.rate || 0.92; u.pitch = opts.pitch || 1.25; u.volume = 1;
+    u.onstart = () => duck(true); u.onend = u.onerror = () => duck(false);
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+export function hush(){ try { speechSynthesis.cancel(); } catch (e) {} duck(false); }
+
+// Menyebut angka 1 sampai 10, dengan pilihan ikut diucapkan dalam bahasa Inggris.
+const ANGKA = ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh"];
+const NUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+export function sayNumber(n, english){
+  if (n < 0 || n > 10) return;
+  speak(ANGKA[n] + "!", { rate: 1 });
+  if (english) speak(NUM[n] + "!", { lang: "en", interrupt: false, rate: 0.95 });
+}
+export const angka = n => ANGKA[n] || String(n);
+
+// Kalimat pujian spesifik, dipilih acak supaya tidak monoton.
+export function pick(list){ return list[Math.floor(Math.random() * list.length)]; }
