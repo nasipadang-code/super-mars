@@ -34,7 +34,7 @@ export function setup(game){
     if (k === "nyamuk") botNyamuk(s);
     if (k === "bola") botBola(s);
     if (typeof s.ujiBot === "function") s.ujiBot();
-    if (k === "celebrate" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => s.go(params.get("ulang") === "1" ? s.info.mission : "city"), 3500); }
+    if (k === "celebrate" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => params.get("ulang") === "1" ? s.go(s.info.mission) : params.get("kepeta") === "1" ? s.go("levels", { mission: s.info.mission }) : s.go("city"), 3500); }
   }, 700);
 }
 
