@@ -29,7 +29,7 @@ export class Bola extends Phaser.Scene {
     this.english = d.settings.english;
     this.firstTime = d.wins.bola === 0;
     this.shots = 0; this.knocked = 0; this.done = false; this.assisted = false; this.frozen = true;
-    this.lastHit = 0; this.lastThud = 0;
+    this.lastHit = 0; this.lastThud = 0; this.hand = null; this.ball = null; this.lastStretch = 0;
     this.cameras.main.fadeIn(250, 255, 255, 255);
 
     // Gravitasi disesuaikan dengan tinggi layar, supaya lemparan terasa sama di HP dan tablet.

@@ -15,10 +15,19 @@ export function unit(scene){
 // Ukuran tekstur dibuat sesuai tinggi tampil yang diminta.
 export function fit(img, h){ img.setScale(h / img.height); return img; }
 
+// Latar gradien. Digambar ke tekstur kanvas karena gradien Graphics tidak tampil di semua perangkat (mode Canvas).
 export function sky(scene, top, bottom){
-  const { W, H } = unit(scene), g = scene.add.graphics();
-  g.fillGradientStyle(top, top, bottom, bottom, 1); g.fillRect(0, 0, W, H);
-  return g;
+  const { W, H } = unit(scene);
+  const key = `sky_${top}_${bottom}_${Math.round(H)}`;
+  if (!scene.textures.exists(key)){
+    const c = document.createElement("canvas"); c.width = 4; c.height = Math.max(2, Math.round(H));
+    const ctx = c.getContext("2d"), gr = ctx.createLinearGradient(0, 0, 0, c.height);
+    const css = n => "#" + n.toString(16).padStart(6, "0");
+    gr.addColorStop(0, css(top)); gr.addColorStop(1, css(bottom));
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, c.width, c.height);
+    scene.textures.addCanvas(key, c);
+  }
+  return scene.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H);
 }
 
 export function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE.garis){

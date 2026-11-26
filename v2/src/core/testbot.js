@@ -13,6 +13,7 @@ export function setup(game){
   game.events.on("step", () => {
     for (const s of game.scene.getScenes(true)){
       if (s.__ujiHooked) continue; s.__ujiHooked = true;
+      s.events.once("shutdown", () => { s.__ujiHooked = false; });
       s.input.on("pointerdown", p => { const d = s.add.circle(p.x, p.y, 10 * (game.scale.width / window.innerWidth), 0xff0000).setDepth(999); s.time.delayedCall(1500, () => d.destroy()); });
     }
   });
@@ -31,7 +32,7 @@ export function setup(game){
     if (!bot) return;
     if (k === "nyamuk") botNyamuk(s);
     if (k === "bola") botBola(s);
-    if (k === "celebrate" && !s.__botNext){ s.__botNext = true; setTimeout(() => s.go(params.get("ulang") === "1" ? s.info.mission : "city"), 3500); }
+    if (k === "celebrate" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => s.go(params.get("ulang") === "1" ? s.info.mission : "city"), 3500); }
   }, 700);
 }
 

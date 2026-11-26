@@ -8,6 +8,8 @@ export class Celebrate extends Phaser.Scene {
   init(info){ this.info = info || { mission: "nyamuk", stars: 1, changed: 0, count: 0 }; }
 
   create(){
+    // Objek scene dipakai ulang oleh Phaser, jadi semua keadaan direset di sini.
+    this.leaving = false;
     const { W, H, U, landscape } = unit(this);
     const info = this.info, d = data(this.game);
     this.cameras.main.fadeIn(250, 255, 255, 255);
@@ -24,7 +26,7 @@ export class Celebrate extends Phaser.Scene {
     const mh = landscape ? H * 0.5 : H * 0.32;
     const mars = fit(this.add.image(rays.x, rays.y, "marsHappy"), mh);
     this.tweens.add({ targets: mars, y: mars.y - U * 7, duration: 380, yoyo: true, repeat: -1, ease: "Quad.easeOut" });
-    const kid = fit(this.add.image(rays.x + mh * 0.55, rays.y + mh * 0.08, "kid"), mh * 0.75);
+    const kid = fit(this.add.image(rays.x - mh * 0.55, rays.y + mh * 0.08, "kid"), mh * 0.75);
     this.tweens.add({ targets: kid, y: kid.y - U * 5, duration: 380, yoyo: true, repeat: -1, ease: "Quad.easeOut", delay: 190 });
 
     confetti(this, U, 70);

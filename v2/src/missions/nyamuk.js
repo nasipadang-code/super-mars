@@ -24,7 +24,7 @@ export class Nyamuk extends Phaser.Scene {
     this.english = d.settings.english;
     this.firstTime = d.wins.nyamuk === 0;
     this.swatted = 0; this.escaped = 0; this.mistakes = 0; this.spawned = 0;
-    this.flyers = []; this.done = false; this.lastTalk = 0;
+    this.flyers = []; this.done = false; this.lastTalk = 0; this.hand = null;
     this.cameras.main.fadeIn(250, 255, 255, 255);
 
     // Kamar Mars.

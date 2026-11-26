@@ -12,6 +12,7 @@ export class City extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
+    this.lastCraneTalk = 0;
     this.cameras.main.fadeIn(250, 255, 255, 255);
     startMusic();
     sky(this, COLOR.biruMuda, 0xFFF4E0);
@@ -26,7 +27,7 @@ export class City extends Phaser.Scene {
     }
 
     // Tanah dan jalan.
-    const horizon = landscape ? H * 0.5 : H * 0.42;
+    const horizon = landscape ? H * 0.45 : H * 0.4;
     const g = this.add.graphics();
     g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.2, horizon + U * 6, W * 0.8, U * 24); g.fillEllipse(W * 0.75, horizon + U * 4, W * 0.9, U * 22);
     g.fillRect(0, horizon + U * 6, W, H);
@@ -39,7 +40,7 @@ export class City extends Phaser.Scene {
     const fresh = this.game.registry.get("newDecor");
     this.game.registry.set("newDecor", false);
     for (let i = 0; i < DECOR.length; i++){
-      const x = W * (0.06 + i * (0.88 / (DECOR.length - 1))), y = horizon + U * 4;
+      const x = W * (0.06 + i * (0.88 / (DECOR.length - 1))), y = horizon + U * 2;
       const isNew = fresh && i === open - 1;
       const obj = i < open ? this.decor(i, x, y, U) : this.crane(x, y, U);
       if (isNew){ obj.setScale(0.01); this.time.delayedCall(700, () => {
@@ -50,8 +51,9 @@ export class City extends Phaser.Scene {
     }
 
     // Rumah misi.
-    const hs = landscape ? Math.min(H * 0.42, W * 0.26) : Math.min(W * 0.4, H * 0.24);
-    const hy = landscape ? H * 0.6 : H * 0.52;
+    // Rumah diletakkan di bawah garis bukit supaya hiasan kota di bukit tidak tertutup atap.
+    const hs = landscape ? Math.min(H * 0.38, W * 0.26) : Math.min(W * 0.4, H * 0.24);
+    const hy = horizon + U * 3 + hs * 0.55;
     this.house("houseNyamuk", landscape ? W * 0.2 : W * 0.27, hy, hs, "nyamuk", "Pasukan Nyamuk!", d.tiers.nyamuk);
     this.house("houseBola", landscape ? W * 0.8 : W * 0.73, hy, hs, "bola", "Bola Super!", d.tiers.bola);
 
@@ -97,7 +99,7 @@ export class City extends Phaser.Scene {
     this.tweens.add({ targets: h, scale: h.scale * 1.05, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: scene === "bola" ? 350 : 0 });
     // Bintang kecil di atap menunjukkan tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
     const U = unit(this).U;
-    for (let i = 0; i < tier; i++) fit(this.add.image(x - (tier - 1) * U * 2.6 + i * U * 5.2, y - size * 0.52, "iconStar"), U * 5);
+    for (let i = 0; i < tier; i++) fit(this.add.image(x - (tier - 1) * U * 2.6 + i * U * 5.2, y + size * 0.56, "iconStar"), U * 5);
     let going = false;
     h.on("pointerdown", () => {
       if (going) return; going = true;

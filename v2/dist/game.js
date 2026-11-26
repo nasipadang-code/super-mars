@@ -467,10 +467,19 @@ function unit(scene){
 // Ukuran tekstur dibuat sesuai tinggi tampil yang diminta.
 function fit(img, h){ img.setScale(h / img.height); return img; }
 
+// Latar gradien. Digambar ke tekstur kanvas karena gradien Graphics tidak tampil di semua perangkat (mode Canvas).
 function sky(scene, top, bottom){
-  const { W, H } = unit(scene), g = scene.add.graphics();
-  g.fillGradientStyle(top, top, bottom, bottom, 1); g.fillRect(0, 0, W, H);
-  return g;
+  const { W, H } = unit(scene);
+  const key = `sky_${top}_${bottom}_${Math.round(H)}`;
+  if (!scene.textures.exists(key)){
+    const c = document.createElement("canvas"); c.width = 4; c.height = Math.max(2, Math.round(H));
+    const ctx = c.getContext("2d"), gr = ctx.createLinearGradient(0, 0, 0, c.height);
+    const css = n => "#" + n.toString(16).padStart(6, "0");
+    gr.addColorStop(0, css(top)); gr.addColorStop(1, css(bottom));
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, c.width, c.height);
+    scene.textures.addCanvas(key, c);
+  }
+  return scene.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H);
 }
 
 function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE.garis){
@@ -788,6 +797,7 @@ function setup(game){
   game.events.on("step", () => {
     for (const s of game.scene.getScenes(true)){
       if (s.__ujiHooked) continue; s.__ujiHooked = true;
+      s.events.once("shutdown", () => { s.__ujiHooked = false; });
       s.input.on("pointerdown", p => { const d = s.add.circle(p.x, p.y, 10 * (game.scale.width / window.innerWidth), 0xff0000).setDepth(999); s.time.delayedCall(1500, () => d.destroy()); });
     }
   });
@@ -806,7 +816,7 @@ function setup(game){
     if (!bot) return;
     if (k === "nyamuk") botNyamuk(s);
     if (k === "bola") botBola(s);
-    if (k === "celebrate" && !s.__botNext){ s.__botNext = true; setTimeout(() => s.go(params.get("ulang") === "1" ? s.info.mission : "city"), 3500); }
+    if (k === "celebrate" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => s.go(params.get("ulang") === "1" ? s.info.mission : "city"), 3500); }
   }, 700);
 }
 
@@ -962,6 +972,7 @@ class City extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
+    this.lastCraneTalk = 0;
     this.cameras.main.fadeIn(250, 255, 255, 255);
     startMusic();
     sky(this, COLOR.biruMuda, 0xFFF4E0);
@@ -976,7 +987,7 @@ class City extends Phaser.Scene {
     }
 
     // Tanah dan jalan.
-    const horizon = landscape ? H * 0.5 : H * 0.42;
+    const horizon = landscape ? H * 0.45 : H * 0.4;
     const g = this.add.graphics();
     g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.2, horizon + U * 6, W * 0.8, U * 24); g.fillEllipse(W * 0.75, horizon + U * 4, W * 0.9, U * 22);
     g.fillRect(0, horizon + U * 6, W, H);
@@ -989,7 +1000,7 @@ class City extends Phaser.Scene {
     const fresh = this.game.registry.get("newDecor");
     this.game.registry.set("newDecor", false);
     for (let i = 0; i < DECOR.length; i++){
-      const x = W * (0.06 + i * (0.88 / (DECOR.length - 1))), y = horizon + U * 4;
+      const x = W * (0.06 + i * (0.88 / (DECOR.length - 1))), y = horizon + U * 2;
       const isNew = fresh && i === open - 1;
       const obj = i < open ? this.decor(i, x, y, U) : this.crane(x, y, U);
       if (isNew){ obj.setScale(0.01); this.time.delayedCall(700, () => {
@@ -1000,8 +1011,9 @@ class City extends Phaser.Scene {
     }
 
     // Rumah misi.
-    const hs = landscape ? Math.min(H * 0.42, W * 0.26) : Math.min(W * 0.4, H * 0.24);
-    const hy = landscape ? H * 0.6 : H * 0.52;
+    // Rumah diletakkan di bawah garis bukit supaya hiasan kota di bukit tidak tertutup atap.
+    const hs = landscape ? Math.min(H * 0.38, W * 0.26) : Math.min(W * 0.4, H * 0.24);
+    const hy = horizon + U * 3 + hs * 0.55;
     this.house("houseNyamuk", landscape ? W * 0.2 : W * 0.27, hy, hs, "nyamuk", "Pasukan Nyamuk!", d.tiers.nyamuk);
     this.house("houseBola", landscape ? W * 0.8 : W * 0.73, hy, hs, "bola", "Bola Super!", d.tiers.bola);
 
@@ -1047,7 +1059,7 @@ class City extends Phaser.Scene {
     this.tweens.add({ targets: h, scale: h.scale * 1.05, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: scene === "bola" ? 350 : 0 });
     // Bintang kecil di atap menunjukkan tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
     const U = unit(this).U;
-    for (let i = 0; i < tier; i++) fit(this.add.image(x - (tier - 1) * U * 2.6 + i * U * 5.2, y - size * 0.52, "iconStar"), U * 5);
+    for (let i = 0; i < tier; i++) fit(this.add.image(x - (tier - 1) * U * 2.6 + i * U * 5.2, y + size * 0.56, "iconStar"), U * 5);
     let going = false;
     h.on("pointerdown", () => {
       if (going) return; going = true;
@@ -1215,6 +1227,8 @@ class Celebrate extends Phaser.Scene {
   init(info){ this.info = info || { mission: "nyamuk", stars: 1, changed: 0, count: 0 }; }
 
   create(){
+    // Objek scene dipakai ulang oleh Phaser, jadi semua keadaan direset di sini.
+    this.leaving = false;
     const { W, H, U, landscape } = unit(this);
     const info = this.info, d = data(this.game);
     this.cameras.main.fadeIn(250, 255, 255, 255);
@@ -1231,7 +1245,7 @@ class Celebrate extends Phaser.Scene {
     const mh = landscape ? H * 0.5 : H * 0.32;
     const mars = fit(this.add.image(rays.x, rays.y, "marsHappy"), mh);
     this.tweens.add({ targets: mars, y: mars.y - U * 7, duration: 380, yoyo: true, repeat: -1, ease: "Quad.easeOut" });
-    const kid = fit(this.add.image(rays.x + mh * 0.55, rays.y + mh * 0.08, "kid"), mh * 0.75);
+    const kid = fit(this.add.image(rays.x - mh * 0.55, rays.y + mh * 0.08, "kid"), mh * 0.75);
     this.tweens.add({ targets: kid, y: kid.y - U * 5, duration: 380, yoyo: true, repeat: -1, ease: "Quad.easeOut", delay: 190 });
 
     confetti(this, U, 70);
@@ -1321,7 +1335,7 @@ class Nyamuk extends Phaser.Scene {
     this.english = d.settings.english;
     this.firstTime = d.wins.nyamuk === 0;
     this.swatted = 0; this.escaped = 0; this.mistakes = 0; this.spawned = 0;
-    this.flyers = []; this.done = false; this.lastTalk = 0;
+    this.flyers = []; this.done = false; this.lastTalk = 0; this.hand = null;
     this.cameras.main.fadeIn(250, 255, 255, 255);
 
     // Kamar Mars.
@@ -1593,7 +1607,7 @@ class Bola extends Phaser.Scene {
     this.english = d.settings.english;
     this.firstTime = d.wins.bola === 0;
     this.shots = 0; this.knocked = 0; this.done = false; this.assisted = false; this.frozen = true;
-    this.lastHit = 0; this.lastThud = 0;
+    this.lastHit = 0; this.lastThud = 0; this.hand = null; this.ball = null; this.lastStretch = 0;
     this.cameras.main.fadeIn(250, 255, 255, 255);
 
     // Gravitasi disesuaikan dengan tinggi layar, supaya lemparan terasa sama di HP dan tablet.
