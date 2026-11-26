@@ -211,6 +211,7 @@ export function ring(scene, x, y, U, color = 0xffffff, r = 3){
 
 // Angka besar yang muncul lalu melayang naik, supaya anak melihat hitungan, bukan hanya mendengar.
 export function popNumber(scene, x, y, n, U, color = "#FFD23F"){
+  scene.events.emit("good", x, y, n); // misi: tanda berhasil untuk sorakan Super L dan combo (lihat cheer.js)
   const t = text(scene, x, y, String(n), U * 11, color).setDepth(45).setScale(0.2);
   scene.tweens.chain({ targets: t, tweens: [
     { scaleX: 1.25, scaleY: 0.85, duration: 120, ease: "Quad.easeOut" },

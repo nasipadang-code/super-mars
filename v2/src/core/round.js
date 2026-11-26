@@ -3,6 +3,7 @@ import { unit, fit, COLOR, iconButton, burst } from "./ui.js";
 import { speak } from "./audio.js";
 import { finishRound } from "./progress.js";
 import { goTo } from "./anim.js";
+import { pulseLast } from "./cheer.js";
 
 // Baris lingkaran di atas layar: satu lingkaran untuk setiap hal yang harus dikumpulkan.
 // iconKey boleh berupa fungsi (i) => kunci tekstur, supaya tiap lingkaran bisa berbeda.
@@ -16,16 +17,21 @@ export function progressDots(scene, n, iconKey, opts = {}){
     const b = scene.add.circle(x0 + i * slot, y, slot * 0.42, 0xffffff, 0.85).setStrokeStyle(U * 0.6, COLOR.garis).setDepth(60);
     const key = typeof iconKey === "function" ? iconKey(i) : iconKey;
     const m = fit(scene.add.image(b.x, b.y, key), slot * 0.62).setAlpha(0.3).setDepth(61);
-    slots.push({ b, m });
+    slots.push({ b, m, bs: b.scale, ms: m.scale });
   }
   return {
     slots,
     fill(i, tex){
-      const s = slots[i]; if (!s) return;
+      const s = slots[i]; if (!s || s.full) return;
+      s.full = true;
+      if (s.pulsing){ s.pulsing.stop(); s.pulsing = null; s.b.setScale(s.bs); s.m.setScale(s.ms); }
       if (tex) s.m.setTexture(tex);
       s.m.setAlpha(1); s.b.setFillStyle(COLOR.kuning, 1);
       scene.tweens.add({ targets: [s.b, s.m], scale: "*=1.3", duration: 140, yoyo: true });
       scene.time.delayedCall(150, () => burst(scene, s.b.x, s.b.y, U, COLOR.oranye, 6));
+      const empty = slots.filter(o => !o.full);
+      if (empty.length === 1 && slots.length > 2) scene.time.delayedCall(400, () => pulseLast(scene, empty[0]));
+      if (!empty.length) scene.events.emit("allDone");
     },
     pos(i){ const s = slots[Math.min(i, slots.length - 1)]; return { x: s.b.x, y: s.b.y }; }
   };

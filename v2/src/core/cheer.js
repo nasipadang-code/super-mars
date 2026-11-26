@@ -1,0 +1,101 @@
+// Semangat bersama di semua misi: papan "Level N" di awal, Super L yang muncul dari pojok untuk bersorak,
+// dan rentetan berhasil (combo) yang makin meriah. Misi cukup memanggil popNumber seperti biasa:
+// popNumber mengirim tanda "good" dan modul ini yang menanggapinya.
+import { unit, text, COLOR, burst } from "./ui.js";
+import { sfx } from "./audio.js";
+import { rig, ring } from "./anim.js";
+import { firework } from "./juice.js";
+
+const STAR_COLORS = [0xFFD23F, 0xFF8A1F, 0xFF8FB1, 0x8ED8FF, 0xA879F0];
+
+// Papan "Level N" yang meluncur masuk, memantul, lalu terbang ke atas.
+export function levelBanner(scene, L){
+  const { W, H, U } = unit(scene);
+  const y = H * 0.34, w = U * 46, h = U * 15;
+  const c = scene.add.container(W / 2, y).setDepth(900).setScale(0.1).setAngle(-12);
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.15); g.fillRoundedRect(-w / 2 + U, -h / 2 + U * 1.4, w, h, h / 2);
+  g.fillStyle(COLOR.oranye, 1); g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  g.fillStyle(0xFFB347, 1); g.fillRoundedRect(-w / 2 + U * 2, -h / 2 + U * 1.2, w - U * 4, h * 0.32, h * 0.16);
+  g.lineStyle(U * 0.8, COLOR.garis, 1); g.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  const t = text(scene, 0, 0, "Level " + L, U * 9);
+  const stars = [];
+  for (let i = 0; i < 5; i++){
+    const a = -Math.PI * (0.15 + 0.7 * i / 4);
+    const s = scene.add.star(Math.cos(a) * w * 0.62, Math.sin(a) * h * 1.15, 5, U * 1.3, U * 3, STAR_COLORS[i]).setStrokeStyle(U * 0.4, COLOR.garis).setScale(0);
+    stars.push(s);
+  }
+  c.add([g, t, ...stars]);
+  sfx.swoosh();
+  scene.tweens.add({ targets: c, scale: 1, angle: 0, duration: 520, ease: "Back.easeOut" });
+  stars.forEach((s, i) => scene.tweens.add({ targets: s, scale: 1, angle: 144, duration: 300, delay: 300 + i * 70, ease: "Back.easeOut",
+    onStart: () => i === 2 && sfx.star() }));
+  scene.tweens.add({ targets: t, scaleX: 1.08, scaleY: 0.94, duration: 260, yoyo: true, repeat: 2, delay: 520, ease: "Sine.easeInOut" });
+  scene.tweens.add({ targets: c, y: -h * 2, scale: 0.6, angle: 8, duration: 420, delay: 1900, ease: "Back.easeIn", onComplete: () => c.destroy() });
+  return c;
+}
+
+// Super L di pojok kanan bawah: biasanya bersembunyi, lalu meloncat keluar untuk bersorak.
+export function sidekick(scene){
+  const { W, H, U } = unit(scene);
+  const h = U * 24, x = W - U * 11, hideY = H + h * 1.05, showY = H - U * 0.5;
+  const kid = rig(scene, "kid", x, hideY, h, "idle").setDepth(880);
+  kid.fidget = false;
+  let busy = false;
+  kid.cheer = (big = false) => {
+    if (busy || !kid.active) return false;
+    busy = true;
+    kid.setFace("happy"); kid.wag = 2.6;
+    scene.tweens.add({ targets: kid, y: showY, duration: 240, ease: "Back.easeOut", onComplete: () => {
+      sfx.giggle();
+      kid.jump(h * (big ? 0.35 : 0.22), { face: "happy", quiet: true, done: () => {
+        if (big) kid.jump(h * 0.25, { face: "happy", quiet: true });
+      }});
+      for (let i = 0; i < (big ? 7 : 4); i++){
+        const s = scene.add.star(kid.x, kid.y - h * 0.9, 5, U * 1, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
+        const a = -Math.PI * (0.15 + 0.7 * Math.random());
+        scene.tweens.add({ targets: s, x: s.x + Math.cos(a) * U * 14, y: s.y + Math.sin(a) * U * 12, angle: 200, alpha: 0, scale: 0.4,
+          duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
+      }
+    }});
+    scene.time.delayedCall(big ? 1900 : 1300, () => {
+      if (!kid.active) return;
+      scene.tweens.add({ targets: kid, y: hideY, duration: 300, ease: "Back.easeIn", onComplete: () => {
+        kid.wag = 1; kid.setFace(kid.restFace); busy = false;
+      }});
+    });
+    return true;
+  };
+  return kid;
+}
+
+// Dipasang di setiap misi setelah misi itu selesai dibuat.
+export function missionFlair(scene){
+  if (scene.noFlair) return;
+  const { U } = unit(scene);
+  if (scene.level) scene.time.delayedCall(250, () => levelBanner(scene, scene.level));
+  const kid = sidekick(scene);
+  let combo = 0, last = -1e9, total = 0;
+  const cam = scene.cameras.main;
+  scene.events.on("good", (x, y) => {
+    const now = scene.time.now;
+    combo = now - last < 3200 ? combo + 1 : 1;
+    last = now; total++;
+    // Dorongan kecil di kamera: layar ikut "berdetak" senang.
+    if (!cam.shakeEffect.isRunning) cam.zoomTo(1.018, 70, "Quad.easeOut", true, (c, p) => { if (p === 1) cam.zoomTo(1, 200, "Back.easeOut", true); });
+    if (combo >= 2){
+      ring(scene, x, y, U, STAR_COLORS[combo % 5], 4 + combo);
+      if (combo >= 3) firework(scene, x, y - U * 6, U, STAR_COLORS[combo % 5]);
+    }
+    if (total === 1 || combo === 3 || combo === 5) kid.cheer(combo >= 5);
+  });
+  // Hal terakhir dikumpulkan: Super L bersorak besar.
+  scene.events.on("allDone", () => scene.time.delayedCall(200, () => kid.cheer(true)));
+}
+
+// Lingkaran terakhir yang masih kosong ikut berdenyut, supaya anak tahu tinggal satu lagi.
+export function pulseLast(scene, slot){
+  if (!slot || slot.pulsing) return;
+  slot.pulsing = scene.tweens.add({ targets: [slot.b, slot.m], scale: "*=1.18", duration: 380, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  burst(scene, slot.b.x, slot.b.y, unit(scene).U, COLOR.kuning, 5);
+}

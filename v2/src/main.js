@@ -15,6 +15,8 @@ import { Jejak } from "./missions/jejak.js";
 import { Gigi } from "./missions/gigi.js";
 import { setup as setupUji } from "./core/testbot.js";
 import { installJuice } from "./core/juice.js";
+import { missionFlair } from "./core/cheer.js";
+import { MISSIONS } from "./core/save.js";
 import { unlock, startMusic, stopMusic, isMusicWanted } from "./core/audio.js";
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
@@ -55,4 +57,8 @@ document.addEventListener("visibilitychange", () => {
 });
 setupUji(game);
 // Sentuhan ajaib (riak dan kilau) di semua layar.
-game.events.once("ready", () => installJuice(game));
+game.events.once("ready", () => {
+  installJuice(game);
+  // Papan level, Super L yang bersorak, dan combo di setiap misi.
+  MISSIONS.forEach(k => { const sc = game.scene.getScene(k); sc && sc.events.on("create", () => missionFlair(sc)); });
+});
