@@ -17,8 +17,8 @@ import { LEVELS, unlockedLevel } from "../core/levels.js";
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
-const SPOTS_WIDE = [[0.1, 0.86], [0.3, 0.88], [0.5, 0.86], [0.7, 0.88], [0.9, 0.86], [0.85, 0.57], [0.62, 0.55], [0.39, 0.57], [0.16, 0.55]];
-const SPOTS_TALL = [[0.27, 0.4], [0.73, 0.4], [0.73, 0.525], [0.27, 0.525], [0.27, 0.65], [0.73, 0.65], [0.73, 0.775], [0.27, 0.775], [0.27, 0.9]];
+const SPOTS_WIDE = [[0.1, 0.86], [0.3, 0.88], [0.5, 0.86], [0.7, 0.88], [0.9, 0.86], [0.88, 0.57], [0.69, 0.55], [0.5, 0.57], [0.31, 0.55], [0.12, 0.57]];
+const SPOTS_TALL = [[0.27, 0.4], [0.73, 0.4], [0.73, 0.525], [0.27, 0.525], [0.27, 0.65], [0.73, 0.65], [0.73, 0.775], [0.27, 0.775], [0.27, 0.9], [0.73, 0.9]];
 
 export class City extends Phaser.Scene {
   constructor(){ super("city"); }

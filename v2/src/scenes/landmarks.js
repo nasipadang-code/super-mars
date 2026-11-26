@@ -288,6 +288,35 @@ const BUILD = {
     scene.events.on("update", tick); scene.events.once("shutdown", () => scene.events.off("update", tick));
     return { poke(){ sfx.ding(); p = 0; rate = 3; } };
   },
+  umpet(scene, c, s){
+    pad(scene, c, s, 0xFF8FB1);
+    // Semak besar; anak kucing oranye mengintip dari belakangnya, lalu bersembunyi lagi.
+    const cat = fit(scene.add.image(s * 0.05, -s * 0.18, "catOrange"), s * 0.42).setOrigin(0.5, 1);
+    c.add(cat);
+    const g = scene.add.graphics(), lw = Math.max(2, s * 0.02);
+    const blobs = [[-0.22, -0.2, 0.17], [0.22, -0.2, 0.17], [0, -0.33, 0.2], [-0.08, -0.12, 0.17], [0.1, -0.12, 0.17]];
+    g.fillStyle(LINE, 1); for (const [bx, by, r] of blobs) g.fillCircle(bx * s, by * s, r * s + lw);
+    g.fillStyle(0x4FAE45, 1); for (const [bx, by, r] of blobs) g.fillCircle(bx * s, by * s, r * s);
+    g.fillStyle(0x76CC5E, 1); for (const [bx, by, r] of blobs) g.fillCircle(bx * s - r * s * 0.25, by * s - r * s * 0.3, r * s * 0.55);
+    for (const [fx, fy, col] of [[-0.2, -0.3, 0xFF8FB1], [0.12, -0.42, 0xFFD23F], [0.25, -0.16, 0xFF8FB1]]){ g.fillStyle(col, 1); g.fillCircle(fx * s, fy * s, s * 0.03); }
+    c.add(g);
+    scene.tweens.add({ targets: g, scaleY: 1.03, scaleX: 0.985, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const lowY = -s * 0.18, upY = -s * 0.42, earY = -s * 0.3;
+    let busy = false;
+    const peek = (y, hold) => {
+      if (busy || !cat.active) return; busy = true;
+      scene.tweens.add({ targets: cat, y, duration: 260, ease: "Back.easeOut", yoyo: true, hold, onComplete: () => { busy = false; cat.setTexture("catOrange"); } });
+      scene.tweens.add({ targets: g, angle: { from: -3, to: 3 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => g.setAngle(0) });
+    };
+    const ev = scene.time.addEvent({ delay: 3200, loop: true, callback: () => peek(earY, 700) });
+    c.once("destroy", () => ev.remove());
+    return { poke(){
+      sfx.meow();
+      busy = false; scene.tweens.killTweensOf(cat); cat.y = lowY;
+      cat.setTexture("catOrangeHappy"); peek(upY, 900);
+      burst(scene, c.x, c.y - s * 0.5, s * 0.08, COLOR.kuning, 8);
+    } };
+  },
   gigi(scene, c, s){
     pad(scene, c, s, 0x38C1C9);
     // Gigi besar tersenyum yang disikat bolak-balik, busa sabun melayang.

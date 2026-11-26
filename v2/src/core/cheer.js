@@ -69,12 +69,29 @@ export function sidekick(scene){
   return kid;
 }
 
+// Super L yang sudah ada di layar: cukup melompat gembira dengan bintang.
+function hostCheer(scene, k){
+  const U = unit(scene).U;
+  return { cheer(big){
+    if (!k.active || k.jumping) return false;
+    k.jump(k.rigH * (big ? 0.3 : 0.2), { face: "happy", quiet: true });
+    for (let i = 0; i < (big ? 7 : 4); i++){
+      const s = scene.add.star(k.x, k.y - k.rigH, 5, U, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
+      const a = -Math.PI * (0.1 + 0.8 * Math.random());
+      scene.tweens.add({ targets: s, x: s.x + Math.cos(a) * U * 14, y: s.y + Math.sin(a) * U * 12, angle: 200, alpha: 0, scale: 0.4,
+        duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
+    }
+    return true;
+  }};
+}
+
 // Dipasang di setiap misi setelah misi itu selesai dibuat.
 export function missionFlair(scene){
   if (scene.noFlair) return;
   const { U } = unit(scene);
   if (scene.level) scene.time.delayedCall(250, () => levelBanner(scene, scene.level));
-  const kid = sidekick(scene);
+  // Misi yang sudah punya Super L sendiri (Balon) memakai tokoh itu, supaya tidak ada dua Super L.
+  const kid = scene.kid && scene.kid.jump ? hostCheer(scene, scene.kid) : sidekick(scene);
   let combo = 0, last = -1e9, total = 0;
   const cam = scene.cameras.main;
   scene.events.on("good", (x, y) => {

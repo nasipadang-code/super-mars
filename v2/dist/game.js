@@ -17,6 +17,7 @@ const { Terbang } = __req("src/missions/terbang.js");
 const { Dapur } = __req("src/missions/dapur.js");
 const { Jejak } = __req("src/missions/jejak.js");
 const { Gigi } = __req("src/missions/gigi.js");
+const { Umpet } = __req("src/missions/umpet.js");
 const { setup: setupUji } = __req("src/core/testbot.js");
 const { installJuice } = __req("src/core/juice.js");
 const { missionFlair } = __req("src/core/cheer.js");
@@ -41,7 +42,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Celebrate]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Celebrate]
 });
 
 let t = null;
@@ -672,7 +673,7 @@ const { LEVELS, emptyLevels, levelsFromTier } = __req("src/core/levels.js");
 
 const KEY = "sm2";
 // Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
-const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "jejak", "gigi"];
+const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "jejak", "gigi", "umpet"];
 const each = f => Object.fromEntries(MISSIONS.map(m => [m, f(m)]));
 const DEFAULTS = () => ({
   v: 1,
@@ -1771,8 +1772,8 @@ const { LEVELS, unlockedLevel } = __req("src/core/levels.js");
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
-const SPOTS_WIDE = [[0.1, 0.86], [0.3, 0.88], [0.5, 0.86], [0.7, 0.88], [0.9, 0.86], [0.85, 0.57], [0.62, 0.55], [0.39, 0.57], [0.16, 0.55]];
-const SPOTS_TALL = [[0.27, 0.4], [0.73, 0.4], [0.73, 0.525], [0.27, 0.525], [0.27, 0.65], [0.73, 0.65], [0.73, 0.775], [0.27, 0.775], [0.27, 0.9]];
+const SPOTS_WIDE = [[0.1, 0.86], [0.3, 0.88], [0.5, 0.86], [0.7, 0.88], [0.9, 0.86], [0.88, 0.57], [0.69, 0.55], [0.5, 0.57], [0.31, 0.55], [0.12, 0.57]];
+const SPOTS_TALL = [[0.27, 0.4], [0.73, 0.4], [0.73, 0.525], [0.27, 0.525], [0.27, 0.65], [0.73, 0.65], [0.73, 0.775], [0.27, 0.775], [0.27, 0.9], [0.73, 0.9]];
 
 class City extends Phaser.Scene {
   constructor(){ super("city"); }
@@ -2312,7 +2313,8 @@ const MISSION_INFO = {
   terbang: { house: "houseTerbang", name: "Terbang, Super Mars!" },
   dapur:   { house: "houseDapur",   name: "Dapur Pahlawan!" },
   jejak:   { house: "houseJejak",   name: "Jejak Pahlawan!" },
-  gigi:    { house: "houseJejak",   name: "Sikat Gigi Super!" }
+  gigi:    { house: "houseJejak",   name: "Sikat Gigi Super!" },
+  umpet:   { house: "houseJejak",   name: "Petak Umpet Kucing!" }
 };
 
 // Pujian yang menyebut apa yang baru saja dilakukan anak (bukan sekadar "bagus").
@@ -2336,6 +2338,7 @@ function praise(info){
     case "dapur": return `Hebat! Kamu melayani ${n} pelanggan! Semua kucing kenyang!`;
     case "jejak": return info.set === "huruf" ? "Keren! Kamu menulis huruf seperti pahlawan!"
       : `Pintar! ${n} jejak selesai, Mars dapat banyak jeruk!`;
+    case "umpet": return `Ciluk ba! ${n} kucing ketemu semua! Matamu jeli sekali!`;
     case "gigi": return `Hebat! ${n} kuman kabur, gigi ${info.patient || "kucing"} bersih berkilau!`;
   }
   return "Hebat sekali!";
@@ -2633,6 +2636,35 @@ const BUILD = {
     };
     scene.events.on("update", tick); scene.events.once("shutdown", () => scene.events.off("update", tick));
     return { poke(){ sfx.ding(); p = 0; rate = 3; } };
+  },
+  umpet(scene, c, s){
+    pad(scene, c, s, 0xFF8FB1);
+    // Semak besar; anak kucing oranye mengintip dari belakangnya, lalu bersembunyi lagi.
+    const cat = fit(scene.add.image(s * 0.05, -s * 0.18, "catOrange"), s * 0.42).setOrigin(0.5, 1);
+    c.add(cat);
+    const g = scene.add.graphics(), lw = Math.max(2, s * 0.02);
+    const blobs = [[-0.22, -0.2, 0.17], [0.22, -0.2, 0.17], [0, -0.33, 0.2], [-0.08, -0.12, 0.17], [0.1, -0.12, 0.17]];
+    g.fillStyle(LINE, 1); for (const [bx, by, r] of blobs) g.fillCircle(bx * s, by * s, r * s + lw);
+    g.fillStyle(0x4FAE45, 1); for (const [bx, by, r] of blobs) g.fillCircle(bx * s, by * s, r * s);
+    g.fillStyle(0x76CC5E, 1); for (const [bx, by, r] of blobs) g.fillCircle(bx * s - r * s * 0.25, by * s - r * s * 0.3, r * s * 0.55);
+    for (const [fx, fy, col] of [[-0.2, -0.3, 0xFF8FB1], [0.12, -0.42, 0xFFD23F], [0.25, -0.16, 0xFF8FB1]]){ g.fillStyle(col, 1); g.fillCircle(fx * s, fy * s, s * 0.03); }
+    c.add(g);
+    scene.tweens.add({ targets: g, scaleY: 1.03, scaleX: 0.985, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const lowY = -s * 0.18, upY = -s * 0.42, earY = -s * 0.3;
+    let busy = false;
+    const peek = (y, hold) => {
+      if (busy || !cat.active) return; busy = true;
+      scene.tweens.add({ targets: cat, y, duration: 260, ease: "Back.easeOut", yoyo: true, hold, onComplete: () => { busy = false; cat.setTexture("catOrange"); } });
+      scene.tweens.add({ targets: g, angle: { from: -3, to: 3 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => g.setAngle(0) });
+    };
+    const ev = scene.time.addEvent({ delay: 3200, loop: true, callback: () => peek(earY, 700) });
+    c.once("destroy", () => ev.remove());
+    return { poke(){
+      sfx.meow();
+      busy = false; scene.tweens.killTweensOf(cat); cat.y = lowY;
+      cat.setTexture("catOrangeHappy"); peek(upY, 900);
+      burst(scene, c.x, c.y - s * 0.5, s * 0.08, COLOR.kuning, 8);
+    } };
   },
   gigi(scene, c, s){
     pad(scene, c, s, 0x38C1C9);
@@ -4486,12 +4518,29 @@ function sidekick(scene){
   return kid;
 }
 
+// Super L yang sudah ada di layar: cukup melompat gembira dengan bintang.
+function hostCheer(scene, k){
+  const U = unit(scene).U;
+  return { cheer(big){
+    if (!k.active || k.jumping) return false;
+    k.jump(k.rigH * (big ? 0.3 : 0.2), { face: "happy", quiet: true });
+    for (let i = 0; i < (big ? 7 : 4); i++){
+      const s = scene.add.star(k.x, k.y - k.rigH, 5, U, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
+      const a = -Math.PI * (0.1 + 0.8 * Math.random());
+      scene.tweens.add({ targets: s, x: s.x + Math.cos(a) * U * 14, y: s.y + Math.sin(a) * U * 12, angle: 200, alpha: 0, scale: 0.4,
+        duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
+    }
+    return true;
+  }};
+}
+
 // Dipasang di setiap misi setelah misi itu selesai dibuat.
 function missionFlair(scene){
   if (scene.noFlair) return;
   const { U } = unit(scene);
   if (scene.level) scene.time.delayedCall(250, () => levelBanner(scene, scene.level));
-  const kid = sidekick(scene);
+  // Misi yang sudah punya Super L sendiri (Balon) memakai tokoh itu, supaya tidak ada dua Super L.
+  const kid = scene.kid && scene.kid.jump ? hostCheer(scene, scene.kid) : sidekick(scene);
   let combo = 0, last = -1e9, total = 0;
   const cam = scene.cameras.main;
   scene.events.on("good", (x, y) => {
@@ -6637,6 +6686,449 @@ class Gigi extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Gigi: { get: () => Gigi, enumerable: true } });
+},
+"src/missions/umpet.js": function(__exp, __req){
+// Misi Petak Umpet Kucing: anak kucing melompat masuk ke semak, kardus, atau pot bunga. Anak mencari dan mengetuk
+// tempat persembunyiannya: "Ciluk... ba!" kucing melompat keluar. Telinga kucing kadang mengintip sebagai petunjuk.
+// Di level tinggi ada beberapa kucing sekaligus, dan tempatnya bertukar posisi (melatih perhatian dan ingatan).
+// Tema dari game lama (Ingat Kartu, Hitung Kucing), dibuat jadi permainan cilukba yang bisa disentuh.
+// Tidak ada gagal: ketukan yang salah memunculkan kejutan lucu (kupu-kupu, daun), hanya bintang yang berkurang.
+const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
+const { sfx, speak, pick, hush } = __req("src/core/audio.js");
+const { data, setupLevel } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo, popNumber, dust, drifting } = __req("src/core/anim.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// spots: jumlah tempat sembunyi. cats: kucing per ronde. rounds: berapa kali sembunyi. swaps: tempat bertukar posisi.
+// peek: seberapa sering telinga mengintip (petunjuk). speed: lama satu pertukaran (ms).
+const TIERS = [
+  { spots: 3, cats: 1, rounds: 3, swaps: 0, peek: 1, speed: 900 },
+  { spots: 4, cats: 1, rounds: 4, swaps: 0, peek: 0.8, speed: 900 },
+  { spots: 4, cats: 2, rounds: 3, swaps: 0, peek: 0.6, speed: 850 },
+  { spots: 5, cats: 2, rounds: 3, swaps: 2, peek: 0.5, speed: 750 },
+  { spots: 5, cats: 3, rounds: 3, swaps: 3, peek: 0.4, speed: 650 }
+];
+const STEP = P => P.cats === 1 ? { ...P, rounds: P.rounds + 1 } : { ...P, swaps: P.swaps + 1 };
+// Tempat sembunyi berganti tiap level supaya tidak monoton.
+const KINDS = ["bush", "box", "pot"];
+const CATS = ["catOrange", "catWhite", "catBlack"];
+const FUR = { catOrange: [0xFFB347, 0xFFE2B8], catWhite: [0xFFFFFF, 0xFFE9F0], catBlack: [0x4A4466, 0xC9CFDA] };
+const LINE = COLOR.garis;
+
+class Umpet extends Phaser.Scene {
+  constructor(){ super("umpet"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    setupLevel(this, "umpet", TIERS, STEP);
+    this.firstTime = d.wins.umpet === 0;
+    this.found = 0; this.mistakes = 0; this.roundMiss = 0; this.round = 0;
+    this.done = false; this.phase = "intro"; this.hand = null; this.cats = [];
+    this.total = this.P.cats * this.P.rounds;
+    this.talk = talker(this, 3500);
+    this.kind = KINDS[(this.level - 1) % KINDS.length];
+    wipeIn(this);
+
+    // Taman: langit, matahari, awan berjalan, bukit, rumput, pagar.
+    sky(this, 0x8ED8FF, 0xE6F7FF);
+    const sun = this.add.circle(W * 0.9, H * 0.13, U * 7, 0xFFD23F).setStrokeStyle(U * 0.6, LINE);
+    this.tweens.add({ targets: sun, scale: 1.08, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const clouds = [0.2, 0.55, 0.8].map((f, i) => { const c = fit(this.add.image(W * f, H * (0.12 + i * 0.07), "cloud"), U * (9 + i * 2)); c.speed = 1.2 + i * 0.6; return c; });
+    drifting(this, clouds, U);
+    const groundY = landscape ? H * 0.5 : H * 0.3;
+    const g = this.add.graphics();
+    g.fillStyle(0x9BDB7E, 1); g.fillEllipse(W * 0.25, groundY + U * 4, W * 0.8, U * 26); g.fillEllipse(W * 0.8, groundY + U * 6, W * 0.7, U * 22);
+    g.fillStyle(0x7ACB5F, 1); g.fillRect(0, groundY + U * 6, W, H);
+    g.fillStyle(0x6DBF55, 1); for (let i = 0; i < 26; i++) g.fillEllipse(Math.random() * W, groundY + U * 10 + Math.random() * (H - groundY), U * 3, U * 1.2);
+    // Pagar kayu putih di belakang.
+    const fy = groundY + U * 2;
+    g.fillStyle(0xFFF4E0, 1); g.lineStyle(U * 0.5, LINE, 1);
+    for (let x = U * 2; x < W; x += U * 7){ g.fillRoundedRect(x, fy - U * 9, U * 4, U * 11, U * 1.5); g.strokeRoundedRect(x, fy - U * 9, U * 4, U * 11, U * 1.5); }
+    g.fillRect(0, fy - U * 6, W, U * 1.4); g.fillRect(0, fy - U * 1.5, W, U * 1.4);
+    // Kupu-kupu yang lewat sesekali (hiasan).
+    this.time.addEvent({ delay: 7000, loop: true, startAt: 4000, callback: () => this.flutter(Math.random() * W, H + U * 5, false) });
+
+    // Posisi tempat sembunyi.
+    const n = this.P.spots;
+    let pos, s;
+    if (landscape){
+      s = Math.min(W * 0.62 / n * 0.95, H * 0.3);
+      pos = Array.from({ length: n }, (_, i) => ({ x: W * (0.3 + 0.62 * (n === 1 ? 0.5 : i / (n - 1))), y: H * (i % 2 ? 0.84 : 0.88) }));
+      this.lineY = H * 0.55; this.lineX = [W * 0.35, W * 0.85];
+    } else if (n <= 3){
+      s = Math.min(W * 0.27, H * 0.18);
+      pos = Array.from({ length: n }, (_, i) => ({ x: W * (0.2 + 0.6 * i / (n - 1)), y: H * 0.78 }));
+      this.lineY = H * 0.5; this.lineX = [W * 0.3, W * 0.8];
+    } else {
+      s = Math.min(W * 0.26, H * 0.15);
+      const top = Math.ceil(n / 2), bot = n - top;
+      pos = [];
+      for (let i = 0; i < top; i++) pos.push({ x: W * (top === 2 ? [0.3, 0.7][i] : [0.18, 0.5, 0.82][i]), y: H * 0.66 });
+      for (let i = 0; i < bot; i++) pos.push({ x: W * (bot === 2 ? [0.32, 0.68][i] : 0.5), y: H * 0.88 });
+      this.lineY = H * 0.46; this.lineX = [W * 0.32, W * 0.82];
+    }
+    this.s = s; this.h = s * 0.8;
+    this.spots = pos.map(p => this.makeSpot(p.x, p.y));
+
+    // Mars ikut mencari: menoleh ke tempat yang diketuk, bersorak saat kucing ketemu.
+    const mh = landscape ? U * 28 : U * 21;
+    this.mars = rig(this, "mars", landscape ? W * 0.1 : W * 0.13, landscape ? H * 0.95 : H * 0.5, mh).setDepth(8);
+    this.mh = mh;
+    this.mars.hitArea();
+    this.mars.on("pointerdown", () => { this.mars.react("happy"); this.talk("Ayo cari kucingnya!", { force: true }); });
+
+    this.dots = progressDots(this, this.total, i => CATS[i % CATS.length]);
+    homeButton(this, () => this.leave());
+    this.idle = idleHint(this, () => this.hint(), 5000);
+    // Telinga yang mengintip sesekali sebagai petunjuk.
+    this.time.addEvent({ delay: 1000, loop: true, callback: () => {
+      if (this.phase !== "find" || Math.random() > 0.2 * this.P.peek) return;
+      const hid = this.spots.filter(o => o.cat && !o.found);
+      if (hid.length) this.peek(hid[(Math.random() * hid.length) | 0], Math.random() < 0.4);
+    }});
+
+    this.time.delayedCall(700, () => this.startRound());
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  // ---------- tempat sembunyi ----------
+  makeSpot(x, y){
+    const { H } = unit(this), s = this.s, h = this.h, k = this.kind;
+    const c = this.add.container(x, y).setDepth(10 + y / H * 5);
+    // Telinga kucing di belakang gambar tempat sembunyi: naik untuk mengintip.
+    const top = k === "box" ? 0.7 : k === "pot" ? 1.02 : 0.86;
+    const ears = this.add.graphics();
+    const body = this.add.container(0, 0);
+    const gr = this.add.graphics();
+    this.drawSpot(gr, k, s, h);
+    body.add(gr);
+    c.add([ears, body]);
+    const spot = { c, body, ears, x, y, top, cat: null, found: false, earDown: -h * (top - 0.35), earUp: -h * (top + 0.12) };
+    ears.y = spot.earDown;
+    // Tempat sembunyi bernapas pelan, tidak kaku.
+    this.tweens.add({ targets: body, scaleY: 1.03, scaleX: 0.985, duration: 1200 + Math.random() * 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: Math.random() * 800 });
+    const sw = s * 1.15, sh = h * (top + 0.25);
+    c.setSize(sw, sh);
+    c.setInteractive(new Phaser.Geom.Rectangle(0, -sh / 2 + sh * 0.12, sw, sh), Phaser.Geom.Rectangle.Contains);
+    c.on("pointerdown", () => this.tapSpot(spot));
+    return spot;
+  }
+
+  drawSpot(g, k, s, h){
+    const lw = Math.max(2, s * 0.025);
+    g.fillStyle(0x000000, 0.13); g.fillEllipse(0, h * 0.02, s * 1.05, h * 0.22);
+    if (k === "bush"){
+      const blobs = [[-0.3, -0.34, 0.3], [0.3, -0.34, 0.3], [0, -0.58, 0.34], [-0.15, -0.2, 0.3], [0.16, -0.2, 0.3]];
+      g.fillStyle(LINE, 1); for (const [bx, by, r] of blobs) g.fillCircle(bx * s, by * h, r * s + lw);
+      g.fillStyle(0x4FAE45, 1); for (const [bx, by, r] of blobs) g.fillCircle(bx * s, by * h, r * s);
+      g.fillStyle(0x76CC5E, 1); for (const [bx, by, r] of blobs) g.fillCircle(bx * s - r * s * 0.25, by * h - r * s * 0.3, r * s * 0.55);
+      const fl = [[-0.32, -0.5, 0xFF8FB1], [0.12, -0.78, 0xFFD23F], [0.34, -0.3, 0xFF8FB1], [-0.08, -0.32, 0xffffff]];
+      for (const [fx, fy, col] of fl){ g.fillStyle(col, 1); g.fillCircle(fx * s, fy * h, s * 0.045); g.fillStyle(0xFFD23F, 1); g.fillCircle(fx * s, fy * h, s * 0.018); }
+    } else if (k === "box"){
+      const w = s * 0.84, bh = h * 0.7;
+      g.fillStyle(0xC48A50, 1); g.lineStyle(lw, LINE, 1);
+      // Tutup kardus yang terbuka.
+      g.fillPoints([{ x: -w / 2, y: -bh }, { x: -w * 0.06, y: -bh }, { x: -w * 0.2, y: -bh - h * 0.22 }, { x: -w * 0.66, y: -bh - h * 0.14 }], true);
+      g.strokePoints([{ x: -w / 2, y: -bh }, { x: -w * 0.06, y: -bh }, { x: -w * 0.2, y: -bh - h * 0.22 }, { x: -w * 0.66, y: -bh - h * 0.14 }], true);
+      g.fillPoints([{ x: w / 2, y: -bh }, { x: w * 0.06, y: -bh }, { x: w * 0.2, y: -bh - h * 0.22 }, { x: w * 0.66, y: -bh - h * 0.14 }], true);
+      g.strokePoints([{ x: w / 2, y: -bh }, { x: w * 0.06, y: -bh }, { x: w * 0.2, y: -bh - h * 0.22 }, { x: w * 0.66, y: -bh - h * 0.14 }], true);
+      g.fillStyle(0xDDA56A, 1); g.fillRoundedRect(-w / 2, -bh, w, bh, s * 0.03); g.strokeRoundedRect(-w / 2, -bh, w, bh, s * 0.03);
+      g.fillStyle(0xF2D49B, 1); g.fillRect(-w * 0.08, -bh, w * 0.16, bh * 0.45);
+      // Wajah senyum kecil di kardus, supaya terasa ramah.
+      g.fillStyle(LINE, 1); g.fillCircle(-w * 0.16, -bh * 0.3, s * 0.022); g.fillCircle(w * 0.16, -bh * 0.3, s * 0.022);
+      g.lineStyle(lw * 0.8, LINE, 1); g.beginPath(); g.arc(0, -bh * 0.27, s * 0.07, 0.4, Math.PI - 0.4); g.strokePath();
+      g.fillStyle(0xFF8FB1, 0.5); g.fillEllipse(-w * 0.28, -bh * 0.22, s * 0.08, s * 0.045); g.fillEllipse(w * 0.28, -bh * 0.22, s * 0.08, s * 0.045);
+    } else {
+      // Pot bunga dengan tanaman lebat.
+      const leaves = [[-0.25, -0.75, -30], [0.25, -0.75, 30], [0, -0.92, 0], [-0.12, -0.85, -12], [0.13, -0.86, 14]];
+      for (const [lx, ly, a] of leaves){
+        g.fillStyle(LINE, 1); g.fillEllipse(lx * s, ly * h, s * 0.26 + lw * 2, h * 0.36 + lw * 2);
+        g.fillStyle(0x4FAE45, 1); g.fillEllipse(lx * s, ly * h, s * 0.26, h * 0.36);
+        g.fillStyle(0x76CC5E, 1); g.fillEllipse(lx * s - s * 0.03, ly * h - h * 0.05, s * 0.1, h * 0.16);
+      }
+      const fl = [[-0.3, -0.98, 0xFF5A5A], [0.05, -1.08, 0xFFD23F], [0.32, -0.95, 0xA879F0]];
+      for (const [fx, fy, col] of fl){
+        g.fillStyle(col, 1); for (let p = 0; p < 5; p++){ const a = p * Math.PI * 0.4; g.fillCircle(fx * s + Math.cos(a) * s * 0.04, fy * h + Math.sin(a) * s * 0.04, s * 0.035); }
+        g.fillStyle(0xFFF4E0, 1); g.fillCircle(fx * s, fy * h, s * 0.025);
+      }
+      g.fillStyle(0xE07A4F, 1); g.lineStyle(lw, LINE, 1);
+      const pts = [{ x: -s * 0.38, y: -h * 0.55 }, { x: s * 0.38, y: -h * 0.55 }, { x: s * 0.28, y: 0 }, { x: -s * 0.28, y: 0 }];
+      g.fillPoints(pts, true); g.strokePoints(pts, true);
+      g.fillStyle(0xC8643C, 1); g.fillRoundedRect(-s * 0.44, -h * 0.66, s * 0.88, h * 0.15, s * 0.03); g.strokeRoundedRect(-s * 0.44, -h * 0.66, s * 0.88, h * 0.15, s * 0.03);
+      g.fillStyle(0xFFB08A, 1); g.fillCircle(-s * 0.14, -h * 0.3, s * 0.035); g.fillCircle(s * 0.14, -h * 0.3, s * 0.035); g.fillCircle(0, -h * 0.18, s * 0.035);
+    }
+  }
+
+  drawEars(spot, key){
+    const fur = FUR[key][0], s = this.s, g = spot.ears, lw = Math.max(2, s * 0.022);
+    g.clear();
+    for (const d of [-1, 1]){
+      const x = d * s * 0.13;
+      g.fillStyle(fur, 1); g.lineStyle(lw, LINE, 1);
+      const pts = [{ x: x - s * 0.08, y: 0 }, { x: x + s * 0.08, y: 0 }, { x: x + d * s * 0.03, y: -s * 0.17 }];
+      g.fillPoints(pts, true); g.strokePoints(pts, true);
+      g.fillStyle(0xFF8FB1, 1); g.fillTriangle(x - s * 0.04, -s * 0.01, x + s * 0.04, -s * 0.01, x + d * s * 0.02, -s * 0.11);
+    }
+    // Ubun-ubun kepala di antara telinga.
+    g.fillStyle(fur, 1); g.fillEllipse(0, s * 0.02, s * 0.36, s * 0.1);
+  }
+
+  rustle(spot, amt = 1){
+    const { U } = unit(this);
+    this.tweens.killTweensOf(spot.c);
+    spot.c.setAngle(0).setScale(1);
+    this.tweens.add({ targets: spot.c, angle: { from: -6 * amt, to: 6 * amt }, duration: 70, yoyo: true, repeat: 2, onComplete: () => spot.c.setAngle(0) });
+    this.tweens.add({ targets: spot.c, scaleX: 1 + 0.08 * amt, scaleY: 1 - 0.08 * amt, duration: 90, yoyo: true, ease: "Quad.easeOut" });
+    if (this.kind === "bush"){
+      for (let i = 0; i < 4; i++){
+        const l = this.add.ellipse(spot.c.x + (Math.random() - 0.5) * this.s * 0.8, spot.c.y - this.h * (0.4 + Math.random() * 0.4), U * 2.2, U * 1.1, 0x5DBB4A).setStrokeStyle(U * 0.25, LINE).setDepth(25).setAngle(Math.random() * 180);
+        this.tweens.add({ targets: l, x: l.x + (Math.random() - 0.5) * U * 14, y: l.y + U * (6 + Math.random() * 8), angle: l.angle + 200, alpha: 0, duration: 900 + Math.random() * 400, ease: "Sine.easeIn", onComplete: () => l.destroy() });
+      }
+      sfx.whoosh();
+    } else if (this.kind === "box") sfx.thud(0.6);
+    else sfx.tap();
+  }
+
+  peek(spot, meow){
+    if (!spot.cat || spot.found || spot.peeking) return;
+    spot.peeking = true;
+    if (meow) sfx.meow();
+    this.tweens.add({ targets: spot.ears, y: spot.earUp, duration: 260, ease: "Back.easeOut", yoyo: true, hold: 900,
+      onYoyo: () => this.tweens.add({ targets: spot.ears, angle: { from: -6, to: 6 }, duration: 160, yoyo: true, repeat: 1 }),
+      onComplete: () => { spot.peeking = false; spot.ears.setAngle(0); } });
+    this.tweens.add({ targets: spot.body, angle: { from: -2, to: 2 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => spot.body.setAngle(0) });
+  }
+
+  // ---------- ronde ----------
+  catImg(key, x, y){
+    const ch = this.s * 0.62;
+    const img = fit(this.add.image(x, y, key), ch).setOrigin(0.5, 0.92).setDepth(30);
+    img.key = key; img.bs = img.scale;
+    return img;
+  }
+
+  startRound(){
+    if (this.done) return;
+    this.round++; this.roundMiss = 0; this.phase = "hide";
+    const n = this.P.cats, { U } = unit(this);
+    // Kucing berdiri berjajar dulu, supaya anak melihat siapa yang akan sembunyi.
+    const xs = Array.from({ length: n }, (_, i) => n === 1 ? (this.lineX[0] + this.lineX[1]) / 2 : this.lineX[0] + (this.lineX[1] - this.lineX[0]) * i / (n - 1));
+    if (this.cats.length !== n){
+      this.cats.forEach(c => c.destroy());
+      this.cats = xs.map((x, i) => {
+        const c = this.catImg(CATS[(this.level + i) % CATS.length], x, this.lineY);
+        c.setScale(0);
+        this.tweens.add({ targets: c, scale: c.bs, duration: 380, delay: i * 140, ease: "Back.easeOut", onStart: () => sfx.pop(), onComplete: () => this.bob(c) });
+        return c;
+      });
+    } else this.cats.forEach(c => { c.setTexture(c.key).setVisible(true); this.bob(c); });
+    this.time.delayedCall(250, () => sfx.meow());
+    const line = this.round === 1
+      ? (this.firstTime ? "Ayo main petak umpet! Kucing sembunyi, kamu yang cari!" : pick(["Petak umpet lagi! Lihat ke mana kucingnya sembunyi!", "Kucing mau sembunyi. Lihat baik-baik!"]))
+      : pick(["Sembunyi lagi! Lihat baik-baik!", "Ssst... kucingnya sembunyi lagi!", "Satu, dua, tiga... sembunyi!"]);
+    speak(line);
+    // Pilih tempat sembunyi secara acak, lalu tiap kucing melompat masuk.
+    const free = Phaser.Utils.Array.Shuffle(this.spots.slice());
+    this.cats.forEach((c, i) => this.time.delayedCall(1600 + i * 650, () => this.hideInto(c, free[i])));
+    const after = 1600 + n * 650 + 700;
+    this.time.delayedCall(after, () => this.P.swaps ? this.doSwaps(this.P.swaps, () => this.startFind()) : this.startFind());
+  }
+
+  bob(c){
+    this.tweens.killTweensOf(c);
+    c.setScale(c.bs).setAngle(0);
+    c.bobT = this.tweens.add({ targets: c, scaleY: c.bs * 1.05, scaleX: c.bs * 0.97, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  }
+
+  hideInto(c, spot){
+    if (this.done) return;
+    this.tweens.killTweensOf(c);
+    c.setScale(c.bs);
+    const x0 = c.x, y0 = c.y, x1 = spot.c.x, y1 = spot.c.y - this.h * spot.top * 0.6, peakY = Math.min(y0, y1) - this.h * 0.9;
+    // Ancang-ancang gepeng, lalu melompat melengkung dan menghilang ke dalam tempat sembunyi.
+    this.tweens.chain({ targets: c, tweens: [
+      { scaleX: c.bs * 1.15, scaleY: c.bs * 0.85, duration: 120, ease: "Quad.easeOut" },
+      { scaleX: c.bs * 0.9, scaleY: c.bs * 1.1, duration: 80 },
+      { t: 1, duration: 520, ease: "Sine.easeInOut",
+        onStart: () => { c.t = 0; sfx.whoosh(); },
+        onUpdate: () => { const t = c.t; c.x = x0 + (x1 - x0) * t; c.y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * peakY + t * t * y1; c.angle = (x1 > x0 ? 1 : -1) * 20 * Math.sin(t * Math.PI); },
+        onComplete: () => {
+          c.setVisible(false).setAngle(0);
+          spot.cat = c; spot.found = false;
+          this.drawEars(spot, c.key);
+          this.rustle(spot, 1.2);
+          this.time.delayedCall(250, () => this.peek(spot, false));
+        } }
+    ]});
+    c.t = 0;
+  }
+
+  doSwaps(k, done){
+    if (this.done) return;
+    if (k <= 0) return done();
+    if (k === this.P.swaps) speak(pick(["Awas, tempatnya bertukar! Ikuti dengan mata!", "Lihat, tempatnya berputar!"]));
+    const [a, b] = Phaser.Utils.Array.Shuffle(this.spots.slice()).slice(0, 2);
+    const ax = a.c.x, ay = a.c.y, bx = b.c.x, by = b.c.y, dur = this.P.speed, lift = this.h * 0.5;
+    sfx.whoosh();
+    const o = { t: 0 };
+    this.tweens.add({ targets: o, t: 1, duration: dur, ease: "Sine.easeInOut",
+      onUpdate: () => {
+        const t = o.t, arc = Math.sin(t * Math.PI) * lift;
+        a.c.setPosition(ax + (bx - ax) * t, ay + (by - ay) * t - arc);
+        b.c.setPosition(bx + (ax - bx) * t, by + (ay - by) * t + arc * 0.3);
+        a.c.setAngle(Math.sin(t * Math.PI) * 8);
+      },
+      onComplete: () => {
+        const H = unit(this).H;
+        a.c.setAngle(0);
+        [a, b].forEach(sp => { sp.c.setDepth(10 + sp.c.y / H * 5); dust(this, sp.c.x, sp.c.y, this.s * 0.8, 4); });
+        sfx.land();
+        this.time.delayedCall(180, () => this.doSwaps(k - 1, done));
+      } });
+  }
+
+  startFind(){
+    if (this.done) return;
+    this.phase = "find"; this.idle.poke();
+    this.talk(this.P.cats > 1 ? `Di mana ${["", "satu", "dua", "tiga"][this.P.cats]} kucingnya? Cari!` : "Di mana kucingnya? Ketuk!", { force: true });
+    this.mars.lookAt(this.spots[0].c.x);
+    if (this.firstTime && this.round === 1){
+      const sp = this.spots.find(o => o.cat && !o.found);
+      if (sp){ this.peek(sp, true); this.showHand(sp); }
+    }
+  }
+
+  tapSpot(spot){
+    if (this.done) return;
+    this.idle.poke();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    this.mars.lookAt(spot.c.x);
+    if (this.phase !== "find"){ this.rustle(spot, 0.4); return; }
+    if (spot.cat && !spot.found) return this.catFound(spot);
+    if (spot.found){ this.rustle(spot, 0.5); sfx.giggle(); return; }
+    this.wrong(spot);
+  }
+
+  catFound(spot){
+    const { U } = unit(this);
+    const c = spot.cat;
+    spot.found = true;
+    this.found++;
+    this.tweens.killTweensOf(spot.ears); spot.ears.y = spot.earDown; spot.peeking = false;
+    this.rustle(spot, 1.3);
+    // "Ciluk... ba!": kucing melompat keluar dengan wajah senang.
+    const yIn = spot.c.y - this.h * spot.top * 0.5, yOut = spot.c.y - this.h * spot.top * 0.92;
+    c.setTexture(c.key + "Happy").setVisible(true).setPosition(spot.c.x, yIn).setScale(c.bs * 0.4).setDepth(spot.c.depth + 0.5);
+    this.tweens.add({ targets: c, y: yOut - this.h * 0.35, scaleX: c.bs * 1.1, scaleY: c.bs * 1.15, duration: 260, ease: "Quad.easeOut" });
+    this.tweens.add({ targets: c, y: yOut, scaleX: c.bs, scaleY: c.bs, duration: 260, delay: 260, ease: "Bounce.easeOut",
+      onComplete: () => { if (c.active) this.tweens.add({ targets: c, angle: { from: -6, to: 6 }, duration: 380, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); } });
+    sfx.pop(); this.time.delayedCall(120, () => sfx.meow());
+    speak(pick(["Ciluk... ba!", "Ketemu!", "Ini dia!", "Ciluk ba! Hihi!"]), { interrupt: true });
+    burst(this, spot.c.x, yOut - this.h * 0.4, U, COLOR.kuning, 10);
+    for (let i = 0; i < 3; i++){
+      const hrt = this.add.star(spot.c.x + (i - 1) * U * 4, yOut - this.h * 0.5, 5, U * 0.9, U * 2, 0xFF8FB1).setDepth(40);
+      this.tweens.add({ targets: hrt, y: hrt.y - U * 12, alpha: 0, angle: 120, duration: 900, delay: i * 90, onComplete: () => hrt.destroy() });
+    }
+    popNumber(this, spot.c.x, yOut - this.h * 0.9, this.found, U);
+    this.dots.fill(this.found - 1, c.key + "Happy");
+    if (!this.mars.jumping) this.mars.react("happy");
+    // Semua kucing ronde ini ketemu?
+    if (this.spots.filter(o => o.cat && !o.found).length === 0){
+      this.phase = "party";
+      this.time.delayedCall(1100, () => this.endOfRound());
+    }
+  }
+
+  wrong(spot){
+    this.mistakes++; this.roundMiss++;
+    this.rustle(spot, 1);
+    sfx.boing();
+    // Kejutan lucu dari tempat yang kosong: kupu-kupu terbang keluar.
+    this.flutter(spot.c.x, spot.c.y - this.h * spot.top * 0.6, true);
+    this.talk(pick(["Kosong! Coba yang lain!", "Bukan di situ... cari lagi!", "Ups, cuma kupu-kupu!"]));
+    if (!this.mars.jumping) this.mars.react("no");
+    // Setelah dua kali salah, kucing yang asli mengintip dan mengeong sebagai bantuan.
+    if (this.roundMiss >= 2){
+      const hid = this.spots.filter(o => o.cat && !o.found);
+      if (hid.length) this.time.delayedCall(700, () => this.peek(hid[0], true));
+    }
+  }
+
+  flutter(x, y, big){
+    const { W, U } = unit(this);
+    if (!this.textures.exists("butterfly")) return;
+    const b = fit(this.add.image(x, y, "butterfly"), U * (big ? 9 : 6)).setDepth(big ? 45 : 7);
+    this.tweens.add({ targets: b, scaleX: b.scaleX * 0.4, duration: 110, yoyo: true, repeat: -1 });
+    const tx = big ? x + (Math.random() < 0.5 ? -1 : 1) * W * 0.3 : Math.random() * W;
+    this.tweens.add({ targets: b, x: tx, duration: big ? 1800 : 6000, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: b, y: -U * 10, duration: big ? 1800 : 6000, ease: big ? "Quad.easeIn" : "Linear", onComplete: () => b.destroy() });
+  }
+
+  endOfRound(){
+    if (this.done) return;
+    const { U } = unit(this);
+    // Kucing yang ketemu menari, lalu berlari kembali ke barisan.
+    this.cats.forEach((c, i) => {
+      this.tweens.killTweensOf(c);
+      c.setAngle(0).setScale(c.bs).setDepth(30);
+      this.tweens.add({ targets: c, y: c.y - U * 6, duration: 200, yoyo: true, repeat: 1, delay: i * 120, ease: "Quad.easeOut" });
+    });
+    this.spots.forEach(o => { o.cat = null; o.found = false; });
+    sfx.star();
+    if (this.round >= this.P.rounds) return this.time.delayedCall(700, () => this.finish());
+    this.time.delayedCall(800, () => {
+      const n = this.cats.length;
+      this.cats.forEach((c, i) => {
+        const x = n === 1 ? (this.lineX[0] + this.lineX[1]) / 2 : this.lineX[0] + (this.lineX[1] - this.lineX[0]) * i / (n - 1);
+        this.tweens.add({ targets: c, x, y: this.lineY, duration: 500, ease: "Quad.easeInOut", onComplete: () => c.setTexture(c.key) });
+      });
+      this.time.delayedCall(650, () => this.startRound());
+    });
+  }
+
+  finish(){
+    if (this.done) return;
+    this.done = true; this.phase = "done";
+    this.idle.stop();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const { U } = unit(this);
+    speak(pick(["Semua kucing ketemu! Kamu pandai mencari!", "Hore! Petak umpetnya kamu menang!"]));
+    this.mars.jump(this.mh * 0.3, { face: "happy", back: false });
+    this.cats.forEach((c, i) => this.tweens.add({ targets: c, y: c.y - U * 8, angle: 360, duration: 600, delay: i * 150, yoyo: true, ease: "Quad.easeOut" }));
+    const per = this.mistakes / this.total;
+    const stars = per <= 0.34 ? 3 : per <= 1 ? 2 : 1;
+    endRound(this, "umpet", stars, per <= 0.5 ? "win" : "ok", { count: this.found }, 2600);
+  }
+
+  showHand(sp){
+    const U = unit(this).U;
+    if (this.hand) this.hand.destroy();
+    this.hand = hintHand(this, U).setDepth(60).setPosition(sp.c.x + U * 2, sp.c.y - this.h * 0.4);
+  }
+
+  hint(){
+    if (this.done || this.phase !== "find") return;
+    const sp = this.spots.find(o => o.cat && !o.found); if (!sp) return;
+    this.peek(sp, true);
+    this.talk(pick(["Dengar... meong! Di mana ya?", "Lihat, ada telinga yang mengintip!"]), { force: true });
+    if (this.mistakes > 0 || this.round > 1) this.showHand(sp);
+  }
+
+  leave(){ this.done = true; goTo(this, "levels", { mission: "umpet" }); }
+
+  ujiStatus(){ return `umpet t${this.tier} L${this.level} ${this.kind} ronde=${this.round}/${this.P.rounds} ketemu=${this.found}/${this.total} salah=${this.mistakes} fase=${this.phase}`; }
+  ujiBot(){
+    if (this.done || this.phase !== "find") return;
+    const empty = this.spots.filter(o => !o.cat);
+    if (empty.length && Math.random() < 0.2) return this.tapSpot(empty[0]);
+    const sp = this.spots.find(o => o.cat && !o.found);
+    if (sp) this.tapSpot(sp);
+  }
+}
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Umpet: { get: () => Umpet, enumerable: true } });
 }
 };
 const __cache = {};

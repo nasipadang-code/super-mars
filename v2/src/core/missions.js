@@ -10,7 +10,8 @@ export const MISSION_INFO = {
   terbang: { house: "houseTerbang", name: "Terbang, Super Mars!" },
   dapur:   { house: "houseDapur",   name: "Dapur Pahlawan!" },
   jejak:   { house: "houseJejak",   name: "Jejak Pahlawan!" },
-  gigi:    { house: "houseJejak",   name: "Sikat Gigi Super!" }
+  gigi:    { house: "houseJejak",   name: "Sikat Gigi Super!" },
+  umpet:   { house: "houseJejak",   name: "Petak Umpet Kucing!" }
 };
 
 // Pujian yang menyebut apa yang baru saja dilakukan anak (bukan sekadar "bagus").
@@ -34,6 +35,7 @@ export function praise(info){
     case "dapur": return `Hebat! Kamu melayani ${n} pelanggan! Semua kucing kenyang!`;
     case "jejak": return info.set === "huruf" ? "Keren! Kamu menulis huruf seperti pahlawan!"
       : `Pintar! ${n} jejak selesai, Mars dapat banyak jeruk!`;
+    case "umpet": return `Ciluk ba! ${n} kucing ketemu semua! Matamu jeli sekali!`;
     case "gigi": return `Hebat! ${n} kuman kabur, gigi ${info.patient || "kucing"} bersih berkilau!`;
   }
   return "Hebat sekali!";
