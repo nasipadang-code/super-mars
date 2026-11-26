@@ -16,6 +16,9 @@ export function setup(game){
       s.input.on("pointerdown", p => { const d = s.add.circle(p.x, p.y, 10 * (game.scale.width / window.innerWidth), 0xff0000).setDepth(999); s.time.delayedCall(1500, () => d.destroy()); });
     }
   });
+  // ?ketuk=1: kisi titik kecil di atas kanvas. Klik pada titik diteruskan ke kanvas sebagai sentuhan di posisi itu,
+  // supaya alat uji bisa "menyentuh" bagian mana pun dari layar game.
+  if (params.get("ketuk") === "1") grid(game);
   const bot = params.get("bot") === "1";
   setInterval(() => {
     const s = game.scene.getScenes(true)[0];
@@ -64,4 +67,23 @@ function botBola(s){
   s.grab({ x: s.anchor.x, y: s.anchor.y });
   s.drag({ x: (s.anchor.x + px) / 2, y: (s.anchor.y + py) / 2 });
   setTimeout(() => { s.drag({ x: px, y: py }); setTimeout(() => s.release(), 200); }, 200);
+}
+
+function grid(game){
+  const N = 10, box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:10";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){
+    const b = document.createElement("button");
+    b.setAttribute("aria-label", `ketuk k${c}b${r}`);
+    b.style.cssText = `position:absolute;left:calc(${(c + 0.5) * 100 / N}% - 6px);top:calc(${(r + 0.5) * 100 / N}% - 6px);width:12px;height:12px;padding:0;border:0;border-radius:6px;background:rgba(255,0,255,.35);pointer-events:auto`;
+    b.addEventListener("click", e => {
+      e.preventDefault();
+      const rc = b.getBoundingClientRect(), x = rc.left + rc.width / 2, y = rc.top + rc.height / 2;
+      const opt = { clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y, bubbles: true, cancelable: true, button: 0, buttons: 1, view: window };
+      game.canvas.dispatchEvent(new MouseEvent("mousedown", opt));
+      setTimeout(() => { opt.buttons = 0; game.canvas.dispatchEvent(new MouseEvent("mouseup", opt)); window.dispatchEvent(new MouseEvent("mouseup", opt)); }, 80);
+    });
+    box.appendChild(b);
+  }
+  document.body.appendChild(box);
 }
