@@ -37,10 +37,12 @@ function env(g, t, a, peak, d, end = 0.0001){
   g.gain.exponentialRampToValueAtTime(peak, t + a);
   g.gain.exponentialRampToValueAtTime(end, t + a + d);
 }
+// J: geser nada acak kecil untuk efek yang sering diulang, supaya tidak terdengar seperti mesin.
+let J = 1;
 function tone(type, f0, f1, dur, vol, when = 0, bus = sfxBus){
   const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t);
-  if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  o.type = type; o.frequency.setValueAtTime(f0 * J, t);
+  if (f1) o.frequency.exponentialRampToValueAtTime(f1 * J, t + dur);
   env(g, t, 0.008, vol, dur);
   o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
 }
@@ -86,8 +88,20 @@ export const sfx = {
     env(g, t, 0.04, 0.3, 0.45); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.55); },
   splash(){ if (!ok()) return; noise(0.4, 0.4, "lowpass", 2500, 1, 0, sfxBus, 400); },
   giggle(){ if (!ok()) return; [880, 1047, 880, 1175].forEach((f, i) => tone("sine", f, f * 1.1, 0.08, 0.15, i * 0.1)); },
-  yawn(){ if (!ok()) return; tone("sawtooth", 300, 180, 0.9, 0.06); }
+  yawn(){ if (!ok()) return; tone("sawtooth", 300, 180, 0.9, 0.06); },
+  // mendarat setelah melompat: "duk" lembut
+  land(){ if (!ok()) return; tone("sine", 190, 90, 0.1, 0.16); },
+  // burung kecil di langit kota
+  chirp(){ if (!ok()) return; tone("sine", 2100, 2700, 0.06, 0.1); tone("sine", 2300, 3000, 0.06, 0.1, 0.09); },
+  // kotak kaget waktu bola datang
+  eek(){ if (!ok()) return; tone("triangle", 900, 1500, 0.1, 0.08); },
+  // layar berganti: gelembung besar
+  swoosh(){ if (!ok()) return; noise(0.3, 0.18, "bandpass", 700, 1, 0, sfxBus, 2200); tone("sine", 300, 700, 0.25, 0.08); }
 };
+for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek"]){
+  const fn = sfx[k];
+  sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
+}
 
 // ---------- musik: lagu riang pendek berulang, volume rendah ----------
 // Progresi C - G - Am - F, marimba + bas + shaker. 100 BPM, 8 ketukan per bar (seperdelapan).

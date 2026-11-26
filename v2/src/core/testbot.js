@@ -47,7 +47,7 @@ function botNyamuk(s){
 }
 
 function botBola(s){
-  if (s.done || s.ballState !== "ready" || !s.ball || s.ball.alpha < 1) return;
+  if (s.done || s.ballState !== "ready" || !s.ball || !s.ball.vis || s.ball.vis.scaleY < 0.9) return;
   // Bidik kotak paling atas yang belum jatuh (seperti anak yang membidik puncak menara).
   const left = s.crates.filter(k => !k.down && k.img.active);
   const target = left.sort((a, b) => a.img.y - b.img.y)[0];

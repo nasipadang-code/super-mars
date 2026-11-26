@@ -188,6 +188,72 @@ const kidFace = `<circle cx="60" cy="82" r="11" fill="#fff" stroke="${L}" stroke
   <circle cx="62" cy="84" r="6" fill="${L}"/><circle cx="102" cy="84" r="6" fill="${L}"/>
   <path d="M66 108 Q80 122 94 108" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 
+// ---------- Bagian tubuh untuk animasi ----------
+// Mars dan Si Kecil dipecah menjadi beberapa bagian (jubah, ekor, badan, kepala) supaya bisa bernapas,
+// berkedip, dan bergoyang sendiri-sendiri. Setiap bagian memakai koordinat gambar utuhnya (viewBox dipotong),
+// jadi posisi bagian di layar bisa dihitung dari angka yang sama dengan gambar aslinya.
+function part(ox, oy, w, h, body){
+  return { w, h, ox, oy, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${ox} ${oy} ${w} ${h}">${body}</svg>` };
+}
+const MARS_DEFS = `<defs>
+    <linearGradient id="cape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA640"/><stop offset="1" stop-color="#E0610A"/></linearGradient>
+    <radialGradient id="fur" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#C4CAD6"/><stop offset="0.6" stop-color="#9AA3B5"/><stop offset="1" stop-color="#7A8398"/></radialGradient>
+    <radialGradient id="eye" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#F2A516"/></radialGradient>
+  </defs>`;
+const marsHeadPart = face => part(0, 0, 200, 166, `${MARS_DEFS}
+  <path d="M44 74 L36 14 Q38 6 46 10 L88 44 Z" fill="url(#fur)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M156 74 L164 14 Q162 6 154 10 L112 44 Z" fill="url(#fur)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M50 56 L46 26 L72 46 Z" fill="#FF9DBA"/>
+  <path d="M150 56 L154 26 L128 46 Z" fill="#FF9DBA"/>
+  <ellipse cx="100" cy="96" rx="70" ry="60" fill="url(#fur)" stroke="${L}" stroke-width="6"/>
+  ${face}`);
+const marsBlinkFace = `${MASK}
+  <path d="M58 96 Q72 104 86 96" stroke="${L}" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M114 96 Q128 104 142 96" stroke="${L}" stroke-width="7" fill="none" stroke-linecap="round"/>
+  ${NOSE}
+  <path d="M86 128 Q93 136 100 128 Q107 136 114 128" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  ${WHISKERS}`;
+const MARS_PARTS = {
+  marsCape:  part(16, 106, 170, 144, `${MARS_DEFS}<path d="M58 128 Q100 112 142 128 L176 226 Q100 246 24 226 Z" fill="url(#cape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
+  marsTail:  part(138, 124, 60, 80, `${MARS_DEFS}<path d="M150 196 Q196 186 188 146 Q184 128 170 134 Q178 160 146 176 Z" fill="url(#fur)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
+  marsTorso: part(40, 124, 120, 124, `${MARS_DEFS}
+  <ellipse cx="100" cy="180" rx="56" ry="50" fill="url(#fur)" stroke="${L}" stroke-width="6"/>
+  <ellipse cx="100" cy="190" rx="32" ry="30" fill="#D9DEE7"/>
+  <path d="M100 166 l8 16 17 2 -13 11 4 17 -16 -9 -16 9 4 -17 -13 -11 17 -2 z" fill="#FFD23F" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="74" cy="226" rx="20" ry="12" fill="#B3BAC8" stroke="${L}" stroke-width="6"/>
+  <ellipse cx="126" cy="226" rx="20" ry="12" fill="#B3BAC8" stroke="${L}" stroke-width="6"/>`),
+  marsHead:       marsHeadPart(marsIdleFace),
+  marsHeadBlink:  marsHeadPart(marsBlinkFace),
+  marsHeadHappy:  marsHeadPart(marsHappyFace),
+  marsHeadWow:    marsHeadPart(marsWowFace),
+  marsHeadSleepy: marsHeadPart(marsSleepyFace)
+};
+const KID_DEFS = `<defs>
+    <linearGradient id="kcape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA640"/><stop offset="1" stop-color="#E0610A"/></linearGradient>
+    <radialGradient id="skin" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#FFE0C2"/><stop offset="1" stop-color="#F0B98E"/></radialGradient>
+  </defs>`;
+const kidHeadPart = face => part(20, 14, 120, 130, `${KID_DEFS}
+  <circle cx="80" cy="78" r="54" fill="url(#skin)" stroke="${L}" stroke-width="6"/>
+  <path d="M28 70 Q30 20 80 20 Q130 20 132 70 Q118 46 96 44 L104 28 L86 42 L78 24 L70 44 Q42 46 28 70 Z" fill="#3B2A22" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M30 74 Q80 56 130 74 L128 96 Q80 84 32 96 Z" fill="#FF8A1F" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+  ${face}
+  <ellipse cx="46" cy="106" rx="9" ry="6" fill="#FF8FB1" opacity="0.7"/><ellipse cx="114" cy="106" rx="9" ry="6" fill="#FF8FB1" opacity="0.7"/>`);
+const KID_MOUTH = `<path d="M66 108 Q80 122 94 108" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+const kidBlinkFace = `<path d="M50 82 Q60 90 70 82" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M90 82 Q100 90 110 82" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>${KID_MOUTH}`;
+const kidHappyFace = `<path d="M50 86 Q60 74 70 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M90 86 Q100 74 110 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M64 104 Q80 128 96 104 Z" fill="#C2185B" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`;
+const KID_PARTS = {
+  kidCape: part(14, 114, 132, 136, `${KID_DEFS}<path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
+  kidBody: part(42, 130, 76, 112, `
+  <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
+  <circle cx="80" cy="168" r="14" fill="#FFD23F" stroke="${L}" stroke-width="4"/>
+  <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
+  <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>`),
+  kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace)
+};
+
 // ---------- Nyamuk dan kupu-kupu ----------
 function mosquito(eyes, tint){
   const body = tint || "#6E5BA8";
@@ -242,6 +308,18 @@ function crate(c1, c2, mark){
 const MARK_STAR = `<path d="M55 34 l7 15 16 2 -12 11 4 16 -15 -8 -15 8 4 -16 -12 -11 16 -2 z" fill="#fff" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>`;
 const MARK_DOT = `<circle cx="55" cy="58" r="20" fill="#fff" stroke="${L}" stroke-width="4"/>`;
 const MARK_HEART = `<path d="M55 80 C20 58 34 30 55 46 C76 30 90 58 55 80 Z" fill="#fff" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>`;
+
+
+// Mata kecil yang ditempel di kotak (mengikuti kotak saat jatuh), supaya kotak terasa seperti tokoh.
+const crateEyes = inner => svg(64, 32, inner);
+const CRATE_EYES = {
+  crateEyes: crateEyes(`<circle cx="18" cy="16" r="11" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="46" cy="16" r="11" fill="#fff" stroke="${L}" stroke-width="4"/>
+    <circle cx="20" cy="18" r="5.5" fill="${L}"/><circle cx="48" cy="18" r="5.5" fill="${L}"/><circle cx="22" cy="15" r="2" fill="#fff"/><circle cx="50" cy="15" r="2" fill="#fff"/>`),
+  crateEyesBlink: crateEyes(`<path d="M8 16 Q18 22 28 16 M36 16 Q46 22 56 16" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`),
+  crateEyesWow: crateEyes(`<circle cx="18" cy="16" r="13" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="46" cy="16" r="13" fill="#fff" stroke="${L}" stroke-width="4"/>
+    <circle cx="18" cy="16" r="4" fill="${L}"/><circle cx="46" cy="16" r="4" fill="${L}"/>`),
+  crateEyesDizzy: crateEyes(`<g stroke="${L}" stroke-width="4" fill="none" stroke-linecap="round"><path d="M18 16 m-7 0 a7 7 0 1 1 7 7 a4 4 0 1 1 -3 -5"/><path d="M46 16 m-7 0 a7 7 0 1 1 7 7 a4 4 0 1 1 -3 -5"/></g>`)
+};
 
 const SLING = svg(120, 220, `
   <defs><linearGradient id="wd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8743A"/><stop offset="1" stop-color="#8A5022"/></linearGradient></defs>
@@ -326,7 +404,9 @@ const ART = {
   iconStar:    { w: 100, h: 100, svg: ICONS.star },
   iconCheck:   { w: 100, h: 100, svg: ICONS.check },
   iconZzz:     { w: 100, h: 100, svg: ICONS.zzz },
-  crane:       { w: 160, h: 160, svg: ICONS.crane }
+  crane:       { w: 160, h: 160, svg: ICONS.crane },
+  ...MARS_PARTS, ...KID_PARTS,
+  ...Object.fromEntries(Object.entries(CRATE_EYES).map(([k, v]) => [k, { w: 64, h: 32, svg: v }]))
 };
 
 function svgUrl(key){
@@ -640,10 +720,12 @@ function env(g, t, a, peak, d, end = 0.0001){
   g.gain.exponentialRampToValueAtTime(peak, t + a);
   g.gain.exponentialRampToValueAtTime(end, t + a + d);
 }
+// J: geser nada acak kecil untuk efek yang sering diulang, supaya tidak terdengar seperti mesin.
+let J = 1;
 function tone(type, f0, f1, dur, vol, when = 0, bus = sfxBus){
   const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t);
-  if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  o.type = type; o.frequency.setValueAtTime(f0 * J, t);
+  if (f1) o.frequency.exponentialRampToValueAtTime(f1 * J, t + dur);
   env(g, t, 0.008, vol, dur);
   o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
 }
@@ -689,8 +771,20 @@ const sfx = {
     env(g, t, 0.04, 0.3, 0.45); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.55); },
   splash(){ if (!ok()) return; noise(0.4, 0.4, "lowpass", 2500, 1, 0, sfxBus, 400); },
   giggle(){ if (!ok()) return; [880, 1047, 880, 1175].forEach((f, i) => tone("sine", f, f * 1.1, 0.08, 0.15, i * 0.1)); },
-  yawn(){ if (!ok()) return; tone("sawtooth", 300, 180, 0.9, 0.06); }
+  yawn(){ if (!ok()) return; tone("sawtooth", 300, 180, 0.9, 0.06); },
+  // mendarat setelah melompat: "duk" lembut
+  land(){ if (!ok()) return; tone("sine", 190, 90, 0.1, 0.16); },
+  // burung kecil di langit kota
+  chirp(){ if (!ok()) return; tone("sine", 2100, 2700, 0.06, 0.1); tone("sine", 2300, 3000, 0.06, 0.1, 0.09); },
+  // kotak kaget waktu bola datang
+  eek(){ if (!ok()) return; tone("triangle", 900, 1500, 0.1, 0.08); },
+  // layar berganti: gelembung besar
+  swoosh(){ if (!ok()) return; noise(0.3, 0.18, "bandpass", 700, 1, 0, sfxBus, 2200); tone("sine", 300, 700, 0.25, 0.08); }
 };
+for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek"]){
+  const fn = sfx[k];
+  sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
+}
 
 // ---------- musik: lagu riang pendek berulang, volume rendah ----------
 // Progresi C - G - Am - F, marimba + bas + shaker. 100 BPM, 8 ketukan per bar (seperdelapan).
@@ -839,7 +933,7 @@ function botNyamuk(s){
 }
 
 function botBola(s){
-  if (s.done || s.ballState !== "ready" || !s.ball || s.ball.alpha < 1) return;
+  if (s.done || s.ballState !== "ready" || !s.ball || !s.ball.vis || s.ball.vis.scaleY < 0.9) return;
   // Bidik kotak paling atas yang belum jatuh (seperti anak yang membidik puncak menara).
   const left = s.crates.filter(k => !k.down && k.img.active);
   const target = left.sort((a, b) => a.img.y - b.img.y)[0];
@@ -891,29 +985,49 @@ Object.defineProperties(__exp, { params: { get: () => params, enumerable: true }
 const { unit, sky, fit, text, COLOR, onResize } = __req("src/core/ui.js");
 const { unlock, setPrefs, startMusic, speak, sfx } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
+const { rig, goTo, wipeIn, breathe, sway, drifting, bird, grass } = __req("src/core/anim.js");
 
 class Title extends Phaser.Scene {
   constructor(){ super("title"); }
   create(){
     const { W, H, U, landscape } = unit(this);
     sky(this, COLOR.biruMuda, 0xFFF4E0);
-    fit(this.add.image(W - U * 16, U * 16, "sun"), U * 26);
+    wipeIn(this);
+    const sun = fit(this.add.image(W - U * 16, U * 16, "sun"), U * 26);
+    breathe(this, sun, 0.05, 1400); sway(this, sun, 6, 2600);
+    const clouds = [];
     for (let i = 0; i < 3; i++){
-      const c = fit(this.add.image(W * (0.12 + i * 0.27), H * (0.12 + (i % 2) * 0.1), "cloud"), U * 12).setAlpha(0.95);
-      this.tweens.add({ targets: c, x: c.x + U * 12, duration: 5000 + i * 1500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      const c = fit(this.add.image(W * (0.12 + i * 0.33), H * (0.12 + (i % 2) * 0.1), "cloud"), U * (10 + i % 2 * 4)).setAlpha(0.8 + (i % 2) * 0.15);
+      c.speed = 1.5 + (i % 2) * 1.5; clouds.push(c);
     }
+    drifting(this, clouds, U);
+    this.time.delayedCall(1200, () => bird(this, U, U * 22));
     const g = this.add.graphics();
     g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.25, H * 1.02, W * 0.9, H * 0.42); g.fillEllipse(W * 0.8, H * 1.04, W * 0.9, H * 0.38);
     g.fillStyle(COLOR.hijauTua, 1); g.fillEllipse(W * 0.5, H * 1.1, W * 1.3, H * 0.3);
+    for (let i = 0; i < 6; i++) grass(this, W * (0.06 + i * 0.18), H * (0.93 + (i % 2) * 0.03), U, 0x3E8F3A);
 
     const marsH = landscape ? H * 0.48 : H * 0.34;
-    const mars = fit(this.add.image(W * (landscape ? 0.3 : 0.5), H * (landscape ? 0.6 : 0.58), "mars"), marsH);
-    this.tweens.add({ targets: mars, y: mars.y - U * 3, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const mars = rig(this, "mars", W * (landscape ? 0.3 : 0.5), H * (landscape ? 0.6 : 0.58) + marsH / 2, marsH);
+    // Mars menyambut: sesekali melompat kecil atau menoleh.
+    const greet = this.time.addEvent({ delay: 2600, loop: true, callback: () => {
+      if (Math.random() < 0.5) mars.jump(marsH * 0.12, { face: "happy", quiet: true }); else mars.lookAt(Math.random() * W);
+    }});
 
     const tx = landscape ? W * 0.66 : W * 0.5, ty = landscape ? H * 0.32 : H * 0.18;
-    const t1 = text(this, tx, ty, "SUPER", U * 13, "#FFD23F");
-    const t2 = text(this, tx, ty + U * 13, "MARS", U * 16, "#FF8A1F");
-    this.tweens.add({ targets: [t1, t2], angle: { from: -3, to: 3 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    // Judul: setiap huruf melompat bergantian seperti gelombang.
+    const word = (str, y, size, color, d0) => {
+      const letters = [...str].map(ch => text(this, 0, y, ch, size, color));
+      const gap = size * 0.06, total = letters.reduce((a, l) => a + l.width, 0) + gap * (letters.length - 1);
+      let x = tx - total / 2;
+      letters.forEach((l, i) => {
+        l.x = x + l.width / 2; x += l.width + gap;
+        l.setAngle(-4);
+        this.tweens.add({ targets: l, y: y - size * 0.16, angle: 4, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: d0 + i * 110 });
+      });
+    };
+    word("SUPER", ty, U * 13, "#FFD23F", 0);
+    word("MARS", ty + U * 14, U * 16, "#FF8A1F", 300);
 
     // Tombol main besar. Ketuk di mana saja juga mulai (balita belum tentu tepat sasaran).
     const py = landscape ? H * 0.72 : H * 0.86, px = landscape ? W * 0.66 : W * 0.5, r = U * 13;
@@ -928,14 +1042,11 @@ class Title extends Phaser.Scene {
     this.input.once("pointerup", () => {
       if (going) return; going = true;
       unlock(); setPrefs(data(this.game).settings); startMusic(); sfx.meow();
-      this.tweens.killTweensOf(mars);
-      mars.setTexture("marsHappy");
+      greet.remove();
       speak("Ayo, Super Mars! Kita ke Kota Jeruk!");
-      this.tweens.add({ targets: mars, y: mars.y - U * 14, duration: 300, yoyo: true });
-      this.time.delayedCall(700, () => {
-        this.cameras.main.fadeOut(300, 255, 255, 255);
-        this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("city"));
-      });
+      mars.jumping = false; this.tweens.killTweensOf(mars); mars.setScale(mars.base); mars.y = mars.homeY;
+      mars.jump(marsH * 0.3, { face: "happy", back: false });
+      this.time.delayedCall(800, () => goTo(this, "city"));
     });
     onResize(this, () => { if (!going) this.scene.restart(); });
   }
@@ -969,6 +1080,319 @@ function saveNow(game){ save(data(game)); }
 
 Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
 },
+"src/core/anim.js": function(__exp, __req){
+// Animasi yang membuat tokoh dan dunia terasa hidup.
+// Prinsip yang dipakai (riset Fase 5): tokoh tidak pernah diam total (napas, kedip, ekor bergoyang),
+// squash & stretch yang menjaga volume, ancang-ancang sebelum melompat, bagian yang "tertinggal" (ekor, jubah),
+// reaksi wajah yang jelas, dan efek kecil (debu, bintang, getar) yang singkat. Semua dibuat ringan untuk HP kelas menengah.
+const { ART } = __req("src/core/art.js");
+const { unit, COLOR, text } = __req("src/core/ui.js");
+const { sfx } = __req("src/core/audio.js");
+
+const TAU = Math.PI * 2;
+
+// ---------- tokoh bertulang (Mars dan Si Kecil) ----------
+// px, py: titik putar bagian itu, dalam koordinat gambar utuh.
+const RIGS = {
+  mars: {
+    w: 200, h: 250,
+    parts: [
+      { name: "cape", key: "marsCape", px: 100, py: 118 },
+      { name: "tail", key: "marsTail", px: 150, py: 186 },
+      { name: "body", key: "marsTorso", px: 100, py: 246 },
+      { name: "head", key: "marsHead", px: 100, py: 150 }
+    ],
+    faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy" },
+    alias: { mars: "idle", marsHappy: "happy", marsWow: "wow", marsSleepy: "sleepy" }
+  },
+  kid: {
+    w: 160, h: 250,
+    parts: [
+      { name: "cape", key: "kidCape", px: 80, py: 122 },
+      { name: "body", key: "kidBody", px: 80, py: 240 },
+      { name: "head", key: "kidHead", px: 80, py: 128 }
+    ],
+    faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHead", sleepy: "kidHeadBlink" },
+    alias: { kid: "idle" }
+  }
+};
+
+// Membuat tokoh di (x, y) = titik di bawah kaki, setinggi h piksel.
+// Hasilnya Container dengan: setFace / setTexture (nama lama tetap bisa dipakai), jump, react, lookAt, hitArea.
+function rig(scene, type, x, y, h, face = "idle"){
+  const R = RIGS[type];
+  const c = scene.add.container(x, y);
+  const p = {};
+  for (const d of R.parts){
+    const a = ART[d.key], k = scene.textures.get(d.key).getSourceImage().width / a.w;
+    const img = scene.add.image(d.px - R.w / 2, d.py - R.h, d.key)
+      .setOrigin((d.px - a.ox) / a.w, (d.py - a.oy) / a.h).setScale(1 / k);
+    img.bx = img.x; img.by = img.y; img.bs = 1 / k;
+    c.add(img); p[d.name] = img;
+  }
+  c.parts = p;
+  c.base = h / R.h;
+  c.setScale(c.base);
+  c.rigH = h; c.homeY = y;
+  c.restFace = R.alias[face] || face;
+  c.face = c.restFace;
+  c.blinking = false;
+  c.calm = 1;           // 1 biasa, kurang dari 1 = mengantuk (gerak lambat)
+  c.look = 0; c.lookT = 0;
+  c.extra = { head: 0, lean: 0 }; // dipakai tween reaksi (geleng kepala, condong)
+
+  const show = () => p.head.setTexture(c.blinking ? R.faces.blink : (R.faces[c.face] || R.faces.idle));
+  c.setFace = f => { c.face = R.alias[f] || f; show(); return c; };
+  c.setTexture = c.setFace;
+  c.rest = f => { c.restFace = R.alias[f] || f; return c.setFace(c.restFace); };
+  show();
+
+  // Kotak sentuh seukuran gambar (titik 0,0 wadah ada di kaki).
+  c.setSize(R.w, R.h);
+  c.hitArea = () => c.setInteractive(new Phaser.Geom.Rectangle(0, -R.h / 2, R.w, R.h), Phaser.Geom.Rectangle.Contains);
+
+  // Kepala menoleh sedikit ke arah benda (misalnya nyamuk yang terbang).
+  c.lookAt = wx => { c.lookT = Phaser.Math.Clamp((wx - c.x) / (scene.scale.width * 0.5), -1, 1) * 9; };
+
+  // Gerak diam: napas, kepala mengangguk pelan, ekor dan jubah bergoyang dengan irama berbeda.
+  const phase = Math.random() * 10;
+  let prevY = y, vy = 0;
+  const tick = (time, delta) => {
+    if (!c.active) return;
+    const dt = Math.min(delta, 50) / 1000, t = time / 1000 * c.calm + phase;
+    vy += (((c.y - prevY) / (dt || 0.016)) / (c.rigH || 1) - vy) * 0.25; prevY = c.y; // kecepatan dalam "tinggi tubuh per detik"
+    const br = Math.sin(t * TAU / 1.9);
+    const deep = c.calm < 1 ? 1.8 : 1;
+    p.body.scaleY = p.body.bs * (1 + 0.035 * br * deep);
+    p.body.scaleX = p.body.bs * (1 - 0.016 * br * deep);
+    p.head.y = p.head.by - 3.6 * br * deep;
+    c.look += (c.lookT - c.look) * Math.min(1, dt * 5);
+    p.head.angle = Math.sin(t * TAU / 3.3) * 2.5 + c.look + c.extra.head;
+    const move = Phaser.Math.Clamp(vy, -3, 3);
+    if (p.tail) p.tail.angle = Math.sin(t * TAU / 1.4) * 12 * c.calm + move * 10;
+    p.cape.angle = Math.sin(t * TAU / 2.4 + 1) * 2.5 + c.extra.lean * 0.5;
+    p.cape.scaleY = p.cape.bs * (1 - move * 0.05);
+    p.cape.x = p.cape.bx - move * 3;
+    c.angle = c.extra.lean;
+  };
+  scene.events.on("update", tick);
+  const off = () => scene.events.off("update", tick);
+  c.once("destroy", off);
+  scene.events.once("shutdown", off);
+
+  // Kedip acak, kadang dua kali.
+  const blink = () => {
+    if (!c.active) return;
+    if (c.face === "idle" || c.face === "wow"){
+      const once = after => { c.blinking = true; show(); scene.time.delayedCall(110, () => { if (!c.active) return; c.blinking = false; show(); after && after(); }); };
+      once(Math.random() < 0.25 ? () => scene.time.delayedCall(140, () => c.active && once()) : null);
+    }
+    scene.time.delayedCall(1800 + Math.random() * 3200, blink);
+  };
+  scene.time.delayedCall(600 + Math.random() * 2000, blink);
+
+  // Lompat: ancang-ancang (gepeng), melesat (memanjang), diam sebentar di puncak, turun, mendarat (gepeng) lalu memantul.
+  c.jump = (height = h * 0.22, opts = {}) => {
+    if (c.jumping) return false;
+    c.jumping = true;
+    const y0 = c.y, s = c.base;
+    if (opts.face) c.setFace(opts.face);
+    scene.tweens.chain({ targets: c, tweens: [
+      { scaleX: s * 1.12, scaleY: s * 0.84, duration: 90, ease: "Quad.easeOut" },
+      { y: y0 - height, scaleX: s * 0.9, scaleY: s * 1.12, duration: opts.up || 230, ease: "Quad.easeOut" },
+      { scaleX: s, scaleY: s, duration: 70 },
+      { y: y0, scaleX: s * 0.95, scaleY: s * 1.05, duration: opts.down || 190, ease: "Quad.easeIn" },
+      { scaleX: s * 1.18, scaleY: s * 0.82, duration: 70, ease: "Quad.easeOut",
+        onStart: () => { dust(scene, c.x, y0, h); if (!opts.quiet) sfx.land(); } },
+      { scaleX: s, scaleY: s, duration: 240, ease: "Back.easeOut",
+        onComplete: () => { c.jumping = false; if (opts.face && opts.back !== false) c.setFace(c.restFace); opts.done && opts.done(); } }
+    ]});
+    return true;
+  };
+
+  // Reaksi singkat: "happy" melompat gembira, "wow" kaget (tersentak), "no" menggeleng lembut.
+  c.react = kind => {
+    if (kind === "happy") return c.jump(h * 0.2, { face: "happy" });
+    if (kind === "wow"){
+      c.setFace("wow");
+      if (!c.jumping){
+        const s = c.base;
+        scene.tweens.chain({ targets: c, tweens: [
+          { scaleX: s * 0.9, scaleY: s * 1.12, duration: 80, ease: "Quad.easeOut" },
+          { scaleX: s, scaleY: s, duration: 260, ease: "Back.easeOut" }
+        ]});
+      }
+      scene.time.delayedCall(700, () => { if (c.active && c.face === "wow") c.setFace(c.restFace); });
+      return true;
+    }
+    if (kind === "no"){
+      c.setFace("wow");
+      scene.tweens.add({ targets: c.extra, head: { from: -10, to: 10 }, duration: 110, yoyo: true, repeat: 2,
+        onComplete: () => { c.extra.head = 0; if (c.active) c.setFace(c.restFace); } });
+      return true;
+    }
+  };
+  return c;
+}
+
+// ---------- efek kecil ----------
+// Debu bulat di kaki saat mendarat.
+function dust(scene, x, y, size, n = 6){
+  for (let i = 0; i < n; i++){
+    const dir = i % 2 ? 1 : -1, r = size * (0.04 + Math.random() * 0.035);
+    const d = scene.add.circle(x + dir * size * 0.12, y - r * 0.4, r, 0xffffff, 0.9);
+    scene.tweens.add({ targets: d, x: d.x + dir * size * (0.15 + Math.random() * 0.22), y: d.y - size * (0.02 + Math.random() * 0.07),
+      scale: 1.7, alpha: 0, duration: 380 + Math.random() * 220, ease: "Quad.easeOut", onComplete: () => d.destroy() });
+  }
+}
+
+// Bintang "PLAK" bergerigi di titik tepukan: muncul cepat, membesar, lalu hilang.
+function impact(scene, x, y, U, color = COLOR.kuning){
+  const s = scene.add.star(x, y, 9, U * 4, U * 9, color).setStrokeStyle(U * 0.6, COLOR.garis).setDepth(40).setScale(0.3).setAngle(Math.random() * 40);
+  const w = scene.add.star(x, y, 9, U * 2, U * 4.5, 0xffffff).setDepth(41).setScale(0.3).setAngle(s.angle);
+  scene.tweens.add({ targets: [s, w], scale: 1.15, duration: 90, ease: "Back.easeOut" });
+  scene.tweens.add({ targets: [s, w], alpha: 0, scale: 1.4, duration: 220, delay: 150, onComplete: () => { s.destroy(); w.destroy(); } });
+}
+
+// Cincin yang melebar (benturan, ketukan).
+function ring(scene, x, y, U, color = 0xffffff, r = 3){
+  const o = scene.add.circle(x, y, U * r, 0xffffff, 0).setStrokeStyle(U * 0.7, color).setDepth(30);
+  scene.tweens.add({ targets: o, scale: 2.4, alpha: 0, duration: 320, ease: "Quad.easeOut", onComplete: () => o.destroy() });
+}
+
+// Angka besar yang muncul lalu melayang naik, supaya anak melihat hitungan, bukan hanya mendengar.
+function popNumber(scene, x, y, n, U, color = "#FFD23F"){
+  const t = text(scene, x, y, String(n), U * 11, color).setDepth(45).setScale(0.2);
+  scene.tweens.chain({ targets: t, tweens: [
+    { scaleX: 1.25, scaleY: 0.85, duration: 120, ease: "Quad.easeOut" },
+    { scaleX: 0.9, scaleY: 1.15, duration: 110 },
+    { scaleX: 1, scaleY: 1, duration: 140, ease: "Back.easeOut" },
+    { y: y - U * 14, alpha: 0, duration: 700, delay: 250, ease: "Quad.easeIn", onComplete: () => t.destroy() }
+  ]});
+  return t;
+}
+
+// ---------- gerak latar ----------
+// Bergoyang pelan bolak-balik (pohon, bunga, balon, rumput). Titik putar = titik asal objek.
+function sway(scene, obj, deg = 3, dur = 1600){
+  obj.setAngle(-deg);
+  return scene.tweens.add({ targets: obj, angle: deg, duration: dur * (0.85 + Math.random() * 0.3), yoyo: true, repeat: -1,
+    ease: "Sine.easeInOut", delay: Math.random() * dur });
+}
+
+// "Bernapas": memanjang dan memendek bergantian, volume tetap terasa sama.
+function breathe(scene, obj, amt = 0.04, dur = 1200, delay = 0){
+  const sx = obj.scaleX, sy = obj.scaleY;
+  return scene.tweens.add({ targets: obj, scaleY: sy * (1 + amt), scaleX: sx * (1 - amt * 0.6), duration: dur, yoyo: true, repeat: -1,
+    ease: "Sine.easeInOut", delay });
+}
+
+// Rumput kecil di (x, y) yang bergoyang.
+function grass(scene, x, y, U, color = COLOR.hijauTua){
+  const g = scene.add.graphics({ x, y });
+  g.fillStyle(color, 1);
+  g.fillTriangle(-U * 1.6, 0, -U * 0.6, 0, -U * 1.8, -U * 3.2);
+  g.fillTriangle(-U * 0.5, 0, U * 0.5, 0, 0, -U * 4.2);
+  g.fillTriangle(U * 0.6, 0, U * 1.6, 0, U * 1.9, -U * 3);
+  sway(scene, g, 7, 1300);
+  return g;
+}
+
+// Burung kecil yang sesekali terbang melintas. Bisa disentuh: bercuit dan terbang naik.
+function bird(scene, U, y, depth = 2){
+  const { W } = unit(scene);
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const b = scene.add.container(dir > 0 ? -U * 8 : W + U * 8, y).setDepth(depth);
+  const wing = side => {
+    const g = scene.add.graphics();
+    g.lineStyle(U * 0.9, COLOR.garis, 1);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(side * U * 1.6, -U * 1.3); g.lineTo(side * U * 3.4, -U * 0.4); g.strokePath();
+    return g;
+  };
+  const wl = wing(-1), wr = wing(1);
+  const body = scene.add.ellipse(0, U * 0.2, U * 2.2, U * 1.5, 0xFF8A1F).setStrokeStyle(U * 0.4, COLOR.garis);
+  b.add([wl, wr, body]);
+  scene.tweens.add({ targets: [wl, wr], scaleY: -0.6, duration: 170, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  const span = W + U * 16, dur = 9000 + Math.random() * 4000;
+  scene.tweens.add({ targets: b, x: b.x + dir * span, duration: dur, onComplete: () => b.destroy() });
+  scene.tweens.add({ targets: b, y: y - U * 3, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  b.setSize(U * 10, U * 8).setInteractive();
+  b.on("pointerdown", () => {
+    sfx.chirp();
+    scene.tweens.killTweensOf(b);
+    scene.tweens.add({ targets: [wl, wr], scaleY: -0.6, duration: 70, yoyo: true, repeat: -1 });
+    scene.tweens.add({ targets: b, y: -U * 12, x: b.x + dir * U * 20, angle: -dir * 20, duration: 900, ease: "Quad.easeIn", onComplete: () => b.destroy() });
+  });
+  return b;
+}
+
+// Daun atau kelopak bunga yang jatuh melayang. Jumlahnya dibatasi supaya tetap ringan.
+function leaves(scene, U, opts = {}){
+  const { W, H } = unit(scene);
+  const cols = opts.colors || [0xFF8A1F, 0x7ED36B, 0xFF8FB1, 0xFFD23F];
+  const max = opts.max || 5, bottom = opts.bottom || H;
+  let alive = 0;
+  const one = () => {
+    if (alive >= max) return;
+    alive++;
+    const x = Math.random() * W, l = scene.add.ellipse(x, -U * 3, U * 1.4, U * 2.4, cols[Math.floor(Math.random() * cols.length)]).setDepth(opts.depth || 3);
+    const dur = 7000 + Math.random() * 4000;
+    scene.tweens.add({ targets: l, y: bottom - U * (2 + Math.random() * 6), duration: dur, ease: "Sine.easeIn",
+      onComplete: () => scene.tweens.add({ targets: l, alpha: 0, duration: 800, onComplete: () => { l.destroy(); alive--; } }) });
+    scene.tweens.add({ targets: l, x: x + U * (6 + Math.random() * 6), duration: 1400 + Math.random() * 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    scene.tweens.add({ targets: l, angle: 160, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  };
+  return scene.time.addEvent({ delay: opts.every || 1600, loop: true, callback: one });
+}
+
+// Awan yang terus berjalan pelan ke kanan lalu muncul lagi dari kiri. Awan kecil lebih lambat (seolah lebih jauh).
+function drifting(scene, clouds, U){
+  const { W } = unit(scene);
+  const tick = (time, delta) => {
+    const dt = Math.min(delta, 50) / 1000;
+    for (const c of clouds){
+      if (!c.active) continue;
+      c.x += c.speed * U * dt;
+      if (c.x - c.displayWidth / 2 > W) c.x = -c.displayWidth / 2;
+    }
+  };
+  scene.events.on("update", tick);
+  scene.events.once("shutdown", () => scene.events.off("update", tick));
+}
+
+// ---------- pindah layar: gelembung oranye dan kuning ----------
+// Keluar: dua lingkaran tumbuh dari titik sentuh menutup layar. Masuk: lingkaran mengecil membuka layar baru.
+function goTo(scene, key, info, x, y){
+  if (scene.__going) return false;
+  scene.__going = true;
+  const { W, H } = unit(scene);
+  if (x === undefined){ x = W / 2; y = H / 2; }
+  const R = Math.max(Math.hypot(x, y), Math.hypot(W - x, y), Math.hypot(x, H - y), Math.hypot(W - x, H - y)) + 10;
+  // Penghalang sentuhan selama pindah layar.
+  scene.add.zone(0, 0, W, H).setOrigin(0).setDepth(999).setInteractive();
+  sfx.swoosh();
+  [COLOR.oranye, COLOR.kuning].forEach((col, i) => {
+    const o = scene.add.circle(x, y, R, col).setDepth(1000 + i).setScale(0.001);
+    scene.tweens.add({ targets: o, scale: 1, duration: 360, delay: i * 80, ease: "Cubic.easeIn",
+      onComplete: i ? () => { scene.game.registry.set("wipe", true); scene.scene.start(key, info); } : null });
+  });
+  return true;
+}
+
+function wipeIn(scene){
+  scene.__going = false;
+  if (!scene.game.registry.get("wipe")) return;
+  scene.game.registry.set("wipe", false);
+  const { W, H } = unit(scene);
+  const R = Math.hypot(W, H) / 2 + 10;
+  [COLOR.oranye, COLOR.kuning].forEach((col, i) => {
+    const o = scene.add.circle(W / 2, H / 2, R, col).setDepth(1000 + i);
+    scene.tweens.add({ targets: o, scale: 0.001, duration: 380, delay: (1 - i) * 90 + 40, ease: "Cubic.easeOut", onComplete: () => o.destroy() });
+  });
+}
+
+Object.defineProperties(__exp, { rig: { get: () => rig, enumerable: true }, dust: { get: () => dust, enumerable: true }, impact: { get: () => impact, enumerable: true }, ring: { get: () => ring, enumerable: true }, popNumber: { get: () => popNumber, enumerable: true }, sway: { get: () => sway, enumerable: true }, breathe: { get: () => breathe, enumerable: true }, grass: { get: () => grass, enumerable: true }, bird: { get: () => bird, enumerable: true }, leaves: { get: () => leaves, enumerable: true }, drifting: { get: () => drifting, enumerable: true }, goTo: { get: () => goTo, enumerable: true }, wipeIn: { get: () => wipeIn, enumerable: true } });
+},
 "src/scenes/city.js": function(__exp, __req){
 // Kota Jeruk: layar utama. Dua rumah misi, kota yang tumbuh dari bintang, dan banyak benda yang bisa disentuh.
 const { unit, sky, fit, text, COLOR, iconButton, holdButton, burst, starCounter, onResize, FONT, tapGuard } = __req("src/core/ui.js");
@@ -976,6 +1400,7 @@ const { sfx, speak, setPrefs, startMusic, pick, hush } = __req("src/core/audio.j
 const { data, saveNow } = __req("src/core/progress.js");
 const { DECOR, unlockedDecor, reset } = __req("src/core/save.js");
 const { PALETTE } = __req("src/core/art.js");
+const { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } = __req("src/core/anim.js");
 
 const REST_MINUTES = 20;
 
@@ -984,19 +1409,29 @@ class City extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.lastCraneTalk = 0;
-    this.cameras.main.fadeIn(250, 255, 255, 255);
+    this.lastCraneTalk = 0; this.resting = false;
+    wipeIn(this);
     startMusic();
     sky(this, COLOR.biruMuda, 0xFFF4E0);
 
     // Matahari dan awan bisa disentuh.
-    const sun = fit(this.add.image(W - U * 15, U * 30, "sun"), U * 22).setInteractive({ useHandCursor: true });
+    // Matahari "bernapas" dan bergoyang pelan di wadahnya; disentuh: berputar sambil tertawa.
+    const sunBox = this.add.container(W - U * 15, U * 30);
+    const sun = fit(this.add.image(0, 0, "sun"), U * 22).setInteractive({ useHandCursor: true });
+    sunBox.add(sun);
+    breathe(this, sunBox, 0.05, 1400); sway(this, sunBox, 6, 2600);
     sun.on("pointerdown", () => { sfx.giggle(); this.tweens.add({ targets: sun, angle: sun.angle + 360, duration: 700, ease: "Back.easeOut" }); });
-    for (let i = 0; i < 3; i++){
-      const c = fit(this.add.image(W * (0.12 + i * 0.3), U * (14 + (i % 2) * 10), "cloud"), U * 11).setInteractive();
-      this.tweens.add({ targets: c, x: c.x + U * 10, duration: 6000 + i * 1200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    // Awan berjalan terus. Yang kecil dan pucat lebih lambat, seolah lebih jauh.
+    const clouds = [];
+    [[0.1, 12, 9, 0.7, 1.2], [0.45, 20, 13, 0.95, 2.6], [0.75, 10, 8, 0.65, 1], [0.95, 26, 11, 0.9, 2]].forEach(([fx, fy, sz, al, sp]) => {
+      const c = fit(this.add.image(W * fx, U * fy, "cloud"), U * sz).setAlpha(al).setInteractive();
+      c.speed = sp; clouds.push(c);
       c.on("pointerdown", () => { sfx.pop(); this.tweens.add({ targets: c, scaleX: c.scaleX * 1.25, scaleY: c.scaleY * 0.8, duration: 120, yoyo: true }); });
-    }
+    });
+    drifting(this, clouds, U);
+    // Burung sesekali melintas; bisa disentuh.
+    this.time.delayedCall(1800, () => bird(this, U, U * (12 + Math.random() * 14)));
+    this.time.addEvent({ delay: 8000, loop: true, callback: () => bird(this, U, U * (10 + Math.random() * 18)) });
 
     // Tanah dan jalan.
     const horizon = landscape ? H * 0.45 : H * 0.4;
@@ -1005,6 +1440,9 @@ class City extends Phaser.Scene {
     g.fillRect(0, horizon + U * 6, W, H);
     g.fillStyle(0xF6D7A7, 1); g.fillRoundedRect(-U * 10, H - U * 22, W + U * 20, U * 14, U * 7);
     g.fillStyle(0xffffff, 0.8); for (let x = U * 4; x < W; x += U * 16) g.fillRoundedRect(x, H - U * 16, U * 8, U * 2, U);
+    // Rumput yang bergoyang tertiup angin.
+    for (let x = U * 6; x < W; x += Math.max(U * 22, W / 8)) grass(this, x + Math.random() * U * 6, H - U * 23, U);
+    for (let x = U * 14; x < W; x += Math.max(U * 30, W / 6)) grass(this, x, horizon + U * 9 + Math.random() * U * 4, U, 0x5BB54E);
 
     // Petak kota: hiasan terbuka setiap 5 bintang; petak yang belum terbuka menampilkan derek pembangunan.
     this.plots = [];
@@ -1031,12 +1469,21 @@ class City extends Phaser.Scene {
 
     // Mars dan Si Kecil di tengah. Disentuh: melompat dan mengeong.
     const ch = landscape ? H * 0.32 : H * 0.2, cy = landscape ? H * 0.8 : H * 0.82;
-    const kid = fit(this.add.image(W * 0.5 - ch * 0.38, cy, "kid"), ch * 0.85).setInteractive();
-    const mars = fit(this.add.image(W * 0.5 + ch * 0.22, cy, "mars"), ch).setInteractive();
-    this.mars = mars;
-    this.tweens.add({ targets: [mars, kid], y: "-=" + U * 1.5, duration: 800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    mars.on("pointerdown", () => this.hop(mars, "marsHappy", "mars", () => { sfx.meow(); speak(pick(["Halo! Aku Super Mars!", "Meong! Ayo main!", "Aku suka jeruk!"])); }));
-    kid.on("pointerdown", () => this.hop(kid, null, null, () => { sfx.giggle(); speak(pick(["Hai, pahlawan cilik!", "Kamu hebat!"])); }));
+    const kid = rig(this, "kid", W * 0.5 - ch * 0.38, cy + ch * 0.425, ch * 0.85).hitArea();
+    const mars = rig(this, "mars", W * 0.5 + ch * 0.22, cy + ch * 0.5, ch).hitArea();
+    this.mars = mars; this.kid = kid;
+    mars.on("pointerdown", () => { if (mars.react("happy")){ sfx.meow(); speak(pick(["Halo! Aku Super Mars!", "Meong! Ayo main!", "Aku suka jeruk!"])); kid.lookAt(mars.x); } });
+    kid.on("pointerdown", () => { if (kid.jump(ch * 0.2, { face: "happy" })){ sfx.giggle(); speak(pick(["Hai, pahlawan cilik!", "Kamu hebat!"])); mars.lookAt(kid.x); } });
+    // Sesekali mereka menoleh atau melompat kecil sendiri, supaya kota terasa hidup walau tidak disentuh.
+    this.time.addEvent({ delay: 3500, loop: true, callback: () => {
+      if (this.resting) return;
+      const r = Math.random();
+      if (r < 0.45){ mars.lookAt(Math.random() * W); kid.lookAt(Math.random() * W); }
+      else if (r < 0.6) kid.jump(ch * 0.1, { quiet: true });
+      else if (r < 0.7) mars.jump(ch * 0.08, { quiet: true });
+      else { mars.lookAt(mars.x); kid.lookAt(kid.x); }
+    }});
+    leaves(this, U, { max: 4, every: 2400, bottom: H - U * 8 });
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
     this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
@@ -1055,20 +1502,10 @@ class City extends Phaser.Scene {
     onResize(this, () => this.scene.restart());
   }
 
-  hop(obj, faceTex, backTex, fx){
-    if (obj.hopping) return; obj.hopping = true;
-    fx && fx();
-    if (faceTex) obj.setTexture(faceTex);
-    const U = unit(this).U;
-    this.tweens.add({ targets: obj, y: obj.y - U * 8, duration: 220, yoyo: true, ease: "Quad.easeOut", onComplete: () => {
-      obj.hopping = false; if (backTex) obj.setTexture(backTex);
-    }});
-  }
-
   house(key, x, y, size, scene, name, tier){
     const h = fit(this.add.image(x, y, key), size).setInteractive({ useHandCursor: true });
     h.baseScale = h.scale;
-    this.tweens.add({ targets: h, scale: h.scale * 1.05, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: scene === "bola" ? 350 : 0 });
+    breathe(this, h, 0.04, 800, scene === "bola" ? 400 : 0);
     // Bintang kecil di atap menunjukkan tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
     const U = unit(this).U;
     for (let i = 0; i < tier; i++) fit(this.add.image(x - (tier - 1) * U * 2.6 + i * U * 5.2, y + size * 0.56, "iconStar"), U * 5);
@@ -1078,19 +1515,19 @@ class City extends Phaser.Scene {
       sfx.tap(); speak(name);
       this.tweens.killTweensOf(h);
       this.tweens.add({ targets: h, scaleX: h.baseScale * 1.15, scaleY: h.baseScale * 0.9, duration: 120, yoyo: true });
-      this.time.delayedCall(650, () => {
-        this.cameras.main.fadeOut(250, 255, 255, 255);
-        this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(scene));
-      });
+      this.mars.react("happy"); this.kid.jump(unit(this).U * 4, { face: "happy", quiet: true });
+      this.time.delayedCall(650, () => goTo(this, scene, undefined, x, y));
     });
   }
 
   crane(x, y, U){
-    const c = fit(this.add.image(x, y - U * 4, "crane"), U * 9).setAlpha(0.6).setInteractive();
+    const c = fit(this.add.image(x, y + U * 0.5, "crane"), U * 9).setOrigin(0.5, 1).setAlpha(0.6).setInteractive();
     c.baseScale = c.scale;
+    sway(this, c, 1.5, 2200);
     c.on("pointerdown", () => {
       sfx.soft();
-      this.tweens.add({ targets: c, angle: { from: -8, to: 8 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
+      this.tweens.killTweensOf(c);
+      this.tweens.add({ targets: c, angle: { from: -8, to: 8 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => sway(this, c, 1.5, 2200) });
       const now = this.time.now;
       if (!this.lastCraneTalk || now - this.lastCraneTalk > 5000){ this.lastCraneTalk = now; speak("Sedang dibangun. Kumpulkan bintang, ya!"); }
     });
@@ -1100,7 +1537,7 @@ class City extends Phaser.Scene {
   decor(i, x, y, U){
     const kind = DECOR[i];
     let obj;
-    if (kind === "pohon jeruk") obj = fit(this.add.image(x, y - U * 6, "tree"), U * 15);
+    if (kind === "pohon jeruk") obj = fit(this.add.image(x, y + U * 1.5, "tree"), U * 15).setOrigin(0.5, 1);
     else if (kind === "tumpukan jeruk"){
       obj = this.add.container(x, y);
       [[-3, 0], [3, 0], [0, -4.5]].forEach(([dx, dy]) => obj.add(fit(this.add.image(dx * U, dy * U, "orange"), U * 6)));
@@ -1131,6 +1568,8 @@ class City extends Phaser.Scene {
       });
     }
     obj.baseScale = obj.scale;
+    // Setiap hiasan bergoyang dengan caranya sendiri.
+    sway(this, obj, { "pohon jeruk": 2, "tumpukan jeruk": 2, balon: 6, bunga: 4, pelangi: 1.5 }[kind] || 2, kind === "balon" ? 2000 : 1500);
     if (obj.type === "Container"){
       // Titik (0,0) wadah berada di tengah ukurannya, jadi kotak sentuh digeser setengah ukuran.
       obj.setSize(U * 14, U * 16);
@@ -1146,10 +1585,14 @@ class City extends Phaser.Scene {
   restPrompt(){
     const { W, H, U } = unit(this);
     hush();
-    this.mars.setTexture("marsSleepy"); sfx.yawn();
+    this.resting = true;
+    this.mars.rest("sleepy"); this.mars.calm = 0.45; this.kid.rest("sleepy"); this.kid.calm = 0.45; sfx.yawn();
     speak("Mars mengantuk. Istirahat dulu, yuk! Main lagi nanti.");
-    const z = fit(this.add.image(this.mars.x + U * 10, this.mars.y - U * 16, "iconZzz"), U * 12);
-    this.tweens.add({ targets: z, y: z.y - U * 6, alpha: 0.3, duration: 1200, yoyo: true, repeat: 4, onComplete: () => { z.destroy(); this.mars.setTexture("mars"); } });
+    const z = fit(this.add.image(this.mars.x + U * 10, this.mars.y - this.mars.rigH - U * 2, "iconZzz"), U * 12);
+    this.tweens.add({ targets: z, y: z.y - U * 6, alpha: 0.3, duration: 1200, yoyo: true, repeat: 4, onComplete: () => {
+      z.destroy(); this.resting = false;
+      this.mars.rest("idle"); this.mars.calm = 1; this.kid.rest("idle"); this.kid.calm = 1;
+    } });
   }
 
   // Panel pengaturan untuk orang tua (dibuka dengan menahan tombol roda gigi 3 detik).
@@ -1234,6 +1677,7 @@ Object.defineProperties(__exp, { City: { get: () => City, enumerable: true } });
 const { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize } = __req("src/core/ui.js");
 const { sfx, speak, angka, pick } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
+const { rig, goTo, wipeIn } = __req("src/core/anim.js");
 
 class Celebrate extends Phaser.Scene {
   constructor(){ super("celebrate"); }
@@ -1244,7 +1688,7 @@ class Celebrate extends Phaser.Scene {
     this.leaving = false;
     const { W, H, U, landscape } = unit(this);
     const info = this.info, d = data(this.game);
-    this.cameras.main.fadeIn(250, 255, 255, 255);
+    wipeIn(this);
     sky(this, 0xFFE7B0, 0xFFF8EC);
     // Sinar matahari berputar di belakang Mars.
     const rays = this.add.graphics({ x: W * (landscape ? 0.3 : 0.5), y: H * (landscape ? 0.62 : 0.66) });
@@ -1256,10 +1700,16 @@ class Celebrate extends Phaser.Scene {
     this.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
 
     const mh = landscape ? H * 0.5 : H * 0.32;
-    const mars = fit(this.add.image(rays.x, rays.y, "marsHappy"), mh);
-    this.tweens.add({ targets: mars, y: mars.y - U * 7, duration: 380, yoyo: true, repeat: -1, ease: "Quad.easeOut" });
-    const kid = fit(this.add.image(rays.x - mh * 0.55, rays.y + mh * 0.08, "kid"), mh * 0.75);
-    this.tweens.add({ targets: kid, y: kid.y - U * 5, duration: 380, yoyo: true, repeat: -1, ease: "Quad.easeOut", delay: 190 });
+    // Mars dan Si Kecil menari: melompat bergantian sambil bergoyang ke kiri dan kanan.
+    const mars = rig(this, "mars", rays.x, rays.y + mh / 2, mh, "happy");
+    const kid = rig(this, "kid", rays.x - mh * 0.55, rays.y + mh * 0.08 + mh * 0.375, mh * 0.75, "happy");
+    this.tweens.add({ targets: mars.extra, lean: { from: -7, to: 7 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: kid.extra, lean: { from: 6, to: -6 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    let beat = 0;
+    this.time.addEvent({ delay: 520, loop: true, callback: () => {
+      beat++;
+      if (beat % 2) mars.jump(mh * 0.14, { quiet: true, up: 200, down: 170 }); else kid.jump(mh * 0.12, { quiet: true, up: 190, down: 160 });
+    }});
 
     confetti(this, U, 70);
     sfx.cheer();
@@ -1291,7 +1741,11 @@ class Celebrate extends Phaser.Scene {
       const full = empty.scale;
       this.time.delayedCall(700 + i * 450, () => {
         sfx.star();
-        this.tweens.add({ targets: st, scale: full, angle: 360, duration: 380, ease: "Back.easeOut" });
+        this.tweens.chain({ targets: st, tweens: [
+          { scale: full * 1.3, angle: 360, duration: 260, ease: "Quad.easeOut" },
+          { scaleX: full * 1.2, scaleY: full * 0.8, duration: 80 },
+          { scaleX: full, scaleY: full, duration: 260, ease: "Back.easeOut" }
+        ]});
       });
       this.time.delayedCall(2300 + i * 250, () => {
         const fly = fit(this.add.image(st.x, st.y, "iconStar"), U * 10);
@@ -1314,8 +1768,7 @@ class Celebrate extends Phaser.Scene {
 
   go(key){
     if (this.leaving) return; this.leaving = true;
-    this.cameras.main.fadeOut(220, 255, 255, 255);
-    this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(key));
+    goTo(this, key);
   }
 }
 
@@ -1327,6 +1780,7 @@ Object.defineProperties(__exp, { Celebrate: { get: () => Celebrate, enumerable: 
 const { unit, sky, fit, text, COLOR, iconButton, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
 const { data, finishRound } = __req("src/core/progress.js");
+const { rig, goTo, wipeIn, impact, ring, dust, popNumber } = __req("src/core/anim.js");
 
 // Kecepatan dalam U per detik (U = 1% sisi layar terpendek), waktu kabur dalam detik.
 const TIERS = [
@@ -1349,7 +1803,7 @@ class Nyamuk extends Phaser.Scene {
     this.firstTime = d.wins.nyamuk === 0;
     this.swatted = 0; this.escaped = 0; this.mistakes = 0; this.spawned = 0;
     this.flyers = []; this.done = false; this.lastTalk = 0; this.hand = null;
-    this.cameras.main.fadeIn(250, 255, 255, 255);
+    wipeIn(this);
 
     // Kamar Mars.
     sky(this, 0xFFF1D6, 0xFFD9A8);
@@ -1363,16 +1817,34 @@ class Nyamuk extends Phaser.Scene {
     g.fillStyle(COLOR.biruMuda, 1); g.fillRoundedRect(wx - ww / 2, wy - wh / 2, ww, wh, U * 3);
     g.lineStyle(U * 1.4, 0xFFFFFF, 1); g.strokeRoundedRect(wx - ww / 2, wy - wh / 2, ww, wh, U * 3);
     g.lineBetween(wx, wy - wh / 2, wx, wy + wh / 2); g.lineBetween(wx - ww / 2, wy, wx + ww / 2, wy);
-    g.fillStyle(COLOR.oranye, 1);
-    g.fillRoundedRect(wx - ww / 2 - U * 8, wy - wh / 2 - U * 4, U * 9, wh + U * 12, U * 3);
-    g.fillRoundedRect(wx + ww / 2 - U, wy - wh / 2 - U * 4, U * 9, wh + U * 12, U * 3);
+    // Cahaya matahari dari jendela, berdenyut pelan, dengan debu yang melayang di dalamnya.
+    const beam = this.add.graphics().setAlpha(0.18);
+    beam.fillStyle(0xFFF7C2, 1);
+    beam.fillPoints([{ x: wx - ww / 2, y: wy - wh / 2 }, { x: wx + ww / 2, y: wy - wh / 2 }, { x: wx - ww * 0.2, y: floorY }, { x: wx - ww * 2.2, y: floorY }], true);
+    this.tweens.add({ targets: beam, alpha: 0.3, duration: 2600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    for (let i = 0; i < 7; i++){
+      const m = this.add.circle(wx - ww * (0.2 + Math.random() * 1.6), wy + Math.random() * (floorY - wy), U * (0.35 + Math.random() * 0.35), 0xffffff, 0.7);
+      this.tweens.add({ targets: m, x: m.x + U * (4 + Math.random() * 6), y: m.y - U * (4 + Math.random() * 8), alpha: 0.15,
+        duration: 3000 + Math.random() * 3000, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: Math.random() * 2000 });
+    }
+    // Tirai: dua kain yang bergoyang tertiup angin dari jendela (titik putar di atas).
+    const curtain = (cx, flip) => {
+      const cg = this.add.graphics({ x: cx, y: wy - wh / 2 - U * 4 });
+      cg.fillStyle(COLOR.oranye, 1); cg.fillRoundedRect(-U * 4.5, 0, U * 9, wh + U * 12, U * 3);
+      cg.fillStyle(0xFFB347, 1); cg.fillRoundedRect(-U * 1.5, U * 2, U * 2, wh + U * 8, U);
+      cg.fillStyle(COLOR.oranyeTua, 1); cg.fillRoundedRect(-U * 5.5, -U * 1.5, U * 11, U * 3, U * 1.5);
+      cg.setAngle(flip * 2);
+      this.tweens.add({ targets: cg, angle: -flip * 3, scaleX: 1.08, duration: 1800 + Math.random() * 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    };
+    curtain(wx - ww / 2 - U * 3.5, 1); curtain(wx + ww / 2 + U * 3.5, -1);
     // Sofa dan Mars yang ingin tidur siang.
     const sx = W * (landscape ? 0.2 : 0.26), sw = U * 44;
     g.fillStyle(COLOR.biru, 1); g.fillRoundedRect(sx - sw / 2, floorY - U * 22, sw, U * 18, U * 5);
     g.fillStyle(0x2B5FC0, 1); g.fillRoundedRect(sx - sw / 2 - U * 3, floorY - U * 12, sw + U * 6, U * 12, U * 5);
     g.lineStyle(U * 0.8, COLOR.garis, 1); g.strokeRoundedRect(sx - sw / 2, floorY - U * 22, sw, U * 18, U * 5);
     g.strokeRoundedRect(sx - sw / 2 - U * 3, floorY - U * 12, sw + U * 6, U * 12, U * 5);
-    this.mars = fit(this.add.image(sx, floorY - U * 22, "marsWow"), U * 30).setOrigin(0.5, 0.8);
+    // Mars duduk di sofa: bernapas, berkedip, dan menoleh ke nyamuk terdekat.
+    this.mars = rig(this, "mars", sx, floorY - U * 16, U * 30, "idle");
     this.marsBase = this.mars.y;
 
     // Wilayah terbang nyamuk.
@@ -1419,6 +1891,9 @@ class Nyamuk extends Phaser.Scene {
     const body = fit(this.add.image(0, 0, "mosquito"), size);
     c.add([w1, body, w2]);
     this.tweens.add({ targets: [w1, w2], scaleY: w1.scaleY * 0.3, duration: 45, yoyo: true, repeat: -1 });
+    // Badan nyamuk ikut "berdengung": memanjang-memendek cepat, supaya terasa hidup.
+    body.bs = body.scale;
+    this.tweens.add({ targets: body, scaleY: body.bs * 1.07, scaleX: body.bs * 0.96, duration: 140, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     const slow = this.firstTime && this.spawned === 0;
     const f = { kind: "m", c, body, wings: [w1, w2], state: "fly", born: this.time.now, size,
       speed: this.P.speed * U * (slow ? 0.5 : 1), life: this.P.escape * 1000 * (slow ? 2 : 1),
@@ -1426,6 +1901,7 @@ class Nyamuk extends Phaser.Scene {
     this.newTarget(f);
     this.flyers.push(f);
     this.spawned++;
+    if (this.spawned === 1 || Math.random() < 0.4) this.time.delayedCall(300, () => { if (!this.done) this.mars.react("wow"); });
     if (slow && !this.hand){ this.hand = hintHand(this, U); this.hand.follow = f; }
   }
 
@@ -1480,6 +1956,10 @@ class Nyamuk extends Phaser.Scene {
       f.c.angle = Math.max(-12, Math.min(12, f.vy / (sp || 1) * 10));
     }
     this.flyers = this.flyers.filter(f => f.state !== "gone");
+    // Mars menoleh ke nyamuk yang paling dekat.
+    let near = null, nd = Infinity;
+    for (const f of this.flyers) if (f.kind === "m" && f.state === "fly"){ const d = Math.abs(f.c.x - this.mars.x); if (d < nd){ nd = d; near = f; } }
+    if (near) this.mars.lookAt(near.c.x); else this.mars.lookT = 0;
   }
 
   tap(x, y){
@@ -1496,8 +1976,7 @@ class Nyamuk extends Phaser.Scene {
     }
     if (!best){
       sfx.soft();
-      const ring = this.add.circle(x, y, U * 3, 0xffffff, 0).setStrokeStyle(U * 0.6, 0xffffff);
-      this.tweens.add({ targets: ring, scale: 2.2, alpha: 0, duration: 300, onComplete: () => ring.destroy() });
+      ring(this, x, y, U);
       return;
     }
     if (best.kind === "m") this.swat(best, x, y); else this.oops(best);
@@ -1506,17 +1985,34 @@ class Nyamuk extends Phaser.Scene {
   swat(f, x, y){
     const { H, U } = unit(this);
     f.state = "dizzy";
-    sfx.plak(); this.time.delayedCall(120, () => sfx.dizzy());
+    sfx.plak(); this.time.delayedCall(140, () => sfx.dizzy());
+    impact(this, f.c.x, f.c.y, U);
     burst(this, f.c.x, f.c.y, U, COLOR.kuning, 12);
-    this.cameras.main.shake(90, 0.004);
+    this.cameras.main.shake(110, 0.005);
     f.body.setTexture("mosquitoDizzy");
-    this.tweens.killTweensOf(f.wings);
-    this.tweens.add({ targets: f.c, angle: 720, duration: 900, ease: "Cubic.easeIn" });
-    this.tweens.add({ targets: f.c, y: H + U * 20, x: f.c.x + (Math.random() - 0.5) * U * 20, alpha: 0.4, duration: 1000, ease: "Back.easeIn",
+    this.tweens.killTweensOf(f.wings); this.tweens.killTweensOf(f.body);
+    // Berhenti sejenak (gepeng) saat kena, baru kemudian berputar pusing: tepukan terasa "kena".
+    f.body.setScale(f.body.bs * 1.35, f.body.bs * 0.6);
+    this.tweens.add({ targets: f.body, scaleX: f.body.bs, scaleY: f.body.bs, duration: 260, delay: 110, ease: "Back.easeOut" });
+    // Bintang kecil berputar di atas kepalanya.
+    const halo = this.add.container(0, -f.size * 0.45);
+    for (let i = 0; i < 3; i++){
+      const a = i * Math.PI * 2 / 3;
+      halo.add(this.add.star(Math.cos(a) * f.size * 0.3, Math.sin(a) * f.size * 0.1, 5, U * 0.8, U * 1.8, COLOR.kuning).setStrokeStyle(U * 0.3, COLOR.garis));
+    }
+    f.c.add(halo);
+    this.tweens.add({ targets: halo, angle: 360, duration: 500, repeat: -1 });
+    this.tweens.add({ targets: f.c, angle: 720, duration: 1000, delay: 120, ease: "Cubic.easeIn" });
+    this.tweens.add({ targets: f.c, y: H + U * 20, x: f.c.x + (Math.random() - 0.5) * U * 20, alpha: 0.4, duration: 1000, delay: 220, ease: "Back.easeIn",
       onComplete: () => { f.state = "gone"; f.c.destroy(); } });
+    popNumber(this, f.c.x, f.c.y - f.size * 0.6, this.swatted + 1, U);
     this.swatted++;
     const s = this.slots[this.swatted - 1];
-    if (s){ s.m.setAlpha(1); s.b.setFillStyle(COLOR.kuning, 1); this.tweens.add({ targets: [s.b, s.m], scale: "*=1.3", duration: 140, yoyo: true }); }
+    if (s){
+      s.m.setAlpha(1); s.b.setFillStyle(COLOR.kuning, 1);
+      this.tweens.add({ targets: [s.b, s.m], scale: "*=1.3", duration: 140, yoyo: true });
+      this.time.delayedCall(150, () => burst(this, s.b.x, s.b.y, U, COLOR.oranye, 6));
+    }
     sayNumber(this.swatted, this.english);
     this.marsHop();
     if (this.swatted >= this.P.need) this.finish(false);
@@ -1527,6 +2023,9 @@ class Nyamuk extends Phaser.Scene {
     this.mistakes++;
     sfx.soft();
     f.body.setTexture("butterflySad");
+    // Kupu-kupu tersentak, Mars menggeleng pelan: tanda "bukan yang itu", tanpa hukuman.
+    this.tweens.add({ targets: f.c, y: f.c.y - U * 6, duration: 160, yoyo: true, ease: "Quad.easeOut" });
+    this.mars.react("no");
     f.tx = f.c.x + (Math.random() - 0.5) * U * 30; f.ty = this.area.y0;
     this.time.delayedCall(900, () => { if (f.body.active) f.body.setTexture("butterfly"); });
     this.talk("Eh, itu kupu-kupu! Kupu-kupu teman kita.");
@@ -1534,6 +2033,7 @@ class Nyamuk extends Phaser.Scene {
 
   escape(f){
     f.state = "gone";
+    dust(this, f.c.x, f.c.y + f.size * 0.2, f.size * 1.4, 5);
     this.tweens.add({ targets: f.c, scale: 0.1, alpha: 0, duration: 300, onComplete: () => f.c.destroy() });
     this.escaped++;
     sfx.escape();
@@ -1550,14 +2050,12 @@ class Nyamuk extends Phaser.Scene {
 
   marsHop(){
     const U = unit(this).U;
-    this.mars.setTexture("marsHappy");
-    this.tweens.killTweensOf(this.mars);
-    this.mars.y = this.marsBase;
-    this.tweens.add({ targets: this.mars, y: this.marsBase - U * 6, duration: 160, yoyo: true, onComplete: () => this.mars.setTexture("marsWow") });
+    if (!this.mars.jump(U * 7, { face: "happy", up: 180, down: 160, quiet: true })) this.mars.setFace("happy");
   }
 
   finish(gaveUp){
     if (this.done) return; this.done = true;
+    const U = unit(this).U;
     this.spawnEv.remove(); this.buzzEv.remove();
     // Nyamuk yang tersisa terbang pulang lewat jendela; kupu-kupu ikut terbang pergi.
     for (const f of this.flyers) if (f.state === "fly" || f.state === "leave"){
@@ -1569,20 +2067,17 @@ class Nyamuk extends Phaser.Scene {
     const result = gaveUp || e >= 5 ? "fail" : (e <= 2 && this.mistakes <= 1 ? "win" : "ok");
     const r = finishRound(this.game, "nyamuk", stars, result);
     if (r.newDecor) this.game.registry.set("newDecor", true);
-    this.mars.setTexture("marsHappy");
+    this.mars.rest("happy");
+    this.time.delayedCall(850, () => this.mars.jump(U * 10, { face: "happy", back: false }));
     if (gaveUp) speak("Nyamuknya pulang semua! Kamu sudah berani mencoba.");
-    this.time.delayedCall(gaveUp ? 1800 : 900, () => {
-      this.cameras.main.fadeOut(250, 255, 255, 255);
-      this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("celebrate", {
-        mission: "nyamuk", stars, changed: r.changed, count: this.swatted, gaveUp
-      }));
-    });
+    this.time.delayedCall(gaveUp ? 1800 : 1700, () => goTo(this, "celebrate", {
+      mission: "nyamuk", stars, changed: r.changed, count: this.swatted, gaveUp
+    }));
   }
 
   leave(){
     this.done = true;
-    this.cameras.main.fadeOut(200, 255, 255, 255);
-    this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("city"));
+    goTo(this, "city");
   }
 }
 
@@ -1594,6 +2089,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 const { unit, sky, fit, COLOR, iconButton, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
 const { data, finishRound } = __req("src/core/progress.js");
+const { rig, goTo, wipeIn, ring, dust, popNumber, grass, drifting, breathe } = __req("src/core/anim.js");
 
 // preview: panjang garis bantuan bidikan (makin tinggi tingkat, makin pendek). help: lemparan sebelum Mars membantu.
 const TIERS = [
@@ -1621,7 +2117,8 @@ class Bola extends Phaser.Scene {
     this.firstTime = d.wins.bola === 0;
     this.shots = 0; this.knocked = 0; this.done = false; this.assisted = false; this.frozen = true;
     this.lastHit = 0; this.lastThud = 0; this.hand = null; this.ball = null; this.lastStretch = 0;
-    this.cameras.main.fadeIn(250, 255, 255, 255);
+    this.releasedAt = -10000; this.trailTick = 0; this.eekShot = 0;
+    wipeIn(this);
 
     // Gravitasi disesuaikan dengan tinggi layar, supaya lemparan terasa sama di HP dan tablet.
     this.gy = H / 320;
@@ -1630,14 +2127,16 @@ class Bola extends Phaser.Scene {
 
     // Latar: taman Kota Jeruk.
     sky(this, COLOR.biruMuda, 0xFFF4E0);
-    fit(this.add.image(W * 0.5, U * 16, "cloud"), U * 12).setAlpha(0.9);
-    fit(this.add.image(W * 0.82, U * 12, "cloud"), U * 9).setAlpha(0.8);
+    const clouds = [fit(this.add.image(W * 0.5, U * 16, "cloud"), U * 12).setAlpha(0.9), fit(this.add.image(W * 0.82, U * 10, "cloud"), U * 8).setAlpha(0.75)];
+    clouds[0].speed = 2.2; clouds[1].speed = 1.2;
+    drifting(this, clouds, U);
     // Di layar tegak, tanah dinaikkan supaya permainan tidak menumpuk di ujung bawah layar.
     this.groundY = landscape ? H - U * 14 : Math.min(H - U * 14, H * 0.5 + U * 40);
     const g = this.add.graphics();
     g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.3, this.groundY + U * 2, W * 0.9, U * 18); g.fillEllipse(W * 0.85, this.groundY, W * 0.7, U * 16);
     g.fillStyle(COLOR.hijauTua, 1); g.fillRect(0, this.groundY, W, H - this.groundY);
     g.fillStyle(0x3E8F3A, 1); for (let x = 0; x < W; x += U * 6) g.fillTriangle(x, this.groundY, x + U * 2, this.groundY - U * 2, x + U * 4, this.groundY);
+    for (let x = U * 4; x < W; x += Math.max(U * 26, W / 7)) grass(this, x + Math.random() * U * 8, this.groundY + U * 0.5, U, 0x3E8F3A);
     this.matter.add.rectangle(W / 2, this.groundY + U * 20, W * 4, U * 40, { isStatic: true, friction: 0.9, label: "ground" });
 
     // Ketapel dan Mars di sebelah kiri.
@@ -1647,7 +2146,7 @@ class Bola extends Phaser.Scene {
     this.anchor = { x: sx, y: this.groundY + U - slingH * 0.84 };
     this.forkL = { x: sx - slingH * 0.2, y: this.anchor.y - slingH * 0.03 };
     this.forkR = { x: sx + slingH * 0.2, y: this.anchor.y - slingH * 0.03 };
-    this.mars = fit(this.add.image(sx - U * 15, this.groundY + U, "mars").setOrigin(0.5, 1), U * 21);
+    this.mars = rig(this, "mars", sx - U * 15, this.groundY + U, U * 21);
     this.bands = this.add.graphics().setDepth(5);
     this.dots = this.add.graphics().setDepth(4);
     this.maxPull = U * 20;
@@ -1687,7 +2186,10 @@ class Bola extends Phaser.Scene {
       });
       img.setScale(c / inner);
       img.setStatic(true);
-      this.crates.push({ img, x0: x, y0: y, down: false });
+      // Mata kotak: gambar terpisah yang mengikuti kotak (tubuh fisika kotak tidak diubah).
+      const eyes = this.add.image(x, y, "crateEyes").setDepth(1);
+      eyes.setScale(c * 0.6 / eyes.width);
+      this.crates.push({ img, eyes, x0: x, y0: y, down: false, mood: "crateEyes" });
     };
     const column = (x, n, base) => { for (let i = 0; i < n; i++) add(x, base - c / 2 - i * (c + 1)); };
     const pyramid = (x, rows, base) => rows.forEach((k, r) => {
@@ -1716,6 +2218,13 @@ class Bola extends Phaser.Scene {
     }
     this.total = this.crates.length;
     this.par = Math.ceil(this.total / 2);
+    // Kotak berkedip sesekali.
+    this.time.addEvent({ delay: 900, loop: true, callback: () => {
+      const k = Phaser.Utils.Array.GetRandom(this.crates);
+      if (!k || k.down || !k.eyes.active || k.mood !== "crateEyes") return;
+      k.eyes.setTexture("crateEyesBlink");
+      this.time.delayedCall(120, () => { if (k.eyes.active && k.mood === "crateEyes") k.eyes.setTexture("crateEyes"); });
+    }});
   }
 
   // ---------- bola dan ketapel ----------
@@ -1727,8 +2236,16 @@ class Bola extends Phaser.Scene {
       shape: { type: "circle", radius: r0 }, restitution: 0.35, friction: 0.4, frictionAir: 0, density: 0.006, label: "ball"
     });
     b.setScale(rb / r0).setStatic(true).setDepth(6).setAlpha(0);
-    // Skala tubuh fisika tidak dianimasikan (bisa merusak massa bola); cukup muncul perlahan.
-    this.tweens.add({ targets: b, alpha: 1, duration: 220 });
+    // Skala tubuh fisika tidak boleh dianimasikan (bisa merusak massa bola). Yang terlihat adalah gambar terpisah
+    // yang mengikuti bola, jadi gambar itu boleh gepeng, memanjang, dan "bernapas".
+    const vis = this.add.container(b.x, b.y).setDepth(6);
+    vis.img = this.add.image(0, 0, key).setScale(rb / r0);
+    vis.add(vis.img);
+    vis.setScale(0.01);
+    this.tweens.add({ targets: vis, scale: 1, duration: 320, ease: "Back.easeOut", onComplete: () => {
+      if (this.ball === b && this.ballState === "ready") vis.idle = breathe(this, vis, 0.07, 500);
+    } });
+    b.vis = vis;
     this.ball = b; this.ballState = "ready"; this.launchedAt = 0; this.still = 0;
     this.time.delayedCall(10, () => sfx.pop());
   }
@@ -1740,6 +2257,10 @@ class Bola extends Phaser.Scene {
     if (p.x > W * 0.55) return;
     this.ballState = "drag";
     if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const v = this.ball.vis;
+    if (v.idle){ v.idle.remove(); v.idle = null; }
+    this.tweens.killTweensOf(v); v.setScale(1);
+    this.mars.lookAt(this.anchor.x);
     this.drag(p);
   }
 
@@ -1750,6 +2271,9 @@ class Bola extends Phaser.Scene {
     if (len > this.maxPull){ dx *= this.maxPull / len; dy *= this.maxPull / len; }
     this.ball.setPosition(this.anchor.x + dx, this.anchor.y + dy);
     const power = Math.min(1, Math.hypot(dx, dy) / this.maxPull);
+    // Bola ikut memanjang ke arah tarikan, seperti karet yang tegang.
+    const v = this.ball.vis;
+    v.rotation = Math.atan2(dy, dx); v.setScale(1 + power * 0.18, 1 - power * 0.12);
     if (!this.lastStretch || this.time.now - this.lastStretch > 90){ this.lastStretch = this.time.now; sfx.stretch(power); }
     this.drawPreview(dx, dy);
   }
@@ -1780,6 +2304,7 @@ class Bola extends Phaser.Scene {
     // Tarikan terlalu kecil atau ke arah yang salah: bola kembali ke ketapel, tidak dihitung.
     if (power < 0.15 || dx > -U){
       this.ballState = "ready";
+      this.ball.vis.setScale(1);
       this.tweens.add({ targets: this.ball, x: this.anchor.x, y: this.anchor.y, duration: 160, ease: "Back.easeOut" });
       return;
     }
@@ -1791,7 +2316,14 @@ class Bola extends Phaser.Scene {
     this.ballState = "flying"; this.launchedAt = this.time.now;
     this.shots++;
     sfx.whoosh(); sfx.boing();
-    this.mars.setTexture("marsWow");
+    // Lepas: bola memanjang searah lemparan lalu kembali bulat; karet bergetar; debu kecil di ketapel.
+    const v = this.ball.vis;
+    v.rotation = Math.atan2(vy, vx); v.setScale(1.3, 0.78);
+    this.tweens.add({ targets: v, scaleX: 1, scaleY: 1, duration: 280, ease: "Back.easeOut" });
+    this.releasedAt = this.time.now;
+    ring(this, this.anchor.x, this.anchor.y, U, 0xffffff, 2.5);
+    dust(this, this.anchor.x, this.groundY + U, U * 18, 4);
+    this.mars.react("wow");
     if (!this.assisted && this.shots >= this.P.help && this.knocked < this.total){
       this.time.delayedCall(2500, () => { if (!this.done && this.knocked < this.total) this.assist(); });
     }
@@ -1804,14 +2336,24 @@ class Bola extends Phaser.Scene {
       if (labels.includes("ball") && now - this.lastHit > 120){
         this.lastHit = now;
         if (labels.includes("crate")) sfx.thud(1); else sfx.boing();
+        // Bola gepeng sesaat ketika membentur sesuatu, dan ada cincin benturan.
+        const v = this.ball && this.ball.vis;
+        if (v && v.active){
+          this.tweens.killTweensOf(v); v.setScale(1);
+          this.tweens.add({ targets: v, scaleX: 1.22, scaleY: 0.8, duration: 70, yoyo: true, ease: "Quad.easeOut" });
+          ring(this, v.x, v.y, unit(this).U, 0xffffff, 2);
+          if (labels.includes("crate")) this.cameras.main.shake(70, 0.003);
+        }
       } else if (labels.includes("crate") && labels.includes("ground") && now - this.lastThud > 150 && !this.frozen){
         this.lastThud = now; sfx.thud(0.5);
+        const go = (pair.bodyA.label === "crate" ? pair.bodyA : pair.bodyB).gameObject;
+        if (go && go.active) dust(this, go.x, this.groundY, this.c * 1.4, 4);
       }
     }
   }
 
   update(){
-    const { W, H, U } = unit(this);
+    const { W, H, U } = unit(this), c = this.c;
     // Karet ketapel.
     this.bands.clear();
     const bx = this.ballState === "flying" || !this.ball ? null : this.ball;
@@ -1819,7 +2361,38 @@ class Bola extends Phaser.Scene {
     if (bx){
       this.bands.lineBetween(this.forkL.x, this.forkL.y, bx.x, bx.y);
       this.bands.lineBetween(this.forkR.x, this.forkR.y, bx.x, bx.y);
-    } else this.bands.lineBetween(this.forkL.x, this.forkL.y, this.forkR.x, this.forkR.y);
+    } else {
+      // Karet bergetar sebentar setelah dilepas.
+      const t = (this.time.now - this.releasedAt) / 1000, mx = (this.forkL.x + this.forkR.x) / 2, my = (this.forkL.y + this.forkR.y) / 2;
+      const off = t < 0.6 ? Math.sin(t * 45) * Math.exp(-t * 7) * U * 7 : 0;
+      this.bands.lineBetween(this.forkL.x, this.forkL.y, mx + off, my + off * 0.3);
+      this.bands.lineBetween(mx + off, my + off * 0.3, this.forkR.x, this.forkR.y);
+    }
+    // Gambar bola mengikuti tubuh fisikanya; jejak cahaya saat terbang.
+    const ball = this.ball;
+    if (ball && ball.vis && ball.vis.active){
+      const v = ball.vis;
+      v.setPosition(ball.x, ball.y);
+      v.img.rotation = ball.rotation - v.rotation;
+      if (this.ballState === "flying") this.mars.lookAt(ball.x);
+      if (this.ballState === "flying" && ball.body.speed > 2 && (this.trailTick++ % 2 === 0)){
+        const tr = this.add.circle(ball.x, ball.y, this.c * 0.32, 0xFFD08A, 0.55).setDepth(5);
+        this.tweens.add({ targets: tr, scale: 0.2, alpha: 0, duration: 300, onComplete: () => tr.destroy() });
+      }
+    }
+    // Mata kotak mengikuti kotak, melirik ke arah bola, kaget saat bola terbang mendekat.
+    const coming = this.ballState === "flying" && ball && ball.x > W * 0.35 && ball.x < W;
+    if (coming && this.eekShot !== this.shots){ this.eekShot = this.shots; sfx.eek(); }
+    for (const k of this.crates){
+      if (!k.eyes.active) continue;
+      if (!k.img.active){ k.eyes.destroy(); continue; }
+      const want = k.down ? "crateEyesDizzy" : coming ? "crateEyesWow" : k.mood === "crateEyesWow" || k.mood === "crateEyesDizzy" ? "crateEyes" : k.mood;
+      if (want !== k.mood){ k.mood = want; k.eyes.setTexture(want); }
+      const r = k.img.rotation, look = ball ? Phaser.Math.Clamp((ball.x - k.img.x) / W, -1, 1) * c * 0.05 : 0;
+      const ox = look, oy = -c * 0.32;
+      k.eyes.setPosition(k.img.x + ox * Math.cos(r) - oy * Math.sin(r), k.img.y + ox * Math.sin(r) + oy * Math.cos(r));
+      k.eyes.rotation = r; k.eyes.setAlpha(k.img.alpha);
+    }
 
     // Bola yang sudah dilempar: tunggu berhenti atau keluar layar, lalu bola baru.
     if (this.ballState === "flying" && this.ball){
@@ -1829,14 +2402,13 @@ class Bola extends Phaser.Scene {
       if (out || this.still > 40 || this.time.now - this.launchedAt > 7000){
         this.ballState = "gone";
         const old = b; this.ball = null;
-        this.tweens.add({ targets: old, alpha: 0, duration: 250, onComplete: () => old.destroy() });
+        this.tweens.add({ targets: old.vis, alpha: 0, scale: 0.5, duration: 250, onComplete: () => { old.vis.destroy(); old.destroy(); } });
         this.time.delayedCall(450, () => this.newBall());
-        if (this.knocked < this.total) this.mars.setTexture("mars");
+        if (this.knocked < this.total) this.mars.setFace("idle");
       }
     }
 
     // Hitung kotak yang jatuh.
-    const c = this.c;
     for (const k of this.crates){
       if (k.down || !k.img.active) continue;
       const rot = Math.abs(Phaser.Math.Angle.Wrap(k.img.rotation));
@@ -1845,6 +2417,7 @@ class Bola extends Phaser.Scene {
         sfx.count(this.knocked);
         sayNumber(this.knocked, this.english);
         burst(this, k.img.x, k.img.y, U, COLOR.kuning, 8);
+        popNumber(this, k.img.x, k.img.y - c, this.knocked, U);
         k.img.setTint(0xFFF2B0);
         this.time.delayedCall(200, () => { if (k.img.active) k.img.clearTint(); });
         // Kotak yang sudah dihitung menghilang dengan "pop", supaya anak melihat jelas berapa yang tersisa.
@@ -1855,8 +2428,7 @@ class Bola extends Phaser.Scene {
             burst(this, k.img.x, k.img.y, U, COLOR.oranye, 6); sfx.pop(); k.img.destroy();
           }});
         });
-        this.mars.setTexture("marsHappy");
-        this.tweens.add({ targets: this.mars, y: this.mars.y - U * 4, duration: 140, yoyo: true });
+        if (!this.mars.react("happy")) this.mars.setFace("happy");
         if (this.knocked >= this.total) this.time.delayedCall(1200, () => this.finish());
       }
     }
@@ -1872,13 +2444,17 @@ class Bola extends Phaser.Scene {
     sfx.meow();
     const left = this.crates.filter(k => !k.down && k.img.active);
     const tx = left.length ? Math.min(...left.map(k => k.img.x)) - this.c : this.mars.x;
-    const startX = this.mars.x, startY = this.mars.y;
-    this.mars.setTexture("marsHappy");
-    this.tweens.add({ targets: this.mars, x: tx, y: startY - U * 20, duration: 500, ease: "Quad.easeOut", onComplete: () => {
+    const startX = this.mars.x, startY = this.mars.y, m = this.mars;
+    m.jumping = true; m.rest("happy");
+    this.tweens.add({ targets: m.extra, lean: 15, duration: 300, yoyo: true, hold: 200 });
+    this.tweens.add({ targets: m, x: tx, y: startY - U * 20, duration: 500, ease: "Quad.easeOut", onComplete: () => {
       sfx.plak();
       this.cameras.main.shake(120, 0.006);
+      ring(this, m.x + U * 6, m.y - U * 10, U, COLOR.kuning, 4);
       left.forEach((k, i) => { k.img.setStatic(false); k.img.setVelocity(4 + i * 0.6, -6 - i); k.img.setAngularVelocity(0.15); });
-      this.tweens.add({ targets: this.mars, x: startX, y: startY, duration: 600, ease: "Quad.easeIn", delay: 300 });
+      this.tweens.add({ targets: m, x: startX, y: startY, duration: 600, ease: "Quad.easeIn", delay: 300, onComplete: () => {
+        m.jumping = false; dust(this, m.x, startY, m.rigH); sfx.land();
+      } });
       // Pengaman: kalau ada kotak yang tersangkut, ronde tetap selesai.
       this.time.delayedCall(3500, () => this.finish());
     }});
@@ -1898,18 +2474,16 @@ class Bola extends Phaser.Scene {
     const result = this.assisted ? "fail" : s <= this.par + 1 ? "win" : "ok";
     const r = finishRound(this.game, "bola", stars, result);
     if (r.newDecor) this.game.registry.set("newDecor", true);
-    this.time.delayedCall(500, () => {
-      this.cameras.main.fadeOut(250, 255, 255, 255);
-      this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("celebrate", {
-        mission: "bola", stars, changed: r.changed, count: this.total, gaveUp: false, assisted: this.assisted
-      }));
-    });
+    this.mars.rest("happy");
+    this.time.delayedCall(200, () => this.mars.jump(unit(this).U * 8, { face: "happy", back: false }));
+    this.time.delayedCall(1100, () => goTo(this, "celebrate", {
+      mission: "bola", stars, changed: r.changed, count: this.total, gaveUp: false, assisted: this.assisted
+    }));
   }
 
   leave(){
     this.done = true;
-    this.cameras.main.fadeOut(200, 255, 255, 255);
-    this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("city"));
+    goTo(this, "city");
   }
 }
 

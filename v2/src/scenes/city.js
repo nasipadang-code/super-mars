@@ -4,6 +4,7 @@ import { sfx, speak, setPrefs, startMusic, pick, hush } from "../core/audio.js";
 import { data, saveNow } from "../core/progress.js";
 import { DECOR, unlockedDecor, reset } from "../core/save.js";
 import { PALETTE } from "../core/art.js";
+import { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } from "../core/anim.js";
 
 const REST_MINUTES = 20;
 
@@ -12,19 +13,29 @@ export class City extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.lastCraneTalk = 0;
-    this.cameras.main.fadeIn(250, 255, 255, 255);
+    this.lastCraneTalk = 0; this.resting = false;
+    wipeIn(this);
     startMusic();
     sky(this, COLOR.biruMuda, 0xFFF4E0);
 
     // Matahari dan awan bisa disentuh.
-    const sun = fit(this.add.image(W - U * 15, U * 30, "sun"), U * 22).setInteractive({ useHandCursor: true });
+    // Matahari "bernapas" dan bergoyang pelan di wadahnya; disentuh: berputar sambil tertawa.
+    const sunBox = this.add.container(W - U * 15, U * 30);
+    const sun = fit(this.add.image(0, 0, "sun"), U * 22).setInteractive({ useHandCursor: true });
+    sunBox.add(sun);
+    breathe(this, sunBox, 0.05, 1400); sway(this, sunBox, 6, 2600);
     sun.on("pointerdown", () => { sfx.giggle(); this.tweens.add({ targets: sun, angle: sun.angle + 360, duration: 700, ease: "Back.easeOut" }); });
-    for (let i = 0; i < 3; i++){
-      const c = fit(this.add.image(W * (0.12 + i * 0.3), U * (14 + (i % 2) * 10), "cloud"), U * 11).setInteractive();
-      this.tweens.add({ targets: c, x: c.x + U * 10, duration: 6000 + i * 1200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    // Awan berjalan terus. Yang kecil dan pucat lebih lambat, seolah lebih jauh.
+    const clouds = [];
+    [[0.1, 12, 9, 0.7, 1.2], [0.45, 20, 13, 0.95, 2.6], [0.75, 10, 8, 0.65, 1], [0.95, 26, 11, 0.9, 2]].forEach(([fx, fy, sz, al, sp]) => {
+      const c = fit(this.add.image(W * fx, U * fy, "cloud"), U * sz).setAlpha(al).setInteractive();
+      c.speed = sp; clouds.push(c);
       c.on("pointerdown", () => { sfx.pop(); this.tweens.add({ targets: c, scaleX: c.scaleX * 1.25, scaleY: c.scaleY * 0.8, duration: 120, yoyo: true }); });
-    }
+    });
+    drifting(this, clouds, U);
+    // Burung sesekali melintas; bisa disentuh.
+    this.time.delayedCall(1800, () => bird(this, U, U * (12 + Math.random() * 14)));
+    this.time.addEvent({ delay: 8000, loop: true, callback: () => bird(this, U, U * (10 + Math.random() * 18)) });
 
     // Tanah dan jalan.
     const horizon = landscape ? H * 0.45 : H * 0.4;
@@ -33,6 +44,9 @@ export class City extends Phaser.Scene {
     g.fillRect(0, horizon + U * 6, W, H);
     g.fillStyle(0xF6D7A7, 1); g.fillRoundedRect(-U * 10, H - U * 22, W + U * 20, U * 14, U * 7);
     g.fillStyle(0xffffff, 0.8); for (let x = U * 4; x < W; x += U * 16) g.fillRoundedRect(x, H - U * 16, U * 8, U * 2, U);
+    // Rumput yang bergoyang tertiup angin.
+    for (let x = U * 6; x < W; x += Math.max(U * 22, W / 8)) grass(this, x + Math.random() * U * 6, H - U * 23, U);
+    for (let x = U * 14; x < W; x += Math.max(U * 30, W / 6)) grass(this, x, horizon + U * 9 + Math.random() * U * 4, U, 0x5BB54E);
 
     // Petak kota: hiasan terbuka setiap 5 bintang; petak yang belum terbuka menampilkan derek pembangunan.
     this.plots = [];
@@ -59,12 +73,21 @@ export class City extends Phaser.Scene {
 
     // Mars dan Si Kecil di tengah. Disentuh: melompat dan mengeong.
     const ch = landscape ? H * 0.32 : H * 0.2, cy = landscape ? H * 0.8 : H * 0.82;
-    const kid = fit(this.add.image(W * 0.5 - ch * 0.38, cy, "kid"), ch * 0.85).setInteractive();
-    const mars = fit(this.add.image(W * 0.5 + ch * 0.22, cy, "mars"), ch).setInteractive();
-    this.mars = mars;
-    this.tweens.add({ targets: [mars, kid], y: "-=" + U * 1.5, duration: 800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    mars.on("pointerdown", () => this.hop(mars, "marsHappy", "mars", () => { sfx.meow(); speak(pick(["Halo! Aku Super Mars!", "Meong! Ayo main!", "Aku suka jeruk!"])); }));
-    kid.on("pointerdown", () => this.hop(kid, null, null, () => { sfx.giggle(); speak(pick(["Hai, pahlawan cilik!", "Kamu hebat!"])); }));
+    const kid = rig(this, "kid", W * 0.5 - ch * 0.38, cy + ch * 0.425, ch * 0.85).hitArea();
+    const mars = rig(this, "mars", W * 0.5 + ch * 0.22, cy + ch * 0.5, ch).hitArea();
+    this.mars = mars; this.kid = kid;
+    mars.on("pointerdown", () => { if (mars.react("happy")){ sfx.meow(); speak(pick(["Halo! Aku Super Mars!", "Meong! Ayo main!", "Aku suka jeruk!"])); kid.lookAt(mars.x); } });
+    kid.on("pointerdown", () => { if (kid.jump(ch * 0.2, { face: "happy" })){ sfx.giggle(); speak(pick(["Hai, pahlawan cilik!", "Kamu hebat!"])); mars.lookAt(kid.x); } });
+    // Sesekali mereka menoleh atau melompat kecil sendiri, supaya kota terasa hidup walau tidak disentuh.
+    this.time.addEvent({ delay: 3500, loop: true, callback: () => {
+      if (this.resting) return;
+      const r = Math.random();
+      if (r < 0.45){ mars.lookAt(Math.random() * W); kid.lookAt(Math.random() * W); }
+      else if (r < 0.6) kid.jump(ch * 0.1, { quiet: true });
+      else if (r < 0.7) mars.jump(ch * 0.08, { quiet: true });
+      else { mars.lookAt(mars.x); kid.lookAt(kid.x); }
+    }});
+    leaves(this, U, { max: 4, every: 2400, bottom: H - U * 8 });
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
     this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
@@ -83,20 +106,10 @@ export class City extends Phaser.Scene {
     onResize(this, () => this.scene.restart());
   }
 
-  hop(obj, faceTex, backTex, fx){
-    if (obj.hopping) return; obj.hopping = true;
-    fx && fx();
-    if (faceTex) obj.setTexture(faceTex);
-    const U = unit(this).U;
-    this.tweens.add({ targets: obj, y: obj.y - U * 8, duration: 220, yoyo: true, ease: "Quad.easeOut", onComplete: () => {
-      obj.hopping = false; if (backTex) obj.setTexture(backTex);
-    }});
-  }
-
   house(key, x, y, size, scene, name, tier){
     const h = fit(this.add.image(x, y, key), size).setInteractive({ useHandCursor: true });
     h.baseScale = h.scale;
-    this.tweens.add({ targets: h, scale: h.scale * 1.05, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: scene === "bola" ? 350 : 0 });
+    breathe(this, h, 0.04, 800, scene === "bola" ? 400 : 0);
     // Bintang kecil di atap menunjukkan tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
     const U = unit(this).U;
     for (let i = 0; i < tier; i++) fit(this.add.image(x - (tier - 1) * U * 2.6 + i * U * 5.2, y + size * 0.56, "iconStar"), U * 5);
@@ -106,19 +119,19 @@ export class City extends Phaser.Scene {
       sfx.tap(); speak(name);
       this.tweens.killTweensOf(h);
       this.tweens.add({ targets: h, scaleX: h.baseScale * 1.15, scaleY: h.baseScale * 0.9, duration: 120, yoyo: true });
-      this.time.delayedCall(650, () => {
-        this.cameras.main.fadeOut(250, 255, 255, 255);
-        this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(scene));
-      });
+      this.mars.react("happy"); this.kid.jump(unit(this).U * 4, { face: "happy", quiet: true });
+      this.time.delayedCall(650, () => goTo(this, scene, undefined, x, y));
     });
   }
 
   crane(x, y, U){
-    const c = fit(this.add.image(x, y - U * 4, "crane"), U * 9).setAlpha(0.6).setInteractive();
+    const c = fit(this.add.image(x, y + U * 0.5, "crane"), U * 9).setOrigin(0.5, 1).setAlpha(0.6).setInteractive();
     c.baseScale = c.scale;
+    sway(this, c, 1.5, 2200);
     c.on("pointerdown", () => {
       sfx.soft();
-      this.tweens.add({ targets: c, angle: { from: -8, to: 8 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
+      this.tweens.killTweensOf(c);
+      this.tweens.add({ targets: c, angle: { from: -8, to: 8 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => sway(this, c, 1.5, 2200) });
       const now = this.time.now;
       if (!this.lastCraneTalk || now - this.lastCraneTalk > 5000){ this.lastCraneTalk = now; speak("Sedang dibangun. Kumpulkan bintang, ya!"); }
     });
@@ -128,7 +141,7 @@ export class City extends Phaser.Scene {
   decor(i, x, y, U){
     const kind = DECOR[i];
     let obj;
-    if (kind === "pohon jeruk") obj = fit(this.add.image(x, y - U * 6, "tree"), U * 15);
+    if (kind === "pohon jeruk") obj = fit(this.add.image(x, y + U * 1.5, "tree"), U * 15).setOrigin(0.5, 1);
     else if (kind === "tumpukan jeruk"){
       obj = this.add.container(x, y);
       [[-3, 0], [3, 0], [0, -4.5]].forEach(([dx, dy]) => obj.add(fit(this.add.image(dx * U, dy * U, "orange"), U * 6)));
@@ -159,6 +172,8 @@ export class City extends Phaser.Scene {
       });
     }
     obj.baseScale = obj.scale;
+    // Setiap hiasan bergoyang dengan caranya sendiri.
+    sway(this, obj, { "pohon jeruk": 2, "tumpukan jeruk": 2, balon: 6, bunga: 4, pelangi: 1.5 }[kind] || 2, kind === "balon" ? 2000 : 1500);
     if (obj.type === "Container"){
       // Titik (0,0) wadah berada di tengah ukurannya, jadi kotak sentuh digeser setengah ukuran.
       obj.setSize(U * 14, U * 16);
@@ -174,10 +189,14 @@ export class City extends Phaser.Scene {
   restPrompt(){
     const { W, H, U } = unit(this);
     hush();
-    this.mars.setTexture("marsSleepy"); sfx.yawn();
+    this.resting = true;
+    this.mars.rest("sleepy"); this.mars.calm = 0.45; this.kid.rest("sleepy"); this.kid.calm = 0.45; sfx.yawn();
     speak("Mars mengantuk. Istirahat dulu, yuk! Main lagi nanti.");
-    const z = fit(this.add.image(this.mars.x + U * 10, this.mars.y - U * 16, "iconZzz"), U * 12);
-    this.tweens.add({ targets: z, y: z.y - U * 6, alpha: 0.3, duration: 1200, yoyo: true, repeat: 4, onComplete: () => { z.destroy(); this.mars.setTexture("mars"); } });
+    const z = fit(this.add.image(this.mars.x + U * 10, this.mars.y - this.mars.rigH - U * 2, "iconZzz"), U * 12);
+    this.tweens.add({ targets: z, y: z.y - U * 6, alpha: 0.3, duration: 1200, yoyo: true, repeat: 4, onComplete: () => {
+      z.destroy(); this.resting = false;
+      this.mars.rest("idle"); this.mars.calm = 1; this.kid.rest("idle"); this.kid.calm = 1;
+    } });
   }
 
   // Panel pengaturan untuk orang tua (dibuka dengan menahan tombol roda gigi 3 detik).

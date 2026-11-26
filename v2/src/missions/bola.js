@@ -3,6 +3,7 @@
 import { unit, sky, fit, COLOR, iconButton, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
 import { data, finishRound } from "../core/progress.js";
+import { rig, goTo, wipeIn, ring, dust, popNumber, grass, drifting, breathe } from "../core/anim.js";
 
 // preview: panjang garis bantuan bidikan (makin tinggi tingkat, makin pendek). help: lemparan sebelum Mars membantu.
 export const TIERS = [
@@ -30,7 +31,8 @@ export class Bola extends Phaser.Scene {
     this.firstTime = d.wins.bola === 0;
     this.shots = 0; this.knocked = 0; this.done = false; this.assisted = false; this.frozen = true;
     this.lastHit = 0; this.lastThud = 0; this.hand = null; this.ball = null; this.lastStretch = 0;
-    this.cameras.main.fadeIn(250, 255, 255, 255);
+    this.releasedAt = -10000; this.trailTick = 0; this.eekShot = 0;
+    wipeIn(this);
 
     // Gravitasi disesuaikan dengan tinggi layar, supaya lemparan terasa sama di HP dan tablet.
     this.gy = H / 320;
@@ -39,14 +41,16 @@ export class Bola extends Phaser.Scene {
 
     // Latar: taman Kota Jeruk.
     sky(this, COLOR.biruMuda, 0xFFF4E0);
-    fit(this.add.image(W * 0.5, U * 16, "cloud"), U * 12).setAlpha(0.9);
-    fit(this.add.image(W * 0.82, U * 12, "cloud"), U * 9).setAlpha(0.8);
+    const clouds = [fit(this.add.image(W * 0.5, U * 16, "cloud"), U * 12).setAlpha(0.9), fit(this.add.image(W * 0.82, U * 10, "cloud"), U * 8).setAlpha(0.75)];
+    clouds[0].speed = 2.2; clouds[1].speed = 1.2;
+    drifting(this, clouds, U);
     // Di layar tegak, tanah dinaikkan supaya permainan tidak menumpuk di ujung bawah layar.
     this.groundY = landscape ? H - U * 14 : Math.min(H - U * 14, H * 0.5 + U * 40);
     const g = this.add.graphics();
     g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.3, this.groundY + U * 2, W * 0.9, U * 18); g.fillEllipse(W * 0.85, this.groundY, W * 0.7, U * 16);
     g.fillStyle(COLOR.hijauTua, 1); g.fillRect(0, this.groundY, W, H - this.groundY);
     g.fillStyle(0x3E8F3A, 1); for (let x = 0; x < W; x += U * 6) g.fillTriangle(x, this.groundY, x + U * 2, this.groundY - U * 2, x + U * 4, this.groundY);
+    for (let x = U * 4; x < W; x += Math.max(U * 26, W / 7)) grass(this, x + Math.random() * U * 8, this.groundY + U * 0.5, U, 0x3E8F3A);
     this.matter.add.rectangle(W / 2, this.groundY + U * 20, W * 4, U * 40, { isStatic: true, friction: 0.9, label: "ground" });
 
     // Ketapel dan Mars di sebelah kiri.
@@ -56,7 +60,7 @@ export class Bola extends Phaser.Scene {
     this.anchor = { x: sx, y: this.groundY + U - slingH * 0.84 };
     this.forkL = { x: sx - slingH * 0.2, y: this.anchor.y - slingH * 0.03 };
     this.forkR = { x: sx + slingH * 0.2, y: this.anchor.y - slingH * 0.03 };
-    this.mars = fit(this.add.image(sx - U * 15, this.groundY + U, "mars").setOrigin(0.5, 1), U * 21);
+    this.mars = rig(this, "mars", sx - U * 15, this.groundY + U, U * 21);
     this.bands = this.add.graphics().setDepth(5);
     this.dots = this.add.graphics().setDepth(4);
     this.maxPull = U * 20;
@@ -96,7 +100,10 @@ export class Bola extends Phaser.Scene {
       });
       img.setScale(c / inner);
       img.setStatic(true);
-      this.crates.push({ img, x0: x, y0: y, down: false });
+      // Mata kotak: gambar terpisah yang mengikuti kotak (tubuh fisika kotak tidak diubah).
+      const eyes = this.add.image(x, y, "crateEyes").setDepth(1);
+      eyes.setScale(c * 0.6 / eyes.width);
+      this.crates.push({ img, eyes, x0: x, y0: y, down: false, mood: "crateEyes" });
     };
     const column = (x, n, base) => { for (let i = 0; i < n; i++) add(x, base - c / 2 - i * (c + 1)); };
     const pyramid = (x, rows, base) => rows.forEach((k, r) => {
@@ -125,6 +132,13 @@ export class Bola extends Phaser.Scene {
     }
     this.total = this.crates.length;
     this.par = Math.ceil(this.total / 2);
+    // Kotak berkedip sesekali.
+    this.time.addEvent({ delay: 900, loop: true, callback: () => {
+      const k = Phaser.Utils.Array.GetRandom(this.crates);
+      if (!k || k.down || !k.eyes.active || k.mood !== "crateEyes") return;
+      k.eyes.setTexture("crateEyesBlink");
+      this.time.delayedCall(120, () => { if (k.eyes.active && k.mood === "crateEyes") k.eyes.setTexture("crateEyes"); });
+    }});
   }
 
   // ---------- bola dan ketapel ----------
@@ -136,8 +150,16 @@ export class Bola extends Phaser.Scene {
       shape: { type: "circle", radius: r0 }, restitution: 0.35, friction: 0.4, frictionAir: 0, density: 0.006, label: "ball"
     });
     b.setScale(rb / r0).setStatic(true).setDepth(6).setAlpha(0);
-    // Skala tubuh fisika tidak dianimasikan (bisa merusak massa bola); cukup muncul perlahan.
-    this.tweens.add({ targets: b, alpha: 1, duration: 220 });
+    // Skala tubuh fisika tidak boleh dianimasikan (bisa merusak massa bola). Yang terlihat adalah gambar terpisah
+    // yang mengikuti bola, jadi gambar itu boleh gepeng, memanjang, dan "bernapas".
+    const vis = this.add.container(b.x, b.y).setDepth(6);
+    vis.img = this.add.image(0, 0, key).setScale(rb / r0);
+    vis.add(vis.img);
+    vis.setScale(0.01);
+    this.tweens.add({ targets: vis, scale: 1, duration: 320, ease: "Back.easeOut", onComplete: () => {
+      if (this.ball === b && this.ballState === "ready") vis.idle = breathe(this, vis, 0.07, 500);
+    } });
+    b.vis = vis;
     this.ball = b; this.ballState = "ready"; this.launchedAt = 0; this.still = 0;
     this.time.delayedCall(10, () => sfx.pop());
   }
@@ -149,6 +171,10 @@ export class Bola extends Phaser.Scene {
     if (p.x > W * 0.55) return;
     this.ballState = "drag";
     if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const v = this.ball.vis;
+    if (v.idle){ v.idle.remove(); v.idle = null; }
+    this.tweens.killTweensOf(v); v.setScale(1);
+    this.mars.lookAt(this.anchor.x);
     this.drag(p);
   }
 
@@ -159,6 +185,9 @@ export class Bola extends Phaser.Scene {
     if (len > this.maxPull){ dx *= this.maxPull / len; dy *= this.maxPull / len; }
     this.ball.setPosition(this.anchor.x + dx, this.anchor.y + dy);
     const power = Math.min(1, Math.hypot(dx, dy) / this.maxPull);
+    // Bola ikut memanjang ke arah tarikan, seperti karet yang tegang.
+    const v = this.ball.vis;
+    v.rotation = Math.atan2(dy, dx); v.setScale(1 + power * 0.18, 1 - power * 0.12);
     if (!this.lastStretch || this.time.now - this.lastStretch > 90){ this.lastStretch = this.time.now; sfx.stretch(power); }
     this.drawPreview(dx, dy);
   }
@@ -189,6 +218,7 @@ export class Bola extends Phaser.Scene {
     // Tarikan terlalu kecil atau ke arah yang salah: bola kembali ke ketapel, tidak dihitung.
     if (power < 0.15 || dx > -U){
       this.ballState = "ready";
+      this.ball.vis.setScale(1);
       this.tweens.add({ targets: this.ball, x: this.anchor.x, y: this.anchor.y, duration: 160, ease: "Back.easeOut" });
       return;
     }
@@ -200,7 +230,14 @@ export class Bola extends Phaser.Scene {
     this.ballState = "flying"; this.launchedAt = this.time.now;
     this.shots++;
     sfx.whoosh(); sfx.boing();
-    this.mars.setTexture("marsWow");
+    // Lepas: bola memanjang searah lemparan lalu kembali bulat; karet bergetar; debu kecil di ketapel.
+    const v = this.ball.vis;
+    v.rotation = Math.atan2(vy, vx); v.setScale(1.3, 0.78);
+    this.tweens.add({ targets: v, scaleX: 1, scaleY: 1, duration: 280, ease: "Back.easeOut" });
+    this.releasedAt = this.time.now;
+    ring(this, this.anchor.x, this.anchor.y, U, 0xffffff, 2.5);
+    dust(this, this.anchor.x, this.groundY + U, U * 18, 4);
+    this.mars.react("wow");
     if (!this.assisted && this.shots >= this.P.help && this.knocked < this.total){
       this.time.delayedCall(2500, () => { if (!this.done && this.knocked < this.total) this.assist(); });
     }
@@ -213,14 +250,24 @@ export class Bola extends Phaser.Scene {
       if (labels.includes("ball") && now - this.lastHit > 120){
         this.lastHit = now;
         if (labels.includes("crate")) sfx.thud(1); else sfx.boing();
+        // Bola gepeng sesaat ketika membentur sesuatu, dan ada cincin benturan.
+        const v = this.ball && this.ball.vis;
+        if (v && v.active){
+          this.tweens.killTweensOf(v); v.setScale(1);
+          this.tweens.add({ targets: v, scaleX: 1.22, scaleY: 0.8, duration: 70, yoyo: true, ease: "Quad.easeOut" });
+          ring(this, v.x, v.y, unit(this).U, 0xffffff, 2);
+          if (labels.includes("crate")) this.cameras.main.shake(70, 0.003);
+        }
       } else if (labels.includes("crate") && labels.includes("ground") && now - this.lastThud > 150 && !this.frozen){
         this.lastThud = now; sfx.thud(0.5);
+        const go = (pair.bodyA.label === "crate" ? pair.bodyA : pair.bodyB).gameObject;
+        if (go && go.active) dust(this, go.x, this.groundY, this.c * 1.4, 4);
       }
     }
   }
 
   update(){
-    const { W, H, U } = unit(this);
+    const { W, H, U } = unit(this), c = this.c;
     // Karet ketapel.
     this.bands.clear();
     const bx = this.ballState === "flying" || !this.ball ? null : this.ball;
@@ -228,7 +275,38 @@ export class Bola extends Phaser.Scene {
     if (bx){
       this.bands.lineBetween(this.forkL.x, this.forkL.y, bx.x, bx.y);
       this.bands.lineBetween(this.forkR.x, this.forkR.y, bx.x, bx.y);
-    } else this.bands.lineBetween(this.forkL.x, this.forkL.y, this.forkR.x, this.forkR.y);
+    } else {
+      // Karet bergetar sebentar setelah dilepas.
+      const t = (this.time.now - this.releasedAt) / 1000, mx = (this.forkL.x + this.forkR.x) / 2, my = (this.forkL.y + this.forkR.y) / 2;
+      const off = t < 0.6 ? Math.sin(t * 45) * Math.exp(-t * 7) * U * 7 : 0;
+      this.bands.lineBetween(this.forkL.x, this.forkL.y, mx + off, my + off * 0.3);
+      this.bands.lineBetween(mx + off, my + off * 0.3, this.forkR.x, this.forkR.y);
+    }
+    // Gambar bola mengikuti tubuh fisikanya; jejak cahaya saat terbang.
+    const ball = this.ball;
+    if (ball && ball.vis && ball.vis.active){
+      const v = ball.vis;
+      v.setPosition(ball.x, ball.y);
+      v.img.rotation = ball.rotation - v.rotation;
+      if (this.ballState === "flying") this.mars.lookAt(ball.x);
+      if (this.ballState === "flying" && ball.body.speed > 2 && (this.trailTick++ % 2 === 0)){
+        const tr = this.add.circle(ball.x, ball.y, this.c * 0.32, 0xFFD08A, 0.55).setDepth(5);
+        this.tweens.add({ targets: tr, scale: 0.2, alpha: 0, duration: 300, onComplete: () => tr.destroy() });
+      }
+    }
+    // Mata kotak mengikuti kotak, melirik ke arah bola, kaget saat bola terbang mendekat.
+    const coming = this.ballState === "flying" && ball && ball.x > W * 0.35 && ball.x < W;
+    if (coming && this.eekShot !== this.shots){ this.eekShot = this.shots; sfx.eek(); }
+    for (const k of this.crates){
+      if (!k.eyes.active) continue;
+      if (!k.img.active){ k.eyes.destroy(); continue; }
+      const want = k.down ? "crateEyesDizzy" : coming ? "crateEyesWow" : k.mood === "crateEyesWow" || k.mood === "crateEyesDizzy" ? "crateEyes" : k.mood;
+      if (want !== k.mood){ k.mood = want; k.eyes.setTexture(want); }
+      const r = k.img.rotation, look = ball ? Phaser.Math.Clamp((ball.x - k.img.x) / W, -1, 1) * c * 0.05 : 0;
+      const ox = look, oy = -c * 0.32;
+      k.eyes.setPosition(k.img.x + ox * Math.cos(r) - oy * Math.sin(r), k.img.y + ox * Math.sin(r) + oy * Math.cos(r));
+      k.eyes.rotation = r; k.eyes.setAlpha(k.img.alpha);
+    }
 
     // Bola yang sudah dilempar: tunggu berhenti atau keluar layar, lalu bola baru.
     if (this.ballState === "flying" && this.ball){
@@ -238,14 +316,13 @@ export class Bola extends Phaser.Scene {
       if (out || this.still > 40 || this.time.now - this.launchedAt > 7000){
         this.ballState = "gone";
         const old = b; this.ball = null;
-        this.tweens.add({ targets: old, alpha: 0, duration: 250, onComplete: () => old.destroy() });
+        this.tweens.add({ targets: old.vis, alpha: 0, scale: 0.5, duration: 250, onComplete: () => { old.vis.destroy(); old.destroy(); } });
         this.time.delayedCall(450, () => this.newBall());
-        if (this.knocked < this.total) this.mars.setTexture("mars");
+        if (this.knocked < this.total) this.mars.setFace("idle");
       }
     }
 
     // Hitung kotak yang jatuh.
-    const c = this.c;
     for (const k of this.crates){
       if (k.down || !k.img.active) continue;
       const rot = Math.abs(Phaser.Math.Angle.Wrap(k.img.rotation));
@@ -254,6 +331,7 @@ export class Bola extends Phaser.Scene {
         sfx.count(this.knocked);
         sayNumber(this.knocked, this.english);
         burst(this, k.img.x, k.img.y, U, COLOR.kuning, 8);
+        popNumber(this, k.img.x, k.img.y - c, this.knocked, U);
         k.img.setTint(0xFFF2B0);
         this.time.delayedCall(200, () => { if (k.img.active) k.img.clearTint(); });
         // Kotak yang sudah dihitung menghilang dengan "pop", supaya anak melihat jelas berapa yang tersisa.
@@ -264,8 +342,7 @@ export class Bola extends Phaser.Scene {
             burst(this, k.img.x, k.img.y, U, COLOR.oranye, 6); sfx.pop(); k.img.destroy();
           }});
         });
-        this.mars.setTexture("marsHappy");
-        this.tweens.add({ targets: this.mars, y: this.mars.y - U * 4, duration: 140, yoyo: true });
+        if (!this.mars.react("happy")) this.mars.setFace("happy");
         if (this.knocked >= this.total) this.time.delayedCall(1200, () => this.finish());
       }
     }
@@ -281,13 +358,17 @@ export class Bola extends Phaser.Scene {
     sfx.meow();
     const left = this.crates.filter(k => !k.down && k.img.active);
     const tx = left.length ? Math.min(...left.map(k => k.img.x)) - this.c : this.mars.x;
-    const startX = this.mars.x, startY = this.mars.y;
-    this.mars.setTexture("marsHappy");
-    this.tweens.add({ targets: this.mars, x: tx, y: startY - U * 20, duration: 500, ease: "Quad.easeOut", onComplete: () => {
+    const startX = this.mars.x, startY = this.mars.y, m = this.mars;
+    m.jumping = true; m.rest("happy");
+    this.tweens.add({ targets: m.extra, lean: 15, duration: 300, yoyo: true, hold: 200 });
+    this.tweens.add({ targets: m, x: tx, y: startY - U * 20, duration: 500, ease: "Quad.easeOut", onComplete: () => {
       sfx.plak();
       this.cameras.main.shake(120, 0.006);
+      ring(this, m.x + U * 6, m.y - U * 10, U, COLOR.kuning, 4);
       left.forEach((k, i) => { k.img.setStatic(false); k.img.setVelocity(4 + i * 0.6, -6 - i); k.img.setAngularVelocity(0.15); });
-      this.tweens.add({ targets: this.mars, x: startX, y: startY, duration: 600, ease: "Quad.easeIn", delay: 300 });
+      this.tweens.add({ targets: m, x: startX, y: startY, duration: 600, ease: "Quad.easeIn", delay: 300, onComplete: () => {
+        m.jumping = false; dust(this, m.x, startY, m.rigH); sfx.land();
+      } });
       // Pengaman: kalau ada kotak yang tersangkut, ronde tetap selesai.
       this.time.delayedCall(3500, () => this.finish());
     }});
@@ -307,17 +388,15 @@ export class Bola extends Phaser.Scene {
     const result = this.assisted ? "fail" : s <= this.par + 1 ? "win" : "ok";
     const r = finishRound(this.game, "bola", stars, result);
     if (r.newDecor) this.game.registry.set("newDecor", true);
-    this.time.delayedCall(500, () => {
-      this.cameras.main.fadeOut(250, 255, 255, 255);
-      this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("celebrate", {
-        mission: "bola", stars, changed: r.changed, count: this.total, gaveUp: false, assisted: this.assisted
-      }));
-    });
+    this.mars.rest("happy");
+    this.time.delayedCall(200, () => this.mars.jump(unit(this).U * 8, { face: "happy", back: false }));
+    this.time.delayedCall(1100, () => goTo(this, "celebrate", {
+      mission: "bola", stars, changed: r.changed, count: this.total, gaveUp: false, assisted: this.assisted
+    }));
   }
 
   leave(){
     this.done = true;
-    this.cameras.main.fadeOut(200, 255, 255, 255);
-    this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("city"));
+    goTo(this, "city");
   }
 }

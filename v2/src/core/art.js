@@ -98,6 +98,72 @@ const kidFace = `<circle cx="60" cy="82" r="11" fill="#fff" stroke="${L}" stroke
   <circle cx="62" cy="84" r="6" fill="${L}"/><circle cx="102" cy="84" r="6" fill="${L}"/>
   <path d="M66 108 Q80 122 94 108" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 
+// ---------- Bagian tubuh untuk animasi ----------
+// Mars dan Si Kecil dipecah menjadi beberapa bagian (jubah, ekor, badan, kepala) supaya bisa bernapas,
+// berkedip, dan bergoyang sendiri-sendiri. Setiap bagian memakai koordinat gambar utuhnya (viewBox dipotong),
+// jadi posisi bagian di layar bisa dihitung dari angka yang sama dengan gambar aslinya.
+function part(ox, oy, w, h, body){
+  return { w, h, ox, oy, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${ox} ${oy} ${w} ${h}">${body}</svg>` };
+}
+const MARS_DEFS = `<defs>
+    <linearGradient id="cape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA640"/><stop offset="1" stop-color="#E0610A"/></linearGradient>
+    <radialGradient id="fur" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#C4CAD6"/><stop offset="0.6" stop-color="#9AA3B5"/><stop offset="1" stop-color="#7A8398"/></radialGradient>
+    <radialGradient id="eye" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#F2A516"/></radialGradient>
+  </defs>`;
+const marsHeadPart = face => part(0, 0, 200, 166, `${MARS_DEFS}
+  <path d="M44 74 L36 14 Q38 6 46 10 L88 44 Z" fill="url(#fur)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M156 74 L164 14 Q162 6 154 10 L112 44 Z" fill="url(#fur)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M50 56 L46 26 L72 46 Z" fill="#FF9DBA"/>
+  <path d="M150 56 L154 26 L128 46 Z" fill="#FF9DBA"/>
+  <ellipse cx="100" cy="96" rx="70" ry="60" fill="url(#fur)" stroke="${L}" stroke-width="6"/>
+  ${face}`);
+const marsBlinkFace = `${MASK}
+  <path d="M58 96 Q72 104 86 96" stroke="${L}" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M114 96 Q128 104 142 96" stroke="${L}" stroke-width="7" fill="none" stroke-linecap="round"/>
+  ${NOSE}
+  <path d="M86 128 Q93 136 100 128 Q107 136 114 128" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  ${WHISKERS}`;
+const MARS_PARTS = {
+  marsCape:  part(16, 106, 170, 144, `${MARS_DEFS}<path d="M58 128 Q100 112 142 128 L176 226 Q100 246 24 226 Z" fill="url(#cape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
+  marsTail:  part(138, 124, 60, 80, `${MARS_DEFS}<path d="M150 196 Q196 186 188 146 Q184 128 170 134 Q178 160 146 176 Z" fill="url(#fur)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
+  marsTorso: part(40, 124, 120, 124, `${MARS_DEFS}
+  <ellipse cx="100" cy="180" rx="56" ry="50" fill="url(#fur)" stroke="${L}" stroke-width="6"/>
+  <ellipse cx="100" cy="190" rx="32" ry="30" fill="#D9DEE7"/>
+  <path d="M100 166 l8 16 17 2 -13 11 4 17 -16 -9 -16 9 4 -17 -13 -11 17 -2 z" fill="#FFD23F" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="74" cy="226" rx="20" ry="12" fill="#B3BAC8" stroke="${L}" stroke-width="6"/>
+  <ellipse cx="126" cy="226" rx="20" ry="12" fill="#B3BAC8" stroke="${L}" stroke-width="6"/>`),
+  marsHead:       marsHeadPart(marsIdleFace),
+  marsHeadBlink:  marsHeadPart(marsBlinkFace),
+  marsHeadHappy:  marsHeadPart(marsHappyFace),
+  marsHeadWow:    marsHeadPart(marsWowFace),
+  marsHeadSleepy: marsHeadPart(marsSleepyFace)
+};
+const KID_DEFS = `<defs>
+    <linearGradient id="kcape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA640"/><stop offset="1" stop-color="#E0610A"/></linearGradient>
+    <radialGradient id="skin" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#FFE0C2"/><stop offset="1" stop-color="#F0B98E"/></radialGradient>
+  </defs>`;
+const kidHeadPart = face => part(20, 14, 120, 130, `${KID_DEFS}
+  <circle cx="80" cy="78" r="54" fill="url(#skin)" stroke="${L}" stroke-width="6"/>
+  <path d="M28 70 Q30 20 80 20 Q130 20 132 70 Q118 46 96 44 L104 28 L86 42 L78 24 L70 44 Q42 46 28 70 Z" fill="#3B2A22" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M30 74 Q80 56 130 74 L128 96 Q80 84 32 96 Z" fill="#FF8A1F" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+  ${face}
+  <ellipse cx="46" cy="106" rx="9" ry="6" fill="#FF8FB1" opacity="0.7"/><ellipse cx="114" cy="106" rx="9" ry="6" fill="#FF8FB1" opacity="0.7"/>`);
+const KID_MOUTH = `<path d="M66 108 Q80 122 94 108" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+const kidBlinkFace = `<path d="M50 82 Q60 90 70 82" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M90 82 Q100 90 110 82" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>${KID_MOUTH}`;
+const kidHappyFace = `<path d="M50 86 Q60 74 70 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M90 86 Q100 74 110 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M64 104 Q80 128 96 104 Z" fill="#C2185B" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`;
+const KID_PARTS = {
+  kidCape: part(14, 114, 132, 136, `${KID_DEFS}<path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
+  kidBody: part(42, 130, 76, 112, `
+  <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
+  <circle cx="80" cy="168" r="14" fill="#FFD23F" stroke="${L}" stroke-width="4"/>
+  <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
+  <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>`),
+  kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace)
+};
+
 // ---------- Nyamuk dan kupu-kupu ----------
 function mosquito(eyes, tint){
   const body = tint || "#6E5BA8";
@@ -152,6 +218,18 @@ function crate(c1, c2, mark){
 const MARK_STAR = `<path d="M55 34 l7 15 16 2 -12 11 4 16 -15 -8 -15 8 4 -16 -12 -11 16 -2 z" fill="#fff" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>`;
 const MARK_DOT = `<circle cx="55" cy="58" r="20" fill="#fff" stroke="${L}" stroke-width="4"/>`;
 const MARK_HEART = `<path d="M55 80 C20 58 34 30 55 46 C76 30 90 58 55 80 Z" fill="#fff" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>`;
+
+
+// Mata kecil yang ditempel di kotak (mengikuti kotak saat jatuh), supaya kotak terasa seperti tokoh.
+const crateEyes = inner => svg(64, 32, inner);
+const CRATE_EYES = {
+  crateEyes: crateEyes(`<circle cx="18" cy="16" r="11" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="46" cy="16" r="11" fill="#fff" stroke="${L}" stroke-width="4"/>
+    <circle cx="20" cy="18" r="5.5" fill="${L}"/><circle cx="48" cy="18" r="5.5" fill="${L}"/><circle cx="22" cy="15" r="2" fill="#fff"/><circle cx="50" cy="15" r="2" fill="#fff"/>`),
+  crateEyesBlink: crateEyes(`<path d="M8 16 Q18 22 28 16 M36 16 Q46 22 56 16" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`),
+  crateEyesWow: crateEyes(`<circle cx="18" cy="16" r="13" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="46" cy="16" r="13" fill="#fff" stroke="${L}" stroke-width="4"/>
+    <circle cx="18" cy="16" r="4" fill="${L}"/><circle cx="46" cy="16" r="4" fill="${L}"/>`),
+  crateEyesDizzy: crateEyes(`<g stroke="${L}" stroke-width="4" fill="none" stroke-linecap="round"><path d="M18 16 m-7 0 a7 7 0 1 1 7 7 a4 4 0 1 1 -3 -5"/><path d="M46 16 m-7 0 a7 7 0 1 1 7 7 a4 4 0 1 1 -3 -5"/></g>`)
+};
 
 const SLING = svg(120, 220, `
   <defs><linearGradient id="wd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8743A"/><stop offset="1" stop-color="#8A5022"/></linearGradient></defs>
@@ -236,7 +314,9 @@ export const ART = {
   iconStar:    { w: 100, h: 100, svg: ICONS.star },
   iconCheck:   { w: 100, h: 100, svg: ICONS.check },
   iconZzz:     { w: 100, h: 100, svg: ICONS.zzz },
-  crane:       { w: 160, h: 160, svg: ICONS.crane }
+  crane:       { w: 160, h: 160, svg: ICONS.crane },
+  ...MARS_PARTS, ...KID_PARTS,
+  ...Object.fromEntries(Object.entries(CRATE_EYES).map(([k, v]) => [k, { w: 64, h: 32, svg: v }]))
 };
 
 export function svgUrl(key){

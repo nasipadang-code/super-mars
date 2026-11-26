@@ -2,6 +2,7 @@
 import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize } from "../core/ui.js";
 import { sfx, speak, angka, pick } from "../core/audio.js";
 import { data } from "../core/progress.js";
+import { rig, goTo, wipeIn } from "../core/anim.js";
 
 export class Celebrate extends Phaser.Scene {
   constructor(){ super("celebrate"); }
@@ -12,7 +13,7 @@ export class Celebrate extends Phaser.Scene {
     this.leaving = false;
     const { W, H, U, landscape } = unit(this);
     const info = this.info, d = data(this.game);
-    this.cameras.main.fadeIn(250, 255, 255, 255);
+    wipeIn(this);
     sky(this, 0xFFE7B0, 0xFFF8EC);
     // Sinar matahari berputar di belakang Mars.
     const rays = this.add.graphics({ x: W * (landscape ? 0.3 : 0.5), y: H * (landscape ? 0.62 : 0.66) });
@@ -24,10 +25,16 @@ export class Celebrate extends Phaser.Scene {
     this.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
 
     const mh = landscape ? H * 0.5 : H * 0.32;
-    const mars = fit(this.add.image(rays.x, rays.y, "marsHappy"), mh);
-    this.tweens.add({ targets: mars, y: mars.y - U * 7, duration: 380, yoyo: true, repeat: -1, ease: "Quad.easeOut" });
-    const kid = fit(this.add.image(rays.x - mh * 0.55, rays.y + mh * 0.08, "kid"), mh * 0.75);
-    this.tweens.add({ targets: kid, y: kid.y - U * 5, duration: 380, yoyo: true, repeat: -1, ease: "Quad.easeOut", delay: 190 });
+    // Mars dan Si Kecil menari: melompat bergantian sambil bergoyang ke kiri dan kanan.
+    const mars = rig(this, "mars", rays.x, rays.y + mh / 2, mh, "happy");
+    const kid = rig(this, "kid", rays.x - mh * 0.55, rays.y + mh * 0.08 + mh * 0.375, mh * 0.75, "happy");
+    this.tweens.add({ targets: mars.extra, lean: { from: -7, to: 7 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: kid.extra, lean: { from: 6, to: -6 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    let beat = 0;
+    this.time.addEvent({ delay: 520, loop: true, callback: () => {
+      beat++;
+      if (beat % 2) mars.jump(mh * 0.14, { quiet: true, up: 200, down: 170 }); else kid.jump(mh * 0.12, { quiet: true, up: 190, down: 160 });
+    }});
 
     confetti(this, U, 70);
     sfx.cheer();
@@ -59,7 +66,11 @@ export class Celebrate extends Phaser.Scene {
       const full = empty.scale;
       this.time.delayedCall(700 + i * 450, () => {
         sfx.star();
-        this.tweens.add({ targets: st, scale: full, angle: 360, duration: 380, ease: "Back.easeOut" });
+        this.tweens.chain({ targets: st, tweens: [
+          { scale: full * 1.3, angle: 360, duration: 260, ease: "Quad.easeOut" },
+          { scaleX: full * 1.2, scaleY: full * 0.8, duration: 80 },
+          { scaleX: full, scaleY: full, duration: 260, ease: "Back.easeOut" }
+        ]});
       });
       this.time.delayedCall(2300 + i * 250, () => {
         const fly = fit(this.add.image(st.x, st.y, "iconStar"), U * 10);
@@ -82,7 +93,6 @@ export class Celebrate extends Phaser.Scene {
 
   go(key){
     if (this.leaving) return; this.leaving = true;
-    this.cameras.main.fadeOut(220, 255, 255, 255);
-    this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(key));
+    goTo(this, key);
   }
 }
