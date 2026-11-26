@@ -2899,7 +2899,7 @@ class Levels extends Phaser.Scene {
         const t = i / (LEVELS - 1);
         pts.push({ x: W * (0.08 + 0.84 * t), y: H * (0.74 + 0.1 * Math.sin(t * Math.PI * 2.6 + 0.4)) });
       } else {
-        pts.push({ x: W * (i % 2 ? 0.7 : 0.3), y: H * (0.4 + 0.061 * i) });
+        pts.push({ x: W * (i % 2 ? 0.7 : 0.3), y: H * (0.38 + 0.058 * i) });
       }
     }
     return pts;
