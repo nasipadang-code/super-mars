@@ -38,9 +38,10 @@ export function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE
 }
 
 // Tombol hanya bereaksi jika jari mulai menekan di tombol itu juga (bukan geser dari tempat lain).
-export function startedOn(obj, p, pad = 0){
-  const b = obj.getBounds();
-  return p.downX >= b.x - pad && p.downX <= b.right + pad && p.downY >= b.y - pad && p.downY <= b.bottom + pad;
+// Pasang sekali per tombol; hasilnya fungsi pengecek untuk dipakai di pointerup.
+export function tapGuard(obj){
+  obj.on("pointerdown", p => { obj.__downAt = p.downTime; });
+  return p => obj.__downAt !== undefined && obj.__downAt === p.downTime;
 }
 
 // Tombol bulat besar dengan ikon. Area sentuh sedikit lebih besar dari gambarnya.
@@ -56,9 +57,10 @@ export function iconButton(scene, x, y, size, iconKey, fill, onTap){
   c.setSize(size * 1.15, size * 1.15);
   c.setInteractive(new Phaser.Geom.Circle(size * 0.575, size * 0.575, size * 0.575), Phaser.Geom.Circle.Contains);
   let busy = false;
+  const pressed = tapGuard(c);
   c.on("pointerdown", () => { scene.tweens.add({ targets: c, scale: 0.88, duration: 80, yoyo: true }); sfx.tap(); });
   c.on("pointerup", p => {
-    if (busy || !startedOn(c, p, size * 0.2)) return; busy = true;
+    if (busy || !pressed(p)) return; busy = true;
     scene.time.delayedCall(450, () => { busy = false; });
     onTap && onTap();
   });
