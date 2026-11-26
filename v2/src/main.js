@@ -6,6 +6,7 @@ import { Celebrate } from "./scenes/celebrate.js";
 import { Nyamuk } from "./missions/nyamuk.js";
 import { Bola } from "./missions/bola.js";
 import { setup as setupUji } from "./core/testbot.js";
+import { unlock, startMusic, stopMusic, isMusicWanted } from "./core/audio.js";
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -35,7 +36,12 @@ window.addEventListener("resize", () => {
 });
 // Musik dan suara berhenti saat aplikasi ditinggal (misalnya HP dikunci).
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden){ game.loop.sleep(); try { speechSynthesis.cancel(); } catch (e) {} }
-  else game.loop.wake();
+  if (document.hidden){
+    game.loop.sleep(); stopMusic(true);
+    try { speechSynthesis.cancel(); } catch (e) {}
+  } else {
+    game.loop.wake(); unlock();
+    if (isMusicWanted()) startMusic();
+  }
 });
 setupUji(game);

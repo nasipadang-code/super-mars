@@ -4,7 +4,7 @@ Prototipe Fase 4 dari rancangan ulang Super Mars. Versi lama (v1) di folder indu
 
 - Main: `index.html` (Kota Jeruk, misi Pasukan Nyamuk, misi Bola Super)
 - Lembar desain Fase 3: `desain.html`
-- Mesin: Phaser 3.90.0 (lisensi MIT, `vendor/`), ES module tanpa langkah build
+- Mesin: Phaser 3.90.0 (lisensi MIT, `vendor/`). Kode ditulis di `src/` lalu digabung menjadi `dist/game.js` dengan `node tools/bundle.mjs` (tanpa paket tambahan); jalankan setiap kali `src/` berubah, supaya HP tidak memakai campuran berkas lama dari cache
 - Semua gambar dibuat sendiri sebagai SVG di `src/core/art.js`; efek suara dan musik dibuat dengan Web Audio di `src/core/audio.js`
 - Suara bicara sementara memakai suara bawaan perangkat
 - Progres disimpan hanya di perangkat (`localStorage`, kunci `sm2`); tidak ada data yang dikirim ke mana pun, tidak ada iklan, tidak ada pembelian

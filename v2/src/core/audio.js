@@ -134,10 +134,12 @@ export function startMusic(){
   nextNote = ctx.currentTime + 0.1; step = 0;
   musicTimer = setInterval(schedule, 50);
 }
-export function stopMusic(){
-  state.musicOn = false;
+// pause = true: berhenti sementara (aplikasi ditinggal), musik lanjut saat kembali.
+export function stopMusic(pause){
+  if (!pause) state.musicOn = false;
   if (musicTimer){ clearInterval(musicTimer); musicTimer = null; }
 }
+export const isMusicWanted = () => state.musicOn && state.music;
 // Musik dikecilkan saat ada suara bicara.
 function duck(on){ if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.07 : 0.22, ctx.currentTime, 0.15); }
 
