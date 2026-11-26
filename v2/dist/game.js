@@ -6151,7 +6151,7 @@ class Gigi extends Phaser.Scene {
 
     // Kuman di gigi-gigi acak.
     const spots = Phaser.Utils.Array.Shuffle([...this.teeth.keys()]).slice(0, this.P.germs);
-    this.germs = spots.map((ti, i) => this.makeGerm(ti, GERM[i % GERM.length], tw * 0.78));
+    this.germs = spots.map((ti, i) => this.makeGerm(ti, GERM[i % GERM.length], tw * 1.05));
 
     // Mars menyemangati di pojok.
     const mh = landscape ? H * 0.3 : H * 0.17;
