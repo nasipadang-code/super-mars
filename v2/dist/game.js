@@ -9,6 +9,12 @@ const { City } = __req("src/scenes/city.js");
 const { Celebrate } = __req("src/scenes/celebrate.js");
 const { Nyamuk } = __req("src/missions/nyamuk.js");
 const { Bola } = __req("src/missions/bola.js");
+const { Balon } = __req("src/missions/balon.js");
+const { Bebek } = __req("src/missions/bebek.js");
+const { Kereta } = __req("src/missions/kereta.js");
+const { Terbang } = __req("src/missions/terbang.js");
+const { Dapur } = __req("src/missions/dapur.js");
+const { Jejak } = __req("src/missions/jejak.js");
 const { setup: setupUji } = __req("src/core/testbot.js");
 const { unlock, startMusic, stopMusic, isMusicWanted } = __req("src/core/audio.js");
 
@@ -30,7 +36,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Nyamuk, Bola, Celebrate]
+  scene: [Boot, Title, City, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Celebrate]
 });
 
 let t = null;
@@ -54,7 +60,7 @@ Object.defineProperties(__exp, {  });
 },
 "src/scenes/boot.js": function(__exp, __req){
 const { loadArt } = __req("src/core/art.js");
-const { load } = __req("src/core/save.js");
+const { load, MISSIONS } = __req("src/core/save.js");
 const { text, unit } = __req("src/core/ui.js");
 const { UJI, params } = __req("src/core/testbot.js");
 
@@ -73,11 +79,11 @@ class Boot extends Phaser.Scene {
       // Mode uji: langsung ke layar tertentu, dengan tingkat dan bintang yang diminta.
       if (UJI){
         const d = this.game.registry.get("save");
-        const t = Number(params.get("tier")); if (t) d.tiers.nyamuk = d.tiers.bola = Math.max(1, Math.min(5, t));
+        const t = Number(params.get("tier")); if (t) for (const m of MISSIONS) d.tiers[m] = Math.max(1, Math.min(5, t));
         if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
-        if (params.get("baru") === "1"){ d.wins.nyamuk = d.wins.bola = 0; }
+        if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
         if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);
-        if (UJI === "celebrate") return this.scene.start("celebrate", { mission: "nyamuk", stars: 3, changed: 1, count: 5 });
+        if (UJI === "celebrate") return this.scene.start("celebrate", { mission: params.get("misi") || "nyamuk", stars: 3, changed: 1, count: 5 });
         return this.scene.start(UJI);
       }
       this.scene.start("title");
@@ -90,6 +96,7 @@ Object.defineProperties(__exp, { Boot: { get: () => Boot, enumerable: true } });
 "src/core/art.js": function(__exp, __req){
 // Super Mars 2.0: semua gambar dibuat sebagai SVG di sini, lalu diubah menjadi tekstur Phaser.
 // Satu sumber dipakai dua kali: oleh game, dan oleh lembar desain (desain.html).
+const { ART2 } = __req("src/core/art2.js");
 
 const PALETTE = {
   garis:   "#2B2350",
@@ -99,7 +106,8 @@ const PALETTE = {
   hijau:   "#7ED36B", hijauTua: "#4FA84A",
   abu:     "#9AA3B5", abuTua: "#737C92", abuMuda: "#C9CFDA",
   merahMuda: "#FF8FB1",
-  krem:    "#FFF4E0"
+  krem:    "#FFF4E0",
+  merah:   "#FF5A5A", ungu: "#A879F0", toska: "#38C1C9"
 };
 const L = PALETTE.garis;
 
@@ -405,7 +413,7 @@ const ART = {
   iconCheck:   { w: 100, h: 100, svg: ICONS.check },
   iconZzz:     { w: 100, h: 100, svg: ICONS.zzz },
   crane:       { w: 160, h: 160, svg: ICONS.crane },
-  ...MARS_PARTS, ...KID_PARTS,
+  ...MARS_PARTS, ...KID_PARTS, ...ART2,
   ...Object.fromEntries(Object.entries(CRATE_EYES).map(([k, v]) => [k, { w: 64, h: 32, svg: v }]))
 };
 
@@ -434,17 +442,221 @@ function loadArt(scene, scale){
 
 Object.defineProperties(__exp, { PALETTE: { get: () => PALETTE, enumerable: true }, ART: { get: () => ART, enumerable: true }, svgUrl: { get: () => svgUrl, enumerable: true }, loadArt: { get: () => loadArt, enumerable: true } });
 },
+"src/core/art2.js": function(__exp, __req){
+// Gambar untuk enam misi baru (balon, bebek, buah, kereta, awan petir, kucing pelanggan, rumah misi).
+// Semua digambar sendiri dalam SVG (tidak memakai aset berhak cipta orang lain).
+const L = "#2B2350";
+const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
+// Menempelkan gambar lain (dengan viewBox sendiri) di dalam gambar ini.
+const nest = (x, y, w, h, vw, vh, body) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${vw} ${vh}">${body}</svg>`;
+
+// ---------- Warna yang dipakai untuk mengajar nama warna ----------
+const COLORS = [
+  { key: "oranye", id: "oranye", en: "orange", fill: "#FF8A1F", dark: "#D95A06" },
+  { key: "biru", id: "biru", en: "blue", fill: "#3D8BFF", dark: "#1F5FC4" },
+  { key: "hijau", id: "hijau", en: "green", fill: "#6CCB5F", dark: "#3E9A3F" },
+  { key: "merah", id: "merah", en: "red", fill: "#FF5A5A", dark: "#C93636" },
+  { key: "kuning", id: "kuning", en: "yellow", fill: "#FFD23F", dark: "#E0A800" },
+  { key: "ungu", id: "ungu", en: "purple", fill: "#A879F0", dark: "#7445C2" }
+];
+
+// ---------- Balon ----------
+const BALLOON_SHAPE = `M50 6 C80 6 94 32 92 56 C90 86 68 106 50 108 C32 106 10 86 8 56 C6 32 20 6 50 6 Z`;
+function balloon(c, face){
+  return svg(100, 122, `
+  <defs><radialGradient id="bg" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="0.35" stop-color="${c.fill}"/><stop offset="1" stop-color="${c.dark}"/></radialGradient></defs>
+  <path d="${BALLOON_SHAPE}" fill="url(#bg)" stroke="${L}" stroke-width="5"/>
+  <path d="M43 107 L57 107 L53 118 L47 118 Z" fill="${c.dark}" stroke="${L}" stroke-width="3.5" stroke-linejoin="round"/>
+  <ellipse cx="31" cy="32" rx="8" ry="14" fill="#fff" opacity="0.6" transform="rotate(-22 31 32)"/>
+  ${face ? `<circle cx="37" cy="54" r="7" fill="${L}"/><circle cx="63" cy="54" r="7" fill="${L}"/><circle cx="39" cy="51" r="2.5" fill="#fff"/><circle cx="65" cy="51" r="2.5" fill="#fff"/>
+  <path d="M40 70 Q50 80 60 70" stroke="${L}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="27" cy="66" rx="6" ry="3.5" fill="#FF8FB1" opacity="0.7"/><ellipse cx="73" cy="66" rx="6" ry="3.5" fill="#FF8FB1" opacity="0.7"/>` : ""}`);
+}
+
+// ---------- Bebek ----------
+function duck(eye, extra = ""){
+  return svg(160, 130, `
+  <defs><radialGradient id="dk" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFF3A0"/><stop offset="0.6" stop-color="#FFD84A"/><stop offset="1" stop-color="#F2B516"/></radialGradient></defs>
+  <path d="M14 70 Q8 40 30 52 Q40 60 52 62 L120 62 Q150 64 148 92 Q144 124 92 126 Q36 128 20 100 Q12 86 14 70 Z" fill="url(#dk)" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M56 84 Q80 70 102 84 Q86 104 60 96 Z" fill="#F2B516" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="112" cy="40" r="30" fill="url(#dk)" stroke="${L}" stroke-width="5"/>
+  <path d="M136 42 Q160 40 158 50 Q156 60 134 56 Z" fill="#FF8A1F" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="104" cy="52" rx="7" ry="4" fill="#FF8FB1" opacity="0.75"/>
+  <ellipse cx="98" cy="26" rx="8" ry="4" fill="#fff" opacity="0.6"/>
+  ${eye}${extra}`);
+}
+const DUCK_EYE = `<circle cx="120" cy="34" r="6.5" fill="${L}"/><circle cx="122" cy="31" r="2.2" fill="#fff"/>`;
+const DUCK_HAPPY = `<path d="M113 36 Q120 27 127 36" stroke="${L}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+const DUCK_WOW = `<circle cx="120" cy="34" r="9" fill="#fff" stroke="${L}" stroke-width="3.5"/><circle cx="121" cy="34" r="4" fill="${L}"/>`;
+
+// ---------- Buah (dengan wajah kecil) ----------
+const fruitFace = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="-9" cy="0" r="4" fill="${L}"/><circle cx="9" cy="0" r="4" fill="${L}"/><circle cx="-8" cy="-1.5" r="1.4" fill="#fff"/><circle cx="10" cy="-1.5" r="1.4" fill="#fff"/>
+  <path d="M-6 8 Q0 13 6 8" stroke="${L}" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+const FRUIT = {
+  jeruk: svg(90, 90, `<defs><radialGradient id="f" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFC06A"/><stop offset="1" stop-color="#F07A10"/></radialGradient></defs>
+    <circle cx="45" cy="50" r="34" fill="url(#f)" stroke="${L}" stroke-width="5"/>
+    <path d="M45 18 Q54 4 68 8 Q62 22 45 18 Z" fill="#4FA84A" stroke="${L}" stroke-width="3.5" stroke-linejoin="round"/>
+    <ellipse cx="32" cy="36" rx="8" ry="5" fill="#fff" opacity="0.6"/>${fruitFace(45, 52)}`),
+  apel: svg(90, 90, `<defs><radialGradient id="f" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FF9A9A"/><stop offset="1" stop-color="#D93636"/></radialGradient></defs>
+    <path d="M45 26 C30 14 8 22 10 48 C12 72 30 86 45 80 C60 86 78 72 80 48 C82 22 60 14 45 26 Z" fill="url(#f)" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M45 26 Q44 14 48 8" stroke="#8A5022" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M48 16 Q60 4 72 10 Q62 22 48 16 Z" fill="#4FA84A" stroke="${L}" stroke-width="3.5" stroke-linejoin="round"/>
+    <ellipse cx="26" cy="38" rx="6" ry="9" fill="#fff" opacity="0.55" transform="rotate(-20 26 38)"/>${fruitFace(45, 52)}`),
+  pisang: svg(90, 90, `<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF08A"/><stop offset="1" stop-color="#F2C21F"/></linearGradient></defs>
+    <path d="M14 30 Q20 72 58 78 Q80 80 84 66 Q60 70 44 56 Q30 44 26 22 Q20 14 14 30 Z" fill="url(#f)" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M20 22 L22 12 L28 14 L26 24 Z" fill="#8A5022" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M28 40 Q38 58 58 66" stroke="#fff" stroke-width="4" opacity="0.6" fill="none" stroke-linecap="round"/>${fruitFace(46, 62, 0.85)}`),
+  anggur: svg(90, 90, `<defs><radialGradient id="f" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#D2B3FF"/><stop offset="1" stop-color="#7445C2"/></radialGradient></defs>
+    <path d="M44 16 Q46 6 54 4" stroke="#8A5022" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M48 12 Q62 2 72 10 Q62 20 48 12 Z" fill="#4FA84A" stroke="${L}" stroke-width="3.5" stroke-linejoin="round"/>
+    <g fill="url(#f)" stroke="${L}" stroke-width="4"><circle cx="30" cy="30" r="13"/><circle cx="58" cy="30" r="13"/><circle cx="44" cy="28" r="13"/>
+    <circle cx="24" cy="52" r="13"/><circle cx="66" cy="52" r="13"/><circle cx="34" cy="70" r="13"/><circle cx="56" cy="70" r="13"/><circle cx="45" cy="52" r="15"/></g>
+    ${fruitFace(45, 52, 0.8)}`),
+  pir: svg(90, 90, `<defs><radialGradient id="f" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#D4F59A"/><stop offset="1" stop-color="#5EB84A"/></radialGradient></defs>
+    <path d="M45 12 C34 12 32 30 30 38 C14 46 12 64 20 76 C28 88 62 88 70 76 C78 64 76 46 60 38 C58 30 56 12 45 12 Z" fill="url(#f)" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M45 14 Q44 6 50 2" stroke="#8A5022" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="32" cy="52" rx="5" ry="9" fill="#fff" opacity="0.55" transform="rotate(-15 32 52)"/>${fruitFace(45, 60)}`)
+};
+// Warna buah untuk Kereta Buah (memilah warna).
+const FRUITS = [
+  { key: "jeruk", color: "oranye", name: "jeruk", en: "orange" },
+  { key: "apel", color: "merah", name: "apel", en: "apple" },
+  { key: "pisang", color: "kuning", name: "pisang", en: "banana" },
+  { key: "anggur", color: "ungu", name: "anggur", en: "grapes" },
+  { key: "pir", color: "hijau", name: "pir", en: "pear" }
+];
+
+// ---------- Kereta ----------
+const ENGINE = svg(200, 150, `
+  <defs><linearGradient id="en" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#E0610A"/></linearGradient></defs>
+  <rect x="104" y="18" width="80" height="86" rx="12" fill="url(#en)" stroke="${L}" stroke-width="6"/>
+  <rect x="98" y="10" width="92" height="18" rx="8" fill="#2F7BEA" stroke="${L}" stroke-width="5"/>
+  <rect x="118" y="36" width="52" height="34" rx="8" fill="#BFE9FF" stroke="${L}" stroke-width="5"/>
+  <rect x="14" y="56" width="110" height="56" rx="20" fill="url(#en)" stroke="${L}" stroke-width="6"/>
+  <rect x="34" y="22" width="24" height="38" rx="6" fill="#737C92" stroke="${L}" stroke-width="5"/>
+  <rect x="28" y="14" width="36" height="14" rx="6" fill="#2B2350"/>
+  <circle cx="24" cy="84" r="22" fill="#FFF4E0" stroke="${L}" stroke-width="5"/>
+  <circle cx="17" cy="80" r="4" fill="${L}"/><circle cx="31" cy="80" r="4" fill="${L}"/>
+  <path d="M16 92 Q24 99 32 92" stroke="${L}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="11" cy="90" rx="4" ry="2.5" fill="#FF8FB1"/><ellipse cx="37" cy="90" rx="4" ry="2.5" fill="#FF8FB1"/>
+  <rect x="4" y="112" width="190" height="12" rx="6" fill="#2B2350"/>
+  <path d="M70 66 l5 10 11 1 -8 7 3 11 -11 -6 -11 6 3 -11 -8 -7 11 -1 z" fill="#FFD23F" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>`);
+
+// ---------- Awan petir (cemberut, tapi tidak seram) ----------
+const STORM = svg(220, 130, `
+  <path d="M40 104 Q8 104 10 78 Q12 54 42 56 Q46 22 84 22 Q116 22 126 48 Q140 34 162 40 Q186 46 186 70 Q212 74 210 94 Q208 108 186 108 Z" fill="#9AA3B5" stroke="${L}" stroke-width="5"/>
+  <ellipse cx="74" cy="46" rx="20" ry="7" fill="#fff" opacity="0.35"/>
+  <path d="M78 74 L92 80 M142 74 L128 80" stroke="${L}" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="88" cy="86" r="5" fill="${L}"/><circle cx="132" cy="86" r="5" fill="${L}"/>
+  <path d="M98 100 Q110 94 122 100" stroke="${L}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`);
+const ZAP = svg(60, 90, `<path d="M34 4 L8 50 L28 50 L20 86 L52 34 L32 34 L42 4 Z" fill="#FFD23F" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`);
+const STORM_DIZZY = svg(220, 130, `
+  <path d="M40 104 Q8 104 10 78 Q12 54 42 56 Q46 22 84 22 Q116 22 126 48 Q140 34 162 40 Q186 46 186 70 Q212 74 210 94 Q208 108 186 108 Z" fill="#C9CFDA" stroke="${L}" stroke-width="5"/>
+  <circle cx="88" cy="84" r="6" fill="${L}"/><circle cx="132" cy="84" r="6" fill="${L}"/>
+  <ellipse cx="110" cy="100" rx="7" ry="6" fill="${L}"/>`);
+
+// ---------- Kucing pelanggan Dapur Pahlawan ----------
+function cat(fur, inner, face, mark = ""){
+  return svg(180, 170, `
+  <path d="M34 70 L24 12 Q26 4 34 8 L78 40 Z" fill="${fur}" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M146 70 L156 12 Q154 4 146 8 L102 40 Z" fill="${fur}" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M38 50 L34 24 L60 42 Z" fill="#FF9DBA"/><path d="M142 50 L146 24 L120 42 Z" fill="#FF9DBA"/>
+  <path d="M30 170 Q34 128 90 126 Q146 128 150 170 Z" fill="${fur}" stroke="${L}" stroke-width="6"/>
+  <ellipse cx="90" cy="84" rx="70" ry="58" fill="${fur}" stroke="${L}" stroke-width="6"/>
+  ${mark}
+  <ellipse cx="90" cy="104" rx="30" ry="20" fill="${inner}"/>
+  <path d="M82 96 h16 l-8 9 z" fill="#FF7AA0" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+  <g stroke="${L}" stroke-width="3.5" stroke-linecap="round" opacity="0.7"><path d="M40 98 L14 92"/><path d="M40 106 L14 110"/><path d="M140 98 L166 92"/><path d="M140 106 L166 110"/></g>
+  ${face}`);
+}
+const CAT_IDLE = `<circle cx="64" cy="78" r="12" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="116" cy="78" r="12" fill="#fff" stroke="${L}" stroke-width="4"/>
+  <circle cx="66" cy="80" r="6.5" fill="${L}"/><circle cx="118" cy="80" r="6.5" fill="${L}"/><circle cx="68" cy="77" r="2.4" fill="#fff"/><circle cx="120" cy="77" r="2.4" fill="#fff"/>
+  <path d="M80 112 Q90 120 100 112" stroke="${L}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+const CAT_HAPPY = `<path d="M52 82 Q64 68 76 82 M104 82 Q116 68 128 82" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M76 110 Q90 128 104 110 Z" fill="#FF7AA0" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="48" cy="100" rx="9" ry="5" fill="#FF8FB1" opacity="0.8"/><ellipse cx="132" cy="100" rx="9" ry="5" fill="#FF8FB1" opacity="0.8"/>`;
+const CATS = {
+  catOrange: ["#FFB347", "#FFE2B8", `<path d="M70 32 Q90 22 110 32 M76 44 Q90 36 104 44" stroke="#E0610A" stroke-width="6" fill="none" stroke-linecap="round"/>`],
+  catWhite: ["#FFFFFF", "#FFE9F0", `<ellipse cx="124" cy="56" rx="22" ry="18" fill="#2B2350" opacity="0.85"/>`],
+  catBlack: ["#4A4466", "#C9CFDA", ""]
+};
+
+// ---------- Ikon rumah misi ----------
+function house(roof, wall, icon){
+  return svg(240, 240, `
+  <defs><linearGradient id="hw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wall}"/><stop offset="1" stop-color="#FFE2B8"/></linearGradient></defs>
+  <rect x="30" y="100" width="180" height="130" rx="22" fill="url(#hw)" stroke="${L}" stroke-width="6"/>
+  <path d="M14 112 Q120 -6 226 112 Z" fill="${roof}" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M60 80 Q120 30 180 80" stroke="#fff" stroke-width="7" opacity="0.35" fill="none" stroke-linecap="round"/>
+  <path d="M96 230 L96 180 Q120 156 144 180 L144 230 Z" fill="#9A5B2A" stroke="${L}" stroke-width="6"/>
+  <circle cx="134" cy="200" r="4" fill="#FFD23F"/>
+  <circle cx="120" cy="134" r="34" fill="#fff" stroke="${L}" stroke-width="5"/>
+  ${icon}`);
+}
+const inner = s => s.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+const ICON_BALON = nest(94, 100, 52, 64, 100, 122, inner(balloon(COLORS[3], true)));
+const ICON_BEBEK = nest(84, 110, 72, 58, 160, 130, inner(duck(DUCK_EYE)));
+const ICON_KERETA = nest(86, 110, 70, 52, 200, 150, inner(ENGINE));
+const ICON_TERBANG = `<g transform="translate(120 136)"><path d="M-30 6 Q-34 -10 -18 -12 Q-14 -26 0 -24 Q12 -30 20 -18 Q34 -18 32 -2 Q36 10 22 12 L-22 12 Q-32 12 -30 6 Z" fill="#fff" stroke="${L}" stroke-width="4"/></g>
+  ${nest(104, 100, 32, 32, 90, 90, inner(FRUIT.jeruk))}
+  <path d="M90 110 h-10 M92 122 h-14 M90 134 h-10" stroke="${L}" stroke-width="4" stroke-linecap="round"/>`;
+const ICON_DAPUR = `<g transform="translate(120 134)"><path d="M-26 -4 Q-34 -26 -14 -24 Q-10 -40 6 -34 Q20 -42 26 -26 Q38 -22 26 -4 Z" fill="#fff" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="-24" y="-6" width="48" height="12" rx="4" fill="#fff" stroke="${L}" stroke-width="4"/>
+  <path d="M-30 14 Q0 32 30 14 Z" fill="#FF8A1F" stroke="${L}" stroke-width="4" stroke-linejoin="round"/></g>`;
+const ICON_JEJAK = `<g fill="#FF8A1F" stroke="${L}" stroke-width="2.5"><circle cx="96" cy="152" r="5"/><circle cx="108" cy="140" r="5"/><circle cx="120" cy="132" r="5"/><circle cx="132" cy="126" r="5"/></g>
+  <path d="M144 106 l5 10 11 1 -8 7 3 11 -11 -6 -11 6 3 -11 -8 -7 11 -1 z" fill="#FFD23F" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>`;
+
+// Gambar teks besar dengan bentuk (untuk Kereta Buah tingkat bentuk).
+const SHAPES = ["lingkaran", "bintang", "hati", "kotak"];
+const SHAPES_EN = { lingkaran: "circle", bintang: "star", hati: "heart", kotak: "square" };
+const shapePath = (k, c) => ({
+  lingkaran: `<circle cx="45" cy="45" r="34" fill="${c}" stroke="${L}" stroke-width="5"/>`,
+  bintang: `<path d="M45 6 l11 23 25 3 -18 17 5 25 -23 -12 -23 12 5 -25 -18 -17 25 -3 z" fill="${c}" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`,
+  hati: `<path d="M45 80 C4 54 18 14 45 32 C72 14 86 54 45 80 Z" fill="${c}" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`,
+  kotak: `<rect x="12" y="12" width="66" height="66" rx="12" fill="${c}" stroke="${L}" stroke-width="5"/>`
+})[k];
+
+const ART2 = {};
+for (const c of COLORS){
+  ART2["balloon_" + c.key] = { w: 100, h: 122, svg: balloon(c, true) };
+  ART2["balloonN_" + c.key] = { w: 100, h: 122, svg: balloon(c, false) };
+}
+ART2.duck = { w: 160, h: 130, svg: duck(DUCK_EYE) };
+ART2.duckHappy = { w: 160, h: 130, svg: duck(DUCK_HAPPY) };
+ART2.duckWow = { w: 160, h: 130, svg: duck(DUCK_WOW) };
+for (const k of Object.keys(FRUIT)) ART2["fruit_" + k] = { w: 90, h: 90, svg: FRUIT[k] };
+for (const k of SHAPES) ART2["shape_" + k] = { w: 90, h: 90, svg: svg(90, 90, shapePath(k, "#fff") + `<ellipse cx="32" cy="30" rx="8" ry="5" fill="#fff" opacity="0.6"/>`) };
+ART2.engine = { w: 200, h: 150, svg: ENGINE };
+ART2.storm = { w: 220, h: 130, svg: STORM };
+ART2.stormDizzy = { w: 220, h: 130, svg: STORM_DIZZY };
+ART2.zap = { w: 60, h: 90, svg: ZAP };
+for (const [k, [fur, inn, mark]] of Object.entries(CATS)){
+  ART2[k] = { w: 180, h: 170, svg: cat(fur, inn, CAT_IDLE, mark) };
+  ART2[k + "Happy"] = { w: 180, h: 170, svg: cat(fur, inn, CAT_HAPPY, mark) };
+}
+ART2.houseBalon = { w: 240, h: 240, svg: house("#FF8FB1", "#FFF4E0", ICON_BALON) };
+ART2.houseBebek = { w: 240, h: 240, svg: house("#38C1C9", "#FFF4E0", ICON_BEBEK) };
+ART2.houseKereta = { w: 240, h: 240, svg: house("#6CCB5F", "#FFF4E0", ICON_KERETA) };
+ART2.houseTerbang = { w: 240, h: 240, svg: house("#8ED8FF", "#FFF4E0", ICON_TERBANG) };
+ART2.houseDapur = { w: 240, h: 240, svg: house("#FF5A5A", "#FFF4E0", ICON_DAPUR) };
+ART2.houseJejak = { w: 240, h: 240, svg: house("#A879F0", "#FFF4E0", ICON_JEJAK) };
+
+Object.defineProperties(__exp, { COLORS: { get: () => COLORS, enumerable: true }, FRUITS: { get: () => FRUITS, enumerable: true }, SHAPES: { get: () => SHAPES, enumerable: true }, SHAPES_EN: { get: () => SHAPES_EN, enumerable: true }, ART2: { get: () => ART2, enumerable: true } });
+},
 "src/core/save.js": function(__exp, __req){
 // Simpanan progres di perangkat (localStorage). Tidak ada data anak yang dikirim ke mana pun.
 const { clamp } = __req("src/core/difficulty.js");
 
 const KEY = "sm2";
+// Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
+const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "jejak"];
+const each = f => Object.fromEntries(MISSIONS.map(m => [m, f(m)]));
 const DEFAULTS = () => ({
   v: 1,
   stars: 0,
-  tiers: { nyamuk: 1, bola: 1 },
-  wins: { nyamuk: 0, bola: 0 },
-  track: { nyamuk: { wins: 0, fails: 0 }, bola: { wins: 0, fails: 0 } },
+  tiers: each(() => 1),
+  wins: each(() => 0),
+  track: each(() => ({ wins: 0, fails: 0 })),
   settings: { sfx: true, music: true, voice: true, english: false }
 });
 
@@ -454,7 +666,7 @@ function sanitize(raw){
   if (!raw || typeof raw !== "object") return d;
   const n = x => (Number.isFinite(Number(x)) && Number(x) >= 0) ? Math.floor(Number(x)) : 0;
   d.stars = Math.min(n(raw.stars), 99999);
-  for (const m of ["nyamuk", "bola"]){
+  for (const m of MISSIONS){
     if (raw.tiers) d.tiers[m] = clamp(raw.tiers[m]);
     if (raw.wins) d.wins[m] = n(raw.wins[m]);
     if (raw.track && raw.track[m]){
@@ -497,7 +709,7 @@ const DECOR_EVERY = 5;
 const DECOR = ["pohon jeruk", "tumpukan jeruk", "balon", "bunga", "pohon jeruk", "pelangi", "balon", "bunga"];
 function unlockedDecor(stars){ return Math.min(DECOR.length, Math.floor(stars / DECOR_EVERY)); }
 
-Object.defineProperties(__exp, { DEFAULTS: { get: () => DEFAULTS, enumerable: true }, sanitize: { get: () => sanitize, enumerable: true }, load: { get: () => load, enumerable: true }, save: { get: () => save, enumerable: true }, reset: { get: () => reset, enumerable: true }, DECOR_EVERY: { get: () => DECOR_EVERY, enumerable: true }, DECOR: { get: () => DECOR, enumerable: true }, unlockedDecor: { get: () => unlockedDecor, enumerable: true } });
+Object.defineProperties(__exp, { MISSIONS: { get: () => MISSIONS, enumerable: true }, DEFAULTS: { get: () => DEFAULTS, enumerable: true }, sanitize: { get: () => sanitize, enumerable: true }, load: { get: () => load, enumerable: true }, save: { get: () => save, enumerable: true }, reset: { get: () => reset, enumerable: true }, DECOR_EVERY: { get: () => DECOR_EVERY, enumerable: true }, DECOR: { get: () => DECOR, enumerable: true }, unlockedDecor: { get: () => unlockedDecor, enumerable: true } });
 },
 "src/core/difficulty.js": function(__exp, __req){
 // Tingkat kesulitan adaptif. Murni logika supaya bisa diuji di node.
@@ -779,9 +991,30 @@ const sfx = {
   // kotak kaget waktu bola datang
   eek(){ if (!ok()) return; tone("triangle", 900, 1500, 0.1, 0.08); },
   // layar berganti: gelembung besar
-  swoosh(){ if (!ok()) return; noise(0.3, 0.18, "bandpass", 700, 1, 0, sfxBus, 2200); tone("sine", 300, 700, 0.25, 0.08); }
+  swoosh(){ if (!ok()) return; noise(0.3, 0.18, "bandpass", 700, 1, 0, sfxBus, 2200); tone("sine", 300, 700, 0.25, 0.08); },
+  // bebek: "kwek" dua kali
+  quack(){ if (!ok()) return; [0, 0.16].forEach(w => { const t = ctx.currentTime + w, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(420 * J, t); o.frequency.exponentialRampToValueAtTime(300 * J, t + 0.12);
+    f.type = "bandpass"; f.Q.value = 4; f.frequency.value = 1100; env(g, t, 0.01, 0.22, 0.13);
+    o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.2); }); },
+  // semprotan air
+  spray(){ if (!ok()) return; noise(0.28, 0.22, "bandpass", 3000, 0.8, 0, sfxBus, 1500); },
+  // lumpur hilang: gelembung naik
+  bubble(){ if (!ok()) return; [0, 0.06, 0.12].forEach((w, i) => tone("sine", 500 + i * 200, 1200 + i * 300, 0.07, 0.12, w)); },
+  // peluit kereta: "tuut tuut"
+  whistle(){ if (!ok()) return; [0, 0.42].forEach(w => { tone("square", 740, 760, 0.32, 0.06, w); tone("square", 932, 950, 0.32, 0.05, w); }); },
+  // kereta berjalan: "cus cus"
+  chug(){ if (!ok()) return; noise(0.09, 0.16, "bandpass", 1200, 1.5); },
+  // kunyah / pesanan diterima: nada naik riang
+  yum(){ if (!ok()) return; tone("sine", 440, 660, 0.1, 0.18); tone("sine", 660, 990, 0.12, 0.16, 0.12); },
+  // bel dapur
+  ding(){ if (!ok()) return; tone("sine", 1568, 0, 0.6, 0.22); tone("sine", 3136, 0, 0.3, 0.06); },
+  // petir kecil (lucu, tidak menakutkan)
+  zap(){ if (!ok()) return; noise(0.18, 0.25, "bandpass", 2600, 2, 0, sfxBus, 900); tone("square", 300, 120, 0.15, 0.05); },
+  // menggambar jejak: nada naik mengikuti kemajuan (0 sampai 1)
+  trace(p){ if (!ok()) return; tone("sine", 400 + p * 800, 0, 0.05, 0.07); }
 };
-for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek"]){
+for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek", "quack", "bubble", "chug", "yum"]){
   const fn = sfx[k];
   sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
 }
@@ -913,11 +1146,13 @@ function setup(game){
     const k = s.scene.key;
     if (k === "nyamuk") log(`nyamuk t${s.tier} tepuk=${s.swatted}/${s.P.need} lolos=${s.escaped} salah=${s.mistakes}`);
     else if (k === "bola") log(`bola t${s.tier} lempar=${s.shots} jatuh=${s.knocked}/${s.total} bola=${s.ballState}`);
+    else if (typeof s.ujiStatus === "function") log(s.ujiStatus());
     else if (k === "celebrate") log(`celebrate ${JSON.stringify(s.info)} bintangTotal=${game.registry.get("save").stars} tier=${JSON.stringify(game.registry.get("save").tiers)}`);
     else log(k + " bintang=" + (game.registry.get("save") || {}).stars);
     if (!bot) return;
     if (k === "nyamuk") botNyamuk(s);
     if (k === "bola") botBola(s);
+    if (typeof s.ujiBot === "function") s.ujiBot();
     if (k === "celebrate" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => s.go(params.get("ulang") === "1" ? s.info.mission : "city"), 3500); }
   }, 700);
 }
@@ -1394,11 +1629,12 @@ function wipeIn(scene){
 Object.defineProperties(__exp, { rig: { get: () => rig, enumerable: true }, dust: { get: () => dust, enumerable: true }, impact: { get: () => impact, enumerable: true }, ring: { get: () => ring, enumerable: true }, popNumber: { get: () => popNumber, enumerable: true }, sway: { get: () => sway, enumerable: true }, breathe: { get: () => breathe, enumerable: true }, grass: { get: () => grass, enumerable: true }, bird: { get: () => bird, enumerable: true }, leaves: { get: () => leaves, enumerable: true }, drifting: { get: () => drifting, enumerable: true }, goTo: { get: () => goTo, enumerable: true }, wipeIn: { get: () => wipeIn, enumerable: true } });
 },
 "src/scenes/city.js": function(__exp, __req){
-// Kota Jeruk: layar utama. Dua rumah misi, kota yang tumbuh dari bintang, dan banyak benda yang bisa disentuh.
+// Kota Jeruk: layar utama. Delapan rumah misi, kota yang tumbuh dari bintang, dan banyak benda yang bisa disentuh.
 const { unit, sky, fit, text, COLOR, iconButton, holdButton, burst, starCounter, onResize, FONT, tapGuard } = __req("src/core/ui.js");
 const { sfx, speak, setPrefs, startMusic, pick, hush } = __req("src/core/audio.js");
 const { data, saveNow } = __req("src/core/progress.js");
-const { DECOR, unlockedDecor, reset } = __req("src/core/save.js");
+const { DECOR, unlockedDecor, reset, MISSIONS } = __req("src/core/save.js");
+const { MISSION_INFO } = __req("src/core/missions.js");
 const { PALETTE } = __req("src/core/art.js");
 const { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } = __req("src/core/anim.js");
 
@@ -1434,7 +1670,7 @@ class City extends Phaser.Scene {
     this.time.addEvent({ delay: 8000, loop: true, callback: () => bird(this, U, U * (10 + Math.random() * 18)) });
 
     // Tanah dan jalan.
-    const horizon = landscape ? H * 0.45 : H * 0.4;
+    const horizon = landscape ? H * 0.42 : H * 0.36;
     const g = this.add.graphics();
     g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.2, horizon + U * 6, W * 0.8, U * 24); g.fillEllipse(W * 0.75, horizon + U * 4, W * 0.9, U * 22);
     g.fillRect(0, horizon + U * 6, W, H);
@@ -1460,15 +1696,17 @@ class City extends Phaser.Scene {
       }); }
     }
 
-    // Rumah misi.
-    // Rumah diletakkan di bawah garis bukit supaya hiasan kota di bukit tidak tertutup atap.
-    const hs = landscape ? Math.min(H * 0.38, W * 0.26) : Math.min(W * 0.4, H * 0.24);
-    const hy = horizon + U * 3 + hs * 0.55;
-    this.house("houseNyamuk", landscape ? W * 0.2 : W * 0.27, hy, hs, "nyamuk", "Pasukan Nyamuk!", d.tiers.nyamuk);
-    this.house("houseBola", landscape ? W * 0.8 : W * 0.73, hy, hs, "bola", "Bola Super!", d.tiers.bola);
+    // Delapan rumah misi: kisi 4 x 2. Di layar lebar dibagi kiri dan kanan supaya Mars dan Si Kecil di tengah.
+    const hs = landscape ? Math.min(H * 0.2, W * 0.15) : Math.min(W * 0.2, H * 0.15);
+    const r0 = horizon + U * 3 + hs * 0.55, r1 = r0 + hs * (landscape ? 1.22 : 1.25);
+    const cols = landscape ? [0.09, 0.27, 0.73, 0.91] : [0.125, 0.375, 0.625, 0.875];
+    MISSIONS.forEach((m, i) => {
+      const info = MISSION_INFO[m];
+      this.house(info.house, W * cols[i % 4], i < 4 ? r0 : r1, hs, m, info.name, d.tiers[m], i);
+    });
 
     // Mars dan Si Kecil di tengah. Disentuh: melompat dan mengeong.
-    const ch = landscape ? H * 0.32 : H * 0.2, cy = landscape ? H * 0.8 : H * 0.82;
+    const ch = landscape ? H * 0.32 : H * 0.15, cy = landscape ? H * 0.8 : H * 0.86;
     const kid = rig(this, "kid", W * 0.5 - ch * 0.38, cy + ch * 0.425, ch * 0.85).hitArea();
     const mars = rig(this, "mars", W * 0.5 + ch * 0.22, cy + ch * 0.5, ch).hitArea();
     this.mars = mars; this.kid = kid;
@@ -1491,7 +1729,7 @@ class City extends Phaser.Scene {
 
     const first = !this.game.registry.get("cityVisited");
     this.game.registry.set("cityVisited", true);
-    if (first && !fresh) this.time.delayedCall(500, () => speak("Ini Kota Jeruk! Pilih rumah nyamuk, atau rumah bola."));
+    if (first && !fresh) this.time.delayedCall(500, () => speak("Ini Kota Jeruk! Ada delapan rumah permainan. Pilih yang kamu suka!"));
 
     // Ajakan istirahat setelah 20 menit. Tidak mengunci game; keputusan tetap di orang tua.
     const mins = (Date.now() - this.game.registry.get("sessionStart")) / 60000;
@@ -1502,13 +1740,13 @@ class City extends Phaser.Scene {
     onResize(this, () => this.scene.restart());
   }
 
-  house(key, x, y, size, scene, name, tier){
+  house(key, x, y, size, scene, name, tier, i = 0){
     const h = fit(this.add.image(x, y, key), size).setInteractive({ useHandCursor: true });
     h.baseScale = h.scale;
-    breathe(this, h, 0.04, 800, scene === "bola" ? 400 : 0);
-    // Bintang kecil di atap menunjukkan tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
-    const U = unit(this).U;
-    for (let i = 0; i < tier; i++) fit(this.add.image(x - (tier - 1) * U * 2.6 + i * U * 5.2, y + size * 0.56, "iconStar"), U * 5);
+    breathe(this, h, 0.04, 800, i * 170);
+    // Bintang kecil di bawah rumah menunjukkan tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
+    const U = unit(this).U, ss = U * Math.min(4, size / U / 5.5);
+    for (let k = 0; k < tier; k++) fit(this.add.image(x - (tier - 1) * ss * 0.55 + k * ss * 1.1, y + size * 0.56, "iconStar"), ss);
     let going = false;
     h.on("pointerdown", () => {
       if (going) return; going = true;
@@ -1672,12 +1910,55 @@ class City extends Phaser.Scene {
 
 Object.defineProperties(__exp, { City: { get: () => City, enumerable: true } });
 },
+"src/core/missions.js": function(__exp, __req){
+// Daftar misi Kota Jeruk: gambar rumah, nama yang diucapkan, dan pujian setelah ronde.
+const { angka } = __req("src/core/audio.js");
+
+const MISSION_INFO = {
+  nyamuk:  { house: "houseNyamuk",  name: "Pasukan Nyamuk!" },
+  bola:    { house: "houseBola",    name: "Bola Super!" },
+  balon:   { house: "houseBalon",   name: "Balon Lepas!" },
+  bebek:   { house: "houseBebek",   name: "Mandikan Bebek!" },
+  kereta:  { house: "houseKereta",  name: "Kereta Buah!" },
+  terbang: { house: "houseTerbang", name: "Terbang, Super Mars!" },
+  dapur:   { house: "houseDapur",   name: "Dapur Pahlawan!" },
+  jejak:   { house: "houseJejak",   name: "Jejak Pahlawan!" }
+};
+
+// Pujian yang menyebut apa yang baru saja dilakukan anak (bukan sekadar "bagus").
+function praise(info){
+  const n = angka(info.count || 0);
+  switch (info.mission){
+    case "nyamuk": return info.gaveUp ? "Kamu sudah berani mencoba! Nanti kita tepuk lagi, ya."
+      : `Hebat! Kamu menepuk ${n} nyamuk! Mars bisa tidur siang sekarang.`;
+    case "bola": return info.assisted ? "Kita jatuhkan bersama-sama! Kerja sama yang hebat!"
+      : `Wah! ${n} kotak jatuh semua! Lemparanmu kuat sekali!`;
+    case "balon": return info.gaveUp ? "Balonnya terbang tinggi! Kamu sudah berani mencoba."
+      : info.mode === "number" ? `Hebat! Kamu menangkap balon satu sampai ${n}, urut!`
+      : `Hore! ${n} balon kembali ke Si Kecil! Pestanya jadi meriah!`;
+    case "bebek": return info.assisted ? "Kita mandikan bebek bersama-sama! Semua bersih!"
+      : `Wah! ${n} bebek jadi bersih dan wangi! Kwek kwek, terima kasih!`;
+    case "kereta": return info.assisted ? "Mars bantu sedikit, dan keretanya berangkat! Tuut tuut!"
+      : info.shapes ? "Pintar! Semua bentuk masuk ke gerbong yang pas!"
+      : `Hebat! ${n} buah masuk ke gerbong yang warnanya sama! Tuut tuut!`;
+    case "terbang": return info.gaveUp ? "Wah, kita sudah terbang jauh sekali! Hebat!"
+      : `Super! Mars terbang dan mengambil ${n} jeruk!`;
+    case "dapur": return `Hebat! Kamu melayani ${n} pelanggan! Semua kucing kenyang!`;
+    case "jejak": return info.set === "huruf" ? "Keren! Kamu menulis huruf seperti pahlawan!"
+      : `Pintar! ${n} jejak selesai, Mars dapat banyak jeruk!`;
+  }
+  return "Hebat sekali!";
+}
+
+Object.defineProperties(__exp, { MISSION_INFO: { get: () => MISSION_INFO, enumerable: true }, praise: { get: () => praise, enumerable: true } });
+},
 "src/scenes/celebrate.js": function(__exp, __req){
 // Layar perayaan setelah satu ronde: pujian yang spesifik, bintang terbang ke penghitung, lalu main lagi atau pulang.
 const { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize } = __req("src/core/ui.js");
 const { sfx, speak, angka, pick } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn } = __req("src/core/anim.js");
+const { praise } = __req("src/core/missions.js");
 
 class Celebrate extends Phaser.Scene {
   constructor(){ super("celebrate"); }
@@ -1715,14 +1996,7 @@ class Celebrate extends Phaser.Scene {
     sfx.cheer();
 
     // Kalimat pujian sesuai apa yang baru dilakukan anak.
-    let line;
-    if (info.mission === "nyamuk"){
-      line = info.gaveUp ? "Kamu sudah berani mencoba! Nanti kita tepuk lagi, ya."
-        : `Hebat! Kamu menepuk ${angka(info.count)} nyamuk! Mars bisa tidur siang sekarang.`;
-    } else {
-      line = info.assisted ? "Kita jatuhkan bersama-sama! Kerja sama yang hebat!"
-        : `Wah! ${angka(info.count)} kotak jatuh semua! Lemparanmu kuat sekali!`;
-    }
+    let line = praise(info);
     if (info.changed === 1) line += " Kamu makin jago! Nanti lebih seru lagi.";
     this.time.delayedCall(500, () => speak(line));
 
@@ -2488,6 +2762,2054 @@ class Bola extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Bola: { get: () => Bola, enumerable: true } });
+},
+"src/missions/balon.js": function(__exp, __req){
+// Misi Balon Lepas: balon pesta terbang ke langit. Ketuk balon yang diminta supaya kembali ke tangan Si Kecil.
+// Mengajarkan warna (tingkat 1-3) dan urutan angka (tingkat 4-5). Balon yang salah hanya menggeleng lucu.
+const { unit, sky, fit, text, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
+const { sfx, speak, sayNumber, pick, hush, angka } = __req("src/core/audio.js");
+const { data } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo, ring, popNumber, grass, drifting, breathe } = __req("src/core/anim.js");
+const { COLORS } = __req("src/core/art2.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// speed: U per detik. colors: banyaknya warna yang muncul. mode: "any" (balon apa saja), "color", atau "number".
+const TIERS = [
+  { mode: "any",    need: 5,  colors: 3, speed: 9,  max: 2, size: 24, spawn: 1700 },
+  { mode: "color",  need: 5,  colors: 2, speed: 11, max: 3, size: 22, spawn: 1500 },
+  { mode: "color",  need: 6,  colors: 3, speed: 13, max: 4, size: 20, spawn: 1300, switchAt: 3 },
+  { mode: "number", need: 5,  colors: 4, speed: 10, max: 4, size: 20, spawn: 1300 },
+  { mode: "number", need: 10, colors: 5, speed: 12, max: 4, size: 18, spawn: 1100 }
+];
+const BASE = ["oranye", "biru", "hijau", "merah", "kuning"];
+const colorOf = k => COLORS.find(c => c.key === k);
+
+class Balon extends Phaser.Scene {
+  constructor(){ super("balon"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    this.tier = d.tiers.balon; this.P = TIERS[this.tier - 1];
+    this.english = d.settings.english;
+    this.firstTime = d.wins.balon === 0;
+    this.caught = 0; this.missed = 0; this.mistakes = 0; this.spawned = 0;
+    this.balloons = []; this.bunch = []; this.done = false; this.hand = null;
+    this.talk = talker(this, 4000);
+    // Warna yang dipakai ronde ini. Warna sasaran selalu termasuk.
+    const pal = Phaser.Utils.Array.Shuffle(BASE.slice());
+    this.palette = pal.slice(0, this.P.colors);
+    this.target = this.palette[0];
+    this.next = 1;
+    wipeIn(this);
+
+    // Taman pesta: langit, awan, bukit, bendera segitiga.
+    sky(this, 0x9FE0FF, 0xFFF4E0);
+    const clouds = [[0.15, 18, 12, 1.4], [0.6, 12, 15, 2.2], [0.9, 26, 10, 1]].map(([fx, fy, s, sp]) => {
+      const c = fit(this.add.image(W * fx, U * fy, "cloud"), U * s).setAlpha(0.85); c.speed = sp; return c;
+    });
+    drifting(this, clouds, U);
+    this.groundY = H - (landscape ? U * 16 : U * 22);
+    const g = this.add.graphics().setDepth(20);
+    g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.25, this.groundY + U * 4, W * 0.9, U * 20); g.fillEllipse(W * 0.8, this.groundY + U * 2, W * 0.8, U * 18);
+    g.fillRect(0, this.groundY + U * 4, W, H);
+    for (let x = U * 5; x < W; x += Math.max(U * 24, W / 7)) grass(this, x + Math.random() * U * 5, this.groundY + U * 6, U).setDepth(21);
+    // Untaian bendera pesta di atas.
+    const fl = this.add.graphics().setDepth(1);
+    fl.lineStyle(U * 0.5, COLOR.garis, 0.6); fl.beginPath(); fl.moveTo(0, U * 20);
+    for (let x = 0; x <= W; x += U * 4) fl.lineTo(x, U * 20 + Math.sin(x / W * Math.PI) * U * 6);
+    fl.strokePath();
+    const fcols = [COLOR.oranye, COLOR.kuning, COLOR.biru, COLOR.merahMuda, COLOR.hijau];
+    for (let x = U * 6, i = 0; x < W; x += U * 12, i++){
+      const y = U * 20 + Math.sin(x / W * Math.PI) * U * 6;
+      const f = this.add.triangle(x, y, -U * 3, 0, U * 3, 0, 0, U * 6, fcols[i % 5]).setOrigin(0, 0).setStrokeStyle(U * 0.3, COLOR.garis).setDepth(1);
+      this.tweens.add({ targets: f, angle: { from: -6, to: 6 }, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
+
+    // Si Kecil di tengah memegang untaian balon yang sudah tertangkap. Mars di sampingnya bersorak.
+    const kh = landscape ? H * 0.26 : H * 0.17;
+    const kx = W * 0.5;
+    this.kid = rig(this, "kid", kx, this.groundY + U * 5, kh).setDepth(25);
+    this.handPt = { x: kx + kh * 0.28, y: this.groundY + U * 5 - kh * 0.5 };
+    this.bunchPt = { x: this.handPt.x + U * 2, y: this.handPt.y - kh * 0.75 };
+    this.mars = rig(this, "mars", kx + (landscape ? -W * 0.2 : -W * 0.3), this.groundY + U * 6, kh * 1.05).setDepth(25);
+    this.strings = this.add.graphics().setDepth(24);
+
+    this.area = { x0: U * 12, x1: W - U * 12, top: -U * 20, bottom: this.groundY + U * 10 };
+
+    // Petunjuk sasaran di kanan atas: balon berwarna sasaran, atau balon dengan angka berikutnya.
+    this.goal = this.add.container(W - U * 12, U * 30).setDepth(60);
+    const goalBg = this.add.circle(0, 0, U * 9, 0xffffff, 0.9).setStrokeStyle(U * 0.6, COLOR.garis);
+    this.goalImg = fit(this.add.image(0, -U * 0.5, "balloon_" + this.target), U * 13);
+    this.goalNum = text(this, 0, -U * 1.8, "1", U * 6.5, "#ffffff");
+    this.goal.add([goalBg, this.goalImg, this.goalNum]);
+    breathe(this, this.goal, 0.08, 600);
+    this.updateGoal();
+    if (this.P.mode === "any") this.goal.setVisible(false);
+    this.goal.setSize(U * 18, U * 18).setInteractive(new Phaser.Geom.Circle(U * 9, U * 9, U * 9), Phaser.Geom.Circle.Contains);
+    this.goal.on("pointerdown", () => this.sayGoal(true));
+
+    const dotKey = this.P.mode === "number" ? "balloonN_oranye" : this.P.mode === "color" ? null : "balloon_oranye";
+    this.dots = progressDots(this, this.P.need, i => dotKey || "balloon_" + this.target, { y: U * 9 });
+    homeButton(this, () => this.leave());
+
+    this.input.on("pointerdown", (p, over) => { if (!over.length) this.tap(p.x, p.y); });
+
+    const intro = this.P.mode === "any" ? "Balon pestanya lepas! Ketuk balonnya, ya!"
+      : this.P.mode === "color" ? `Balonnya terbang! Tangkap balon ${colorOf(this.target).id}!`
+      : `Balon angka terbang! Tangkap nomor satu dulu!`;
+    this.time.delayedCall(400, () => {
+      speak(intro);
+      if (this.english && this.P.mode === "color") speak(colorOf(this.target).en + "!", { lang: "en", interrupt: false });
+    });
+    this.time.delayedCall(1200, () => this.spawn());
+    this.spawnEv = this.time.addEvent({ delay: this.P.spawn, loop: true, callback: () => this.spawn() });
+    this.idle = idleHint(this, () => this.hint());
+
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  isTarget(b){
+    if (this.P.mode === "any") return true;
+    if (this.P.mode === "color") return b.color === this.target;
+    return b.num === this.next;
+  }
+
+  updateGoal(){
+    if (this.P.mode === "number"){
+      this.goalImg.setTexture("balloonN_" + this.palette[(this.next - 1) % this.palette.length]);
+      this.goalNum.setText(String(this.next)).setVisible(true);
+    } else {
+      this.goalImg.setTexture("balloon_" + this.target);
+      this.goalNum.setVisible(false);
+    }
+  }
+
+  sayGoal(force){
+    if (this.P.mode === "any") return this.talk("Ketuk balon yang terbang!", { force });
+    if (this.P.mode === "color"){
+      const c = colorOf(this.target);
+      if (this.talk(`Cari balon ${c.id}!`, { force }) && this.english) speak(c.en + "!", { lang: "en", interrupt: false });
+      return;
+    }
+    if (this.talk(`Cari nomor ${angka(this.next)}!`, { force }) && this.english) speak(["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][this.next] + "!", { lang: "en", interrupt: false });
+  }
+
+  hint(){
+    if (this.done) return;
+    this.sayGoal(true);
+    const t = this.balloons.find(b => b.state === "fly" && this.isTarget(b));
+    if (!t || this.hand) return;
+    this.hand = hintHand(this, unit(this).U); this.hand.follow = t;
+    this.time.delayedCall(2500, () => { if (this.hand){ this.hand.destroy(); this.hand = null; } });
+  }
+
+  flying(){ return this.balloons.filter(b => b.state === "fly"); }
+
+  spawn(){
+    if (this.done) return;
+    const fly = this.flying();
+    if (fly.length >= this.P.max) return;
+    const { W, U } = unit(this);
+    let color, num = 0;
+    const hasTarget = fly.some(b => this.isTarget(b));
+    if (this.P.mode === "number"){
+      // Angka berikutnya selalu ada di layar; balon lain membawa angka sesudahnya.
+      const onScreen = new Set(fly.map(b => b.num));
+      const want = !onScreen.has(this.next) ? this.next
+        : [this.next + 1, this.next + 2, this.next + 3].filter(n => n <= this.P.need && !onScreen.has(n))[0];
+      if (!want) return;
+      num = want; color = this.palette[(num - 1) % this.palette.length];
+    } else if (this.P.mode === "color"){
+      color = !hasTarget || Math.random() < 0.5 ? this.target : pick(this.palette.filter(c => c !== this.target));
+    } else color = pick(this.palette);
+
+    const size = this.P.size * U;
+    const slow = this.firstTime && this.spawned === 0;
+    // Muncul dari balik bukit, di posisi acak yang tidak bertumpuk dengan balon lain.
+    let x = 0;
+    for (let tries = 0; tries < 8; tries++){
+      x = this.area.x0 + Math.random() * (this.area.x1 - this.area.x0);
+      if (fly.every(b => Math.abs(b.c.x - x) > size * 0.9)) break;
+    }
+    const c = this.add.container(x, this.area.bottom).setDepth(10);
+    const str = this.add.graphics();
+    const img = fit(this.add.image(0, 0, (num ? "balloonN_" : "balloon_") + color), size);
+    c.add([str, img]);
+    if (num) c.add(text(this, 0, -size * 0.06, String(num), size * 0.42, "#ffffff"));
+    img.bs = img.scale;
+    this.tweens.add({ targets: img, scaleX: img.bs * 1.04, scaleY: img.bs * 0.97, duration: 700 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const b = { c, img, str, color, num, state: "fly", size, phase: Math.random() * 6,
+      speed: this.P.speed * U * (slow ? 0.6 : 1) * (0.85 + Math.random() * 0.3), x0: x };
+    this.balloons.push(b);
+    this.spawned++;
+    if (slow && !this.hand){ this.hand = hintHand(this, U); this.hand.follow = b; }
+  }
+
+  update(time, delta){
+    const dt = Math.min(delta, 50) / 1000, U = unit(this).U;
+    if (this.hand && this.hand.follow){
+      const t = this.hand.follow;
+      if (t.state === "fly") this.hand.setPosition(t.c.x + U * 3, t.c.y + U * 2); else { this.hand.destroy(); this.hand = null; }
+    }
+    let near = null, nd = Infinity;
+    for (const b of this.balloons){
+      if (b.state !== "fly") continue;
+      b.phase += dt * 1.6;
+      b.c.y -= b.speed * dt;
+      b.c.x = b.x0 + Math.sin(b.phase) * U * 4;
+      b.c.angle = Math.cos(b.phase) * 6;
+      // Tali balon melambai.
+      b.str.clear(); b.str.lineStyle(U * 0.45, COLOR.garis, 0.8); b.str.beginPath();
+      const top = b.size * 0.48;
+      b.str.moveTo(0, top);
+      for (let k = 1; k <= 6; k++) b.str.lineTo(Math.sin(b.phase * 2 + k) * U * 1.2, top + k * U * 2.2);
+      b.str.strokePath();
+      if (b.c.y < this.area.top) this.escape(b);
+      if (this.isTarget(b) && b.c.y < nd){ nd = b.c.y; near = b; }
+    }
+    this.balloons = this.balloons.filter(b => b.state !== "gone");
+    if (near){ this.mars.lookAt(near.c.x); this.kid.lookAt(near.c.x); }
+    // Tali untaian balon dari tangan Si Kecil.
+    this.strings.clear(); this.strings.lineStyle(U * 0.45, COLOR.garis, 0.8);
+    for (const k of this.bunch) if (k.active) this.strings.lineBetween(this.handPt.x, this.handPt.y, k.x, k.y + k.displayHeight * 0.45);
+  }
+
+  tap(x, y){
+    if (this.done) return;
+    const U = unit(this).U;
+    let best = null, bd = Infinity;
+    for (const b of this.balloons){
+      if (b.state !== "fly") continue;
+      const dd = Math.hypot(b.c.x - x, b.c.y - y);
+      // Sasaran sedikit diutamakan supaya jari balita yang kurang tepat tetap "kena".
+      const score = dd - (this.isTarget(b) ? U * 4 : 0);
+      if (dd < Math.max(U * 12, b.size * 0.7) && score < bd){ bd = score; best = b; }
+    }
+    if (!best){ sfx.soft(); ring(this, x, y, U); return; }
+    if (this.isTarget(best)) this.catch(best); else this.wrong(best);
+  }
+
+  catch(b){
+    const U = unit(this).U;
+    b.state = "caught";
+    sfx.pop(); this.time.delayedCall(90, () => sfx.chirp());
+    ring(this, b.c.x, b.c.y, U, COLOR.kuning, 5);
+    burst(this, b.c.x, b.c.y, U, COLOR.kuning, 10);
+    this.caught++;
+    popNumber(this, b.c.x, b.c.y - b.size * 0.5, this.P.mode === "number" ? b.num : this.caught, U);
+    // Balon tertarik turun ke tangan Si Kecil dan ikut diuntai.
+    const i = this.bunch.length;
+    const ang = (i % 5 - 2) * 0.32, row = Math.floor(i / 5);
+    const tx = this.bunchPt.x + Math.sin(ang) * U * (10 + row * 6), ty = this.bunchPt.y - Math.cos(ang) * U * (4 + row * 6) - row * U * 4;
+    b.str.clear();
+    this.tweens.killTweensOf(b.img);
+    this.tweens.add({ targets: b.c, x: tx, y: ty, angle: 0, duration: 520, ease: "Back.easeOut", onComplete: () => {
+      const keep = fit(this.add.image(b.c.x, b.c.y, b.img.texture.key), b.size * 0.55).setDepth(23 - row);
+      this.bunch.push(keep);
+      this.tweens.add({ targets: keep, angle: { from: -5, to: 5 }, duration: 1300 + Math.random() * 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      b.c.destroy(); b.state = "gone";
+    }});
+    this.tweens.add({ targets: b.c, scale: 0.55, duration: 520 });
+    this.dots.fill(this.caught - 1, this.P.mode === "number" ? "balloonN_" + b.color : "balloon_" + b.color);
+    this.kid.jump(U * 5, { face: "happy", quiet: true });
+    this.mars.react("happy");
+    if (this.P.mode === "number"){
+      sayNumber(b.num, this.english);
+      this.next++;
+      if (this.next <= this.P.need) this.updateGoal();
+    } else if (this.P.mode === "color"){
+      const c = colorOf(b.color);
+      speak(pick(["Dapat! ", "Hore! ", ""]) + c.id + "!", { rate: 1 });
+      if (this.english) speak(c.en + "!", { lang: "en", interrupt: false });
+      // Tingkat 3: setelah beberapa balon, warna sasaran berganti.
+      if (this.P.switchAt && this.caught === this.P.switchAt){
+        this.target = pick(this.palette.filter(k => k !== this.target));
+        this.updateGoal();
+        this.tweens.add({ targets: this.goal, angle: 360, duration: 500 });
+        this.time.delayedCall(900, () => { speak(`Sekarang balon ${colorOf(this.target).id}!`); if (this.english) speak(colorOf(this.target).en + "!", { lang: "en", interrupt: false }); });
+        this.dots.slots.slice(this.caught).forEach(s => s.m.setTexture("balloon_" + this.target));
+      }
+    } else sayNumber(this.caught, this.english);
+    if (this.caught >= this.P.need) this.finish(false);
+  }
+
+  wrong(b){
+    const U = unit(this).U;
+    this.mistakes++;
+    sfx.boing();
+    // Balon yang bukan sasaran menggeleng dan sedikit melonjak, tanpa hukuman.
+    this.tweens.add({ targets: b.img, angle: { from: -18, to: 18 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => b.img.setAngle(0) });
+    b.c.y -= U * 3;
+    this.mars.react("no");
+    if (this.P.mode === "color") this.talk(`Itu ${colorOf(b.color).id}. Cari yang ${colorOf(this.target).id}!`);
+    else this.talk(`Itu nomor ${angka(b.num)}. Cari nomor ${angka(this.next)}!`);
+  }
+
+  escape(b){
+    b.state = "gone";
+    const U = unit(this).U;
+    this.tweens.add({ targets: b.c, scale: 0.2, alpha: 0, duration: 300, onComplete: () => b.c.destroy() });
+    if (!this.isTarget(b) && this.P.mode !== "any") return;
+    this.missed++;
+    sfx.whoosh();
+    if (this.missed === 1) this.talk("Yah, terbang tinggi. Tidak apa-apa, masih banyak!");
+    if (this.missed >= this.P.need + 4) this.finish(true);
+    if (U && this.missed % 2 === 0) this.mars.react("wow");
+  }
+
+  finish(gaveUp){
+    if (this.done) return; this.done = true;
+    const U = unit(this).U;
+    this.spawnEv.remove(); this.idle.stop();
+    for (const b of this.balloons) if (b.state === "fly"){
+      b.state = "out";
+      this.tweens.add({ targets: b.c, y: -U * 30, alpha: 0, duration: 900, onComplete: () => b.c.destroy() });
+    }
+    const e = this.missed + Math.floor(this.mistakes / 2);
+    const stars = gaveUp ? 1 : e <= 1 ? 3 : e <= 3 ? 2 : 1;
+    const result = gaveUp || this.missed >= 5 || this.mistakes >= 5 ? "fail" : (this.missed <= 2 && this.mistakes <= 1 ? "win" : "ok");
+    // Untaian balon bergoyang gembira, Si Kecil dan Mars melompat.
+    this.tweens.add({ targets: this.bunch, y: "-=" + U * 3, duration: 300, yoyo: true, repeat: 2 });
+    this.kid.rest("happy"); this.mars.rest("happy");
+    this.time.delayedCall(500, () => { this.kid.jump(U * 8, { face: "happy", back: false }); this.mars.jump(U * 10, { face: "happy", back: false }); });
+    if (gaveUp) speak("Balonnya terbang tinggi sekali! Kamu sudah berani mencoba.");
+    endRound(this, "balon", stars, result, { count: this.caught, gaveUp, mode: this.P.mode }, 1700);
+  }
+
+  leave(){ this.done = true; this.goHome(); }
+  goHome(){ goTo(this, "city"); }
+
+  // Untuk mode uji otomatis.
+  ujiStatus(){ return `balon t${this.tier} ${this.P.mode} dapat=${this.caught}/${this.P.need} lolos=${this.missed} salah=${this.mistakes} sasaran=${this.P.mode === "number" ? this.next : this.target}`; }
+  ujiBot(){
+    if (this.done) return;
+    const r = Math.random();
+    const fly = this.flying();
+    if (r < 0.12 && fly.length) { const w = pick(fly); return this.tap(w.c.x, w.c.y); }
+    const t = fly.filter(b => this.isTarget(b)).sort((a, b) => a.c.y - b.c.y)[0];
+    if (t && t.c.y < this.groundY - unit(this).U * 10) this.tap(t.c.x + (Math.random() - 0.5) * 16, t.c.y + (Math.random() - 0.5) * 16);
+  }
+}
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Balon: { get: () => Balon, enumerable: true } });
+},
+"src/core/round.js": function(__exp, __req){
+// Bagian yang sama di semua misi baru: baris hitungan di atas, tombol pulang, bicara yang tidak berebut, dan akhir ronde.
+const { unit, fit, COLOR, iconButton, burst } = __req("src/core/ui.js");
+const { speak } = __req("src/core/audio.js");
+const { finishRound } = __req("src/core/progress.js");
+const { goTo } = __req("src/core/anim.js");
+
+// Baris lingkaran di atas layar: satu lingkaran untuk setiap hal yang harus dikumpulkan.
+// iconKey boleh berupa fungsi (i) => kunci tekstur, supaya tiap lingkaran bisa berbeda.
+function progressDots(scene, n, iconKey, opts = {}){
+  const { W, U } = unit(scene);
+  const y = opts.y || U * 9;
+  const slot = Math.min(U * 10, (W - U * 40) / n);
+  const x0 = W / 2 - (n - 1) * slot / 2;
+  const slots = [];
+  for (let i = 0; i < n; i++){
+    const b = scene.add.circle(x0 + i * slot, y, slot * 0.42, 0xffffff, 0.85).setStrokeStyle(U * 0.6, COLOR.garis).setDepth(60);
+    const key = typeof iconKey === "function" ? iconKey(i) : iconKey;
+    const m = fit(scene.add.image(b.x, b.y, key), slot * 0.62).setAlpha(0.3).setDepth(61);
+    slots.push({ b, m });
+  }
+  return {
+    slots,
+    fill(i, tex){
+      const s = slots[i]; if (!s) return;
+      if (tex) s.m.setTexture(tex);
+      s.m.setAlpha(1); s.b.setFillStyle(COLOR.kuning, 1);
+      scene.tweens.add({ targets: [s.b, s.m], scale: "*=1.3", duration: 140, yoyo: true });
+      scene.time.delayedCall(150, () => burst(scene, s.b.x, s.b.y, U, COLOR.oranye, 6));
+    },
+    pos(i){ const s = slots[Math.min(i, slots.length - 1)]; return { x: s.b.x, y: s.b.y }; }
+  };
+}
+
+function homeButton(scene, onLeave){
+  const U = unit(scene).U;
+  return iconButton(scene, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, onLeave).setDepth(70);
+}
+
+// Bicara yang tidak menumpuk: kalimat yang sama jenisnya paling cepat sekali tiap `gap` milidetik.
+function talker(scene, gap = 4500){
+  let last = -1e9;
+  return (line, opts = {}) => {
+    const now = scene.time.now;
+    if (!opts.force && now - last < gap) return false;
+    last = now; speak(line, { interrupt: opts.interrupt !== false ? true : false, lang: opts.lang });
+    return true;
+  };
+}
+
+// Mengakhiri ronde: simpan bintang dan tingkat, lalu pindah ke layar perayaan.
+function endRound(scene, mission, stars, result, info = {}, delay = 1600){
+  const r = finishRound(scene.game, mission, stars, result);
+  if (r.newDecor) scene.game.registry.set("newDecor", true);
+  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, ...info }));
+  return r;
+}
+
+// Petunjuk bila anak diam 5 detik (aturan GDD). fn dipanggil setiap kali anak diam selama itu.
+function idleHint(scene, fn, ms = 5000){
+  let lastAct = scene.time.now;
+  scene.input.on("pointerdown", () => { lastAct = scene.time.now; });
+  const ev = scene.time.addEvent({ delay: 500, loop: true, callback: () => {
+    if (scene.time.now - lastAct >= ms){ lastAct = scene.time.now; fn(); }
+  }});
+  return { poke(){ lastAct = scene.time.now; }, stop(){ ev.remove(); } };
+}
+
+Object.defineProperties(__exp, { progressDots: { get: () => progressDots, enumerable: true }, homeButton: { get: () => homeButton, enumerable: true }, talker: { get: () => talker, enumerable: true }, endRound: { get: () => endRound, enumerable: true }, idleHint: { get: () => idleHint, enumerable: true } });
+},
+"src/missions/bebek.js": function(__exp, __req){
+// Misi Mandikan Bebek: bebek-bebek kena lumpur. Ketuk bebek yang kotor, Mars menyemprotnya dengan air sampai bersih.
+// Melatih membidik sasaran yang bergerak. Bebek yang sudah bersih jangan disemprot (mulai tingkat 3).
+const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
+const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
+const { data } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// speed: U per detik. spots: berapa kali semprot untuk satu bebek. clean: bebek bersih yang tidak boleh disemprot.
+const TIERS = [
+  { dirty: 2, clean: 0, spots: 1, speed: 0,  size: 30 },
+  { dirty: 3, clean: 0, spots: 2, speed: 6,  size: 27 },
+  { dirty: 3, clean: 1, spots: 2, speed: 10, size: 25 },
+  { dirty: 4, clean: 1, spots: 2, speed: 14, size: 23, turn: true },
+  { dirty: 4, clean: 2, spots: 3, speed: 18, size: 22, turn: true, dive: true }
+];
+// Titik lumpur pada gambar bebek (piksel gambar, dihitung dari titik air di bawah badan).
+const SPOTS = [[-38, -16], [10, -24], [-14, -36], [32, -62], [-48, -36]];
+const HELP_SECONDS = 90;
+
+class Bebek extends Phaser.Scene {
+  constructor(){ super("bebek"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    this.tier = d.tiers.bebek; this.P = TIERS[this.tier - 1];
+    this.english = d.settings.english;
+    this.firstTime = d.wins.bebek === 0;
+    this.cleaned = 0; this.misses = 0; this.mistakes = 0; this.done = false; this.hand = null; this.assisted = false;
+    this.ducks = []; this.t0 = this.time.now;
+    this.talk = talker(this, 4500);
+    wipeIn(this);
+
+    // Kamar mandi: dinding ubin, lantai, bak mandi besar.
+    sky(this, 0xD6F4F7, 0xBCE8EE);
+    const g = this.add.graphics();
+    g.lineStyle(U * 0.4, 0xffffff, 0.8);
+    for (let x = 0; x < W; x += U * 12) g.lineBetween(x, 0, x, H);
+    for (let y = 0; y < H; y += U * 12) g.lineBetween(0, y, W, y);
+    const floorY = landscape ? H * 0.88 : H * 0.86;
+    g.fillStyle(0xF6D7A7, 1); g.fillRect(0, floorY, W, H - floorY);
+    g.fillStyle(0xE8C08A, 1); for (let x = 0; x < W; x += U * 16) g.fillRect(x, floorY, U * 0.6, H);
+    // Jendela kecil dengan langit.
+    const wx = landscape ? W * 0.12 : W * 0.82, wy = landscape ? H * 0.2 : H * 0.22;
+    g.fillStyle(COLOR.biruMuda, 1); g.fillRoundedRect(wx - U * 9, wy - U * 9, U * 18, U * 18, U * 3);
+    g.lineStyle(U * 1, 0xffffff, 1); g.strokeRoundedRect(wx - U * 9, wy - U * 9, U * 18, U * 18, U * 3);
+    g.lineBetween(wx, wy - U * 9, wx, wy + U * 9); g.lineBetween(wx - U * 9, wy, wx + U * 9, wy);
+
+    const tx0 = landscape ? W * 0.26 : U * 4, tx1 = landscape ? W - U * 6 : W - U * 4;
+    const tTop = landscape ? H * 0.36 : H * 0.38, tBot = landscape ? floorY - U * 2 : H * 0.7;
+    this.tub = { x0: tx0, x1: tx1, top: tTop, bot: tBot };
+    const back = this.add.graphics();
+    back.fillStyle(0xffffff, 1); back.fillRoundedRect(tx0, tTop, tx1 - tx0, tBot - tTop, U * 8);
+    back.lineStyle(U * 0.8, COLOR.garis, 1); back.strokeRoundedRect(tx0, tTop, tx1 - tx0, tBot - tTop, U * 8);
+    // Kaki bak.
+    if (!landscape || tBot < floorY - U * 4){
+      g.fillStyle(0xFFD23F, 1);
+      [tx0 + U * 10, tx1 - U * 10].forEach(x => { g.fillRoundedRect(x - U * 3, tBot - U * 2, U * 6, U * 8, U * 2); });
+    }
+
+    // Dua jalur bebek: belakang (lebih tinggi) dan depan. Air digambar di depan setiap jalur.
+    const size = this.P.size * U;
+    this.size = size;
+    const surf0 = tTop + U * 8 + size * 0.2, surf1 = surf0 + Math.min(size * 0.55, (tBot - surf0) * 0.45);
+    this.lanes = [{ y: surf0, depth: 10 }, { y: surf1, depth: 12 }];
+    this.water = this.lanes.map((ln, i) => ({ g: this.add.graphics().setDepth(ln.depth + 1), y: ln.y, phase: i * 2 }));
+    this.rim = this.add.graphics().setDepth(14);
+    this.rim.fillStyle(0xffffff, 1); this.rim.fillRoundedRect(tx0 - U * 2, tTop - U * 2, tx1 - tx0 + U * 4, U * 6, U * 3);
+    this.rim.lineStyle(U * 0.8, COLOR.garis, 1); this.rim.strokeRoundedRect(tx0 - U * 2, tTop - U * 2, tx1 - tx0 + U * 4, U * 6, U * 3);
+    // Busa sabun di pinggir bak.
+    for (let i = 0; i < 9; i++){
+      const fx = tx0 + U * 4 + Math.random() * (tx1 - tx0 - U * 8);
+      const f = this.add.circle(fx, tTop + U * 1, U * (1.8 + Math.random() * 2), 0xffffff, 1).setStrokeStyle(U * 0.4, 0xBFE3FA).setDepth(15);
+      this.tweens.add({ targets: f, y: f.y - U * 1.5, scale: 1.15, duration: 900 + Math.random() * 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: Math.random() * 800 });
+    }
+
+    // Mars memegang selang di sebelah kiri bak (layar lebar) atau di depan bak (layar tegak).
+    const mh = landscape ? H * 0.34 : H * 0.17;
+    const mx = landscape ? W * 0.13 : W * 0.2;
+    this.mars = rig(this, "mars", mx, floorY + U * 2, mh).setDepth(16);
+    this.nozzle = { x: mx + mh * 0.34, y: floorY + U * 2 - mh * 0.52 };
+    const hose = this.add.graphics().setDepth(15);
+    hose.lineStyle(U * 2.2, 0x2F7BEA, 1); hose.beginPath(); hose.moveTo(this.nozzle.x, this.nozzle.y);
+    hose.lineTo(this.nozzle.x - U * 2, this.nozzle.y + U * 8); hose.lineTo(mx + mh * 0.5, floorY + U * 2); hose.lineTo(-U * 5, floorY + U * 6); hose.strokePath();
+    this.noz = this.add.container(this.nozzle.x, this.nozzle.y).setDepth(17);
+    const nz = this.add.graphics();
+    nz.fillStyle(0xFFD23F, 1); nz.fillRoundedRect(-U * 1.6, -U * 1.6, U * 7, U * 3.2, U * 1.2);
+    nz.lineStyle(U * 0.5, COLOR.garis, 1); nz.strokeRoundedRect(-U * 1.6, -U * 1.6, U * 7, U * 3.2, U * 1.2);
+    this.noz.add(nz); this.noz.setAngle(-40);
+
+    // Bebek: yang kotor dulu, lalu yang bersih. Dibagi ke dua jalur.
+    const n = this.P.dirty + this.P.clean;
+    const kinds = [...Array(this.P.dirty).fill(true), ...Array(this.P.clean).fill(false)];
+    Phaser.Utils.Array.Shuffle(kinds);
+    kinds.forEach((dirty, i) => this.addDuck(dirty, i % 2, i, n));
+
+    this.dots = progressDots(this, this.P.dirty, "duck");
+    homeButton(this, () => this.leave());
+    this.input.on("pointerdown", (p, over) => { if (!over.length) this.tap(p.x, p.y); });
+
+    const intro = this.P.clean ? "Ada bebek kena lumpur! Semprot yang kotor. Bebek yang bersih jangan disemprot, ya."
+      : pick(["Bebek-bebek kena lumpur! Ketuk bebeknya, Mars semprot sampai bersih!", "Waktunya mandi! Semprot bebek yang kotor!"]);
+    this.time.delayedCall(400, () => speak(intro));
+    if (this.firstTime) this.time.delayedCall(1500, () => { const t = this.ducks.find(k => k.dirty); if (t && !this.hand){ this.hand = hintHand(this, U); this.hand.follow = t; } });
+    this.idle = idleHint(this, () => this.hint());
+    this.quackEv = this.time.addEvent({ delay: 3800, loop: true, callback: () => { if (!this.done && Math.random() < 0.5) sfx.quack(); } });
+
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  addDuck(dirty, lane, i, n){
+    const U = unit(this).U, ln = this.lanes[lane], t = this.tub;
+    const size = this.size * (lane === 0 ? 0.88 : 1);
+    const span = t.x1 - t.x0 - size * 1.2;
+    const perLane = Math.ceil(n / 2), k = Math.floor(i / 2);
+    const x = t.x0 + size * 0.6 + span * (perLane === 1 ? 0.5 : (k + 0.5) / perLane) + (lane ? size * 0.25 : -size * 0.25);
+    const c = this.add.container(x, ln.y).setDepth(ln.depth);
+    const img = fit(this.add.image(0, 0, "duck").setOrigin(0.5, 0.75), size);
+    const mud = this.add.graphics();
+    c.add([img, mud]);
+    const dk = { c, img, mud, dirty, startedClean: !dirty, lane, size, spots: [], pending: 0, state: "swim",
+      vx: (Math.random() < 0.5 ? -1 : 1) * this.P.speed * U * (0.8 + Math.random() * 0.4), phase: Math.random() * 6, nextTurn: 0, nextDive: this.time.now + 4000 + Math.random() * 5000 };
+    if (dirty){
+      const pts = Phaser.Utils.Array.Shuffle(SPOTS.slice()).slice(0, this.P.spots);
+      dk.spots = pts.map(([px, py]) => ({ x: px * img.scale, y: py * img.scale, r: size * (0.07 + Math.random() * 0.03), alive: true }));
+      this.drawMud(dk);
+    }
+    if (dk.vx < 0) c.scaleX = -1;
+    this.ducks.push(dk);
+  }
+
+  drawMud(dk){
+    dk.mud.clear();
+    for (const s of dk.spots){
+      if (!s.alive) continue;
+      dk.mud.fillStyle(0x8A5A2B, 1);
+      dk.mud.fillCircle(s.x, s.y, s.r); dk.mud.fillCircle(s.x + s.r * 0.8, s.y + s.r * 0.3, s.r * 0.7); dk.mud.fillCircle(s.x - s.r * 0.7, s.y + s.r * 0.4, s.r * 0.6);
+      dk.mud.fillStyle(0xA87240, 1); dk.mud.fillCircle(s.x - s.r * 0.3, s.y - s.r * 0.3, s.r * 0.35);
+    }
+  }
+
+  center(dk){ return { x: dk.c.x, y: dk.c.y - dk.size * 0.3 }; }
+
+  update(time, delta){
+    const dt = Math.min(delta, 50) / 1000, U = unit(this).U, t = this.tub;
+    if (this.hand && this.hand.follow){
+      const f = this.hand.follow, p = this.center(f);
+      if (f.dirty) this.hand.setPosition(p.x + U * 2, p.y + U * 3); else { this.hand.destroy(); this.hand = null; }
+    }
+    // Air bergelombang di depan setiap jalur.
+    for (const w of this.water){
+      w.phase += dt * 2.2;
+      w.g.clear(); w.g.fillStyle(0x7FD3F0, 0.82); w.g.beginPath();
+      w.g.moveTo(t.x0 + U * 0.6, t.bot - U * 4);
+      for (let x = t.x0 + U * 0.6; x <= t.x1 - U * 0.6; x += U * 3) w.g.lineTo(x, w.y + Math.sin(x / (U * 9) + w.phase) * U * 0.9);
+      w.g.lineTo(t.x1 - U * 0.6, t.bot - U * 4); w.g.closePath(); w.g.fillPath();
+      w.g.fillStyle(0xffffff, 0.5);
+      for (let x = t.x0 + U * 6; x < t.x1 - U * 4; x += U * 14) w.g.fillEllipse(x + Math.sin(w.phase + x) * U, w.y + Math.sin(x / (U * 9) + w.phase) * U * 0.9 + U * 1.2, U * 5, U * 1.2);
+    }
+    if (this.time.now - this.t0 > HELP_SECONDS * 1000 && !this.done) this.help();
+    for (const dk of this.ducks){
+      dk.phase += dt * 3;
+      // Mengapung naik-turun dan sedikit bergoyang.
+      dk.img.y = Math.sin(dk.phase) * U * 0.7;
+      dk.img.angle = Math.sin(dk.phase * 0.7) * 4;
+      if (dk.state !== "swim" || !this.P.speed) continue;
+      let sp = dk.vx * (dk.dirty ? 1 : 1.15);
+      dk.c.x += sp * dt;
+      const lo = t.x0 + dk.size * 0.6, hi = t.x1 - dk.size * 0.6;
+      if (dk.c.x < lo){ dk.c.x = lo; dk.vx = Math.abs(dk.vx); }
+      if (dk.c.x > hi){ dk.c.x = hi; dk.vx = -Math.abs(dk.vx); }
+      // Bebek di jalur yang sama tidak saling menembus: berbalik arah bila terlalu dekat.
+      for (const o of this.ducks) if (o !== dk && o.lane === dk.lane && Math.abs(o.c.x - dk.c.x) < dk.size * 0.75 && Math.sign(o.c.x - dk.c.x) === Math.sign(dk.vx)) dk.vx = -dk.vx;
+      if (this.P.turn && time > dk.nextTurn){ dk.nextTurn = time + 1500 + Math.random() * 2500; if (Math.random() < 0.4) dk.vx = -dk.vx; }
+      dk.c.scaleX = dk.vx < 0 ? -1 : 1;
+      if (this.P.dive && dk.dirty && time > dk.nextDive && !dk.pending) this.dive(dk);
+    }
+    const tgt = this.ducks.find(k => k.dirty && k.state === "swim");
+    if (tgt) this.mars.lookAt(tgt.c.x);
+  }
+
+  // Tingkat 5: bebek kotor kadang menyelam sebentar (tidak bisa disemprot saat di bawah air).
+  dive(dk){
+    const U = unit(this).U;
+    dk.state = "dive"; dk.nextDive = this.time.now + 6000 + Math.random() * 5000;
+    this.tweens.add({ targets: dk.c, y: dk.c.y + dk.size * 0.7, duration: 280, ease: "Quad.easeIn" });
+    this.bubbles(dk.c.x, this.lanes[dk.lane].y, 5);
+    this.time.delayedCall(1300, () => {
+      if (!dk.c.active) return;
+      this.tweens.add({ targets: dk.c, y: this.lanes[dk.lane].y, duration: 320, ease: "Back.easeOut", onComplete: () => { dk.state = "swim"; } });
+      this.splash(dk.c.x, this.lanes[dk.lane].y, U, 6); sfx.splash();
+    });
+  }
+
+  hint(){
+    if (this.done) return;
+    this.talk("Ketuk bebek yang kotor!", { force: true });
+    const t = this.ducks.find(k => k.dirty && k.state === "swim");
+    if (!t || this.hand) return;
+    this.hand = hintHand(this, unit(this).U); this.hand.follow = t;
+    this.time.delayedCall(2500, () => { if (this.hand){ this.hand.destroy(); this.hand = null; } });
+  }
+
+  tap(x, y){
+    if (this.done) return;
+    const U = unit(this).U;
+    let best = null, bd = Infinity;
+    for (const dk of this.ducks){
+      if (dk.state !== "swim") continue;
+      const p = this.center(dk), dd = Math.hypot(p.x - x, p.y - y);
+      const score = dd - (dk.dirty ? U * 5 : 0);
+      if (dd < Math.max(U * 13, dk.size * 0.62) && score < bd){ bd = score; best = dk; }
+    }
+    this.aimAt(best ? this.center(best).x : x, best ? this.center(best).y : y);
+    sfx.spray();
+    this.mars.extra.lean = best && best.c.x < this.mars.x ? -6 : 6;
+    this.time.delayedCall(260, () => { this.mars.extra.lean = 0; });
+    if (!best){
+      this.misses++;
+      this.stream(() => ({ x, y }), () => { this.splash(x, y, U, 5); sfx.splash(); });
+      return;
+    }
+    if (best.dirty){
+      if (best.pending >= best.spots.filter(s => s.alive).length) return;
+      best.pending++;
+      this.stream(() => this.center(best), () => this.wash(best));
+    } else this.stream(() => this.center(best), () => this.oops(best));
+  }
+
+  aimAt(x, y){
+    const a = Phaser.Math.RadToDeg(Math.atan2(y - this.nozzle.y, x - this.nozzle.x));
+    this.tweens.add({ targets: this.noz, angle: Phaser.Math.Clamp(a, -150, 20), duration: 80 });
+  }
+
+  // Semburan air: butir-butir air terbang melengkung dari selang ke sasaran (sasaran boleh bergerak).
+  stream(getTo, onArrive){
+    const U = unit(this).U, from = this.nozzle;
+    const N = 9;
+    for (let i = 0; i < N; i++){
+      const drop = this.add.circle(from.x, from.y, U * (1.6 - i * 0.08), 0x7FD3F0, 1).setStrokeStyle(U * 0.3, 0xffffff).setDepth(30);
+      const o = { t: 0 };
+      this.tweens.add({ targets: o, t: 1, duration: 300, delay: i * 22, ease: "Sine.easeIn",
+        onUpdate: () => {
+          const to = getTo(), mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - U * 18;
+          const u = o.t, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u;
+          drop.setPosition(a * from.x + b * mx + c * to.x, a * from.y + b * my + c * to.y);
+        },
+        onComplete: () => { drop.destroy(); if (i === N - 1) onArrive(); } });
+    }
+  }
+
+  splash(x, y, U, n = 8){
+    ring(this, x, y, U, 0x7FD3F0, 3);
+    for (let i = 0; i < n; i++){
+      const a = -Math.PI * (0.15 + Math.random() * 0.7), d = U * (5 + Math.random() * 6);
+      const s = this.add.circle(x, y, U * (0.8 + Math.random() * 0.6), 0x7FD3F0, 1).setDepth(31);
+      this.tweens.add({ targets: s, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, alpha: 0, duration: 380, ease: "Quad.easeOut", onComplete: () => s.destroy() });
+    }
+  }
+
+  bubbles(x, y, n = 6){
+    const U = unit(this).U;
+    for (let i = 0; i < n; i++){
+      const b = this.add.circle(x + (Math.random() - 0.5) * U * 12, y, U * (1 + Math.random() * 1.6), 0xffffff, 0.2).setStrokeStyle(U * 0.4, 0xffffff).setDepth(32);
+      this.tweens.add({ targets: b, y: y - U * (8 + Math.random() * 12), x: b.x + (Math.random() - 0.5) * U * 6, alpha: 0, duration: 700 + Math.random() * 500, delay: i * 50, onComplete: () => b.destroy() });
+    }
+  }
+
+  wash(dk){
+    if (!dk.c.active || !dk.dirty) return;
+    const U = unit(this).U, p = this.center(dk);
+    dk.pending = Math.max(0, dk.pending - 1);
+    this.splash(p.x, p.y, U, 6); sfx.splash();
+    const s = dk.spots.find(k => k.alive);
+    if (!s) return;
+    s.alive = false; this.drawMud(dk);
+    this.bubbles(p.x, p.y, 5); sfx.bubble();
+    // Bebek kaget kena air, lalu tertawa.
+    dk.img.setTexture("duckWow");
+    const sx = dk.img.scaleX, sy = dk.img.scaleY;
+    this.tweens.add({ targets: dk.img, scaleX: sx * 1.15, scaleY: sy * 0.88, duration: 90, yoyo: true });
+    this.time.delayedCall(350, () => { if (dk.img.active && dk.dirty) dk.img.setTexture("duck"); });
+    if (dk.spots.some(k => k.alive)) return;
+    // Bersih!
+    dk.dirty = false; dk.pending = 0;
+    this.cleaned++;
+    dk.img.setTexture("duckHappy");
+    sfx.quack(); this.time.delayedCall(200, () => sfx.star());
+    burst(this, p.x, p.y, U, 0xffffff, 12);
+    popNumber(this, p.x, p.y - dk.size * 0.5, this.cleaned, U);
+    this.dots.fill(this.cleaned - 1, "duckHappy");
+    sayNumber(this.cleaned, this.english);
+    // Melompat kecil keluar air sambil berputar, lalu mengapung gembira.
+    const by = dk.c.y;
+    dk.state = "jump";
+    this.tweens.chain({ targets: dk.c, tweens: [
+      { y: by - dk.size * 0.45, duration: 260, ease: "Quad.easeOut" },
+      { y: by, duration: 260, ease: "Quad.easeIn", onComplete: () => { this.splash(dk.c.x, this.lanes[dk.lane].y, U, 6); dk.state = "swim"; } }
+    ]});
+    this.tweens.add({ targets: dk.img, angle: 360, duration: 520 });
+    this.marsCheer();
+    if (this.cleaned >= this.P.dirty) this.finish();
+  }
+
+  oops(dk){
+    if (!dk.c.active) return;
+    const U = unit(this).U, p = this.center(dk);
+    this.splash(p.x, p.y, U, 6); sfx.splash();
+    if (!dk.startedClean){ sfx.giggle(); return; }
+    this.mistakes++;
+    sfx.quack();
+    dk.img.setTexture("duckWow");
+    // Bebek bersih mengibas-ngibaskan air: "aku sudah bersih!"
+    this.tweens.add({ targets: dk.img, angle: { from: -14, to: 14 }, duration: 80, yoyo: true, repeat: 3, onComplete: () => { if (dk.img.active) dk.img.setTexture("duck"); } });
+    this.mars.react("no");
+    this.talk("Eh, bebek ini sudah bersih! Cari yang kotor.");
+  }
+
+  marsCheer(){
+    const U = unit(this).U;
+    if (!this.mars.jump(U * 5, { face: "happy", quiet: true })) this.mars.setFace("happy");
+  }
+
+  // Terlalu lama: hujan sabun dari Mars membersihkan sisa bebek. Ronde tetap selesai dengan senang.
+  help(){
+    if (this.done || this.assisted) return;
+    this.assisted = true;
+    const U = unit(this).U, { W } = unit(this);
+    speak("Mars bantu, ya! Hujan air!");
+    for (let i = 0; i < 40; i++){
+      const r = this.add.circle(Math.random() * W, -U * 5, U * 1.2, 0x7FD3F0, 1).setDepth(33);
+      this.tweens.add({ targets: r, y: this.tub.bot, duration: 700 + Math.random() * 500, delay: Math.random() * 900, onComplete: () => r.destroy() });
+    }
+    this.time.delayedCall(1300, () => {
+      for (const dk of this.ducks) if (dk.dirty){ dk.spots.forEach(s => { s.alive = false; }); dk.spots.push({ alive: true, x: 0, y: 0, r: 0 }); this.wash(dk); }
+    });
+  }
+
+  finish(){
+    if (this.done) return; this.done = true;
+    const U = unit(this).U;
+    this.idle.stop(); this.quackEv.remove();
+    for (const dk of this.ducks){ dk.img.setTexture("duckHappy"); this.time.delayedCall(Math.random() * 400, () => sfx.quack()); }
+    const e = this.mistakes + Math.floor(this.misses / 4);
+    const stars = this.assisted ? 1 : e <= 1 ? 3 : e <= 3 ? 2 : 1;
+    const result = this.assisted || this.mistakes >= 3 || this.misses >= this.P.dirty * 5 ? "fail"
+      : (this.mistakes <= 1 && this.misses <= this.P.dirty * 2 ? "win" : "ok");
+    this.mars.rest("happy");
+    this.time.delayedCall(700, () => this.mars.jump(U * 9, { face: "happy", back: false }));
+    this.time.delayedCall(300, () => this.bubbles(W2(this) / 2, this.tub.top, 14));
+    endRound(this, "bebek", stars, result, { count: this.cleaned, assisted: this.assisted }, 1900);
+  }
+
+  leave(){ this.done = true; goTo(this, "city"); }
+
+  ujiStatus(){ return `bebek t${this.tier} bersih=${this.cleaned}/${this.P.dirty} meleset=${this.misses} salah=${this.mistakes} bantu=${this.assisted}`; }
+  ujiBot(){
+    if (this.done) return;
+    const r = Math.random(), sw = this.ducks.filter(k => k.state === "swim");
+    if (r < 0.1){ const k = sw.find(z => !z.dirty); if (k){ const p = this.center(k); return this.tap(p.x, p.y); } }
+    if (r < 0.25) return this.tap(this.tub.x0 + Math.random() * (this.tub.x1 - this.tub.x0), this.tub.bot - unit(this).U * 3);
+    const t = sw.find(k => k.dirty);
+    if (t){ const p = this.center(t); this.tap(p.x + (Math.random() - 0.5) * 20, p.y + (Math.random() - 0.5) * 20); }
+  }
+}
+const W2 = s => unit(s).W;
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Bebek: { get: () => Bebek, enumerable: true } });
+},
+"src/missions/kereta.js": function(__exp, __req){
+// Misi Kereta Buah: masukkan buah ke gerbong yang warnanya sama (tingkat 5: bentuk yang sama), lalu kereta berangkat.
+// Bisa diseret, atau diketuk buahnya lalu diketuk gerbongnya (lebih mudah untuk jari balita).
+const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
+const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
+const { data } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo, ring, popNumber, drifting, grass, dust } = __req("src/core/anim.js");
+const { COLORS, FRUITS, SHAPES, SHAPES_EN } = __req("src/core/art2.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// wagons: jumlah gerbong. each: barang per gerbong. time: detik sebelum kereta harus berangkat (0 = tanpa batas).
+const TIERS = [
+  { wagons: 2, each: 2, time: 0 },
+  { wagons: 3, each: 2, time: 0 },
+  { wagons: 3, each: 2, time: 60 },
+  { wagons: 4, each: 2, time: 70 },
+  { wagons: 4, each: 2, time: 80, shapes: true }
+];
+const colorOf = k => COLORS.find(c => c.key === k);
+const hex = s => Phaser.Display.Color.HexStringToColor(s).color;
+
+class Kereta extends Phaser.Scene {
+  constructor(){ super("kereta"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    this.tier = d.tiers.kereta; this.P = TIERS[this.tier - 1];
+    this.english = d.settings.english;
+    this.firstTime = d.wins.kereta === 0;
+    this.loaded = 0; this.mistakes = 0; this.done = false; this.ready = false; this.hand = null; this.assisted = false;
+    this.items = []; this.held = null; this.selected = null; this.t0 = 0;
+    this.talk = talker(this, 4000);
+    this.total = this.P.wagons * this.P.each;
+    wipeIn(this);
+
+    // Stasiun: langit, bukit, rel.
+    sky(this, COLOR.biruMuda, 0xFFF4E0);
+    const clouds = [[0.2, 10, 11, 1.4], [0.7, 16, 14, 2]].map(([fx, fy, s, sp]) => { const c = fit(this.add.image(W * fx, U * fy, "cloud"), U * s).setAlpha(0.85); c.speed = sp; return c; });
+    drifting(this, clouds, U);
+    this.trackY = landscape ? H * 0.86 : H * 0.76;
+    const g = this.add.graphics();
+    g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.3, this.trackY - U * 30, W * 1.1, U * 30); g.fillEllipse(W * 0.85, this.trackY - U * 26, W * 0.8, U * 26);
+    g.fillRect(0, this.trackY - U * 22, W, H);
+    g.fillStyle(0xC9A27A, 1); g.fillRect(0, this.trackY - U * 1, W, U * 7);
+    g.fillStyle(0x8A5A2B, 1); for (let x = 0; x < W; x += U * 7) g.fillRoundedRect(x, this.trackY + U * 0.5, U * 4, U * 4, U);
+    g.fillStyle(0x737C92, 1); g.fillRect(0, this.trackY, W, U * 1.2);
+    for (let x = U * 8; x < W; x += Math.max(U * 26, W / 6)) grass(this, x, this.trackY - U * 2, U);
+
+    // Meja buah (barang yang akan dimasukkan).
+    const tableY = landscape ? H * 0.42 : H * 0.36;
+    this.tableY = tableY;
+    const tx0 = landscape ? W * 0.2 : U * 6, tx1 = W - U * 6;
+    g.fillStyle(0xFFD9A8, 1); g.fillRoundedRect(tx0 - U * 2, tableY - U * 2, tx1 - tx0 + U * 4, U * 6, U * 2);
+    g.lineStyle(U * 0.7, COLOR.garis, 1); g.strokeRoundedRect(tx0 - U * 2, tableY - U * 2, tx1 - tx0 + U * 4, U * 6, U * 2);
+    g.fillStyle(0xE7A86A, 1); [tx0 + U * 4, tx1 - U * 4].forEach(x => g.fillRect(x - U, tableY + U * 4, U * 2, U * 12));
+
+    // Mars si kondektur berdiri dekat meja dan memberi tanda.
+    const mh = landscape ? H * 0.3 : H * 0.14;
+    this.mars = rig(this, "mars", landscape ? W * 0.09 : W * 0.86, landscape ? tableY + U * 14 : U * 30 + mh * 0.6, mh).setDepth(5);
+
+    // Isi ronde: warna (atau bentuk) setiap gerbong, dan barang yang harus dimasukkan.
+    if (this.P.shapes){
+      this.kinds = Phaser.Utils.Array.Shuffle(SHAPES.slice()).slice(0, this.P.wagons);
+    } else {
+      this.kinds = Phaser.Utils.Array.Shuffle(FRUITS.slice()).slice(0, this.P.wagons).map(f => f.key);
+    }
+    const goods = [];
+    this.kinds.forEach(k => { for (let i = 0; i < this.P.each; i++) goods.push(k); });
+    Phaser.Utils.Array.Shuffle(goods);
+
+    // Barang diletakkan di atas meja (satu atau dua baris).
+    const isz = Math.min(U * 16, (tx1 - tx0) / Math.min(goods.length, landscape ? 8 : 4) * 0.8);
+    this.isz = isz;
+    const perRow = landscape ? goods.length : Math.min(4, goods.length), rows = Math.ceil(goods.length / perRow);
+    goods.forEach((k, i) => {
+      const r = Math.floor(i / perRow), cidx = i % perRow, inRow = Math.min(perRow, goods.length - r * perRow);
+      const x = tx0 + (tx1 - tx0) * (cidx + 0.5) / inRow;
+      const y = tableY - isz * 0.45 - (rows - 1 - r) * isz * 1.05;
+      this.addItem(k, x, y);
+    });
+
+    // Kereta masuk stasiun dari kiri.
+    this.buildTrain(W, H, U, landscape);
+
+    this.dots = progressDots(this, this.total, this.P.shapes ? "shape_bintang" : "fruit_jeruk");
+    homeButton(this, () => this.leave());
+    this.input.on("pointerdown", (p, over) => { if (!over.length) this.down(p.x, p.y); });
+    this.input.on("pointermove", p => this.move(p.x, p.y));
+    this.input.on("pointerup", p => this.up(p.x, p.y));
+
+    const intro = this.P.shapes ? "Kereta bentuk datang! Masukkan ke gerbong yang bentuknya sama!"
+      : this.tier === 1 ? "Tuut tuut! Masukkan buah ke gerbong yang warnanya sama!"
+      : pick(["Kereta buah datang! Ayo isi gerbongnya!", "Tuut! Bantu Mars isi kereta buah, warnanya harus sama!"]);
+    this.time.delayedCall(300, () => speak(intro));
+    this.idle = idleHint(this, () => this.hint());
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  addItem(kind, x, y){
+    const tex = this.P.shapes ? "shape_" + kind : "fruit_" + kind;
+    const img = fit(this.add.image(x, y, tex), this.isz).setDepth(20);
+    if (this.P.shapes) img.setTint(hex(pick(COLORS).fill));
+    img.bs = img.scale;
+    const it = { img, kind, home: { x, y }, state: "idle" };
+    it.bob = this.tweens.add({ targets: img, y: y - this.isz * 0.06, duration: 700 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: Math.random() * 600 });
+    this.items.push(it);
+  }
+
+  buildTrain(W, H, U, landscape){
+    const n = this.P.wagons;
+    const avail = W * 0.96;
+    let ww = Math.min(U * 26, avail / (n + 1.3)), wh = ww * 0.62;
+    const ew = ww * 1.25, eh = ew * 0.75, gap = ww * 0.06;
+    const total = ew + n * (ww + gap);
+    this.train = this.add.container(0, 0).setDepth(10);
+    this.wagons = [];
+    this.wheels = [];
+    const wheel = (x, r) => {
+      const w = this.add.container(x, this.trackY - r);
+      const gg = this.add.graphics();
+      gg.fillStyle(0x2B2350, 1); gg.fillCircle(0, 0, r); gg.fillStyle(0xFFD23F, 1); gg.fillCircle(0, 0, r * 0.72);
+      gg.lineStyle(r * 0.18, 0x2B2350, 1); gg.lineBetween(-r * 0.7, 0, r * 0.7, 0); gg.lineBetween(0, -r * 0.7, 0, r * 0.7);
+      w.add(gg); this.train.add(w); this.wheels.push(w);
+    };
+    // Gerbong di kiri, lokomotif paling kanan (kereta berjalan ke kanan).
+    let x = 0;
+    this.kinds.forEach((k, i) => {
+      const box = this.add.container(x + ww / 2, this.trackY - wh * 0.5 - ww * 0.16);
+      const gg = this.add.graphics();
+      const base = this.P.shapes ? 0x3D8BFF : hex(colorOf(FRUITS.find(f => f.key === k).color).fill);
+      const dark = this.P.shapes ? 0x1F5FC4 : hex(colorOf(FRUITS.find(f => f.key === k).color).dark);
+      gg.fillStyle(dark, 1); gg.fillRoundedRect(-ww / 2, -wh / 2, ww, wh, U * 2.5);
+      gg.fillStyle(base, 1); gg.fillRoundedRect(-ww / 2 + U, -wh / 2 + U, ww - U * 2, wh - U * 3, U * 2);
+      gg.lineStyle(U * 0.7, COLOR.garis, 1); gg.strokeRoundedRect(-ww / 2, -wh / 2, ww, wh, U * 2.5);
+      gg.fillStyle(0xffffff, 0.9); gg.fillCircle(0, wh * 0.05, wh * 0.3); gg.lineStyle(U * 0.5, COLOR.garis, 1); gg.strokeCircle(0, wh * 0.05, wh * 0.3);
+      const icon = fit(this.add.image(0, wh * 0.05, this.P.shapes ? "shape_" + k : "fruit_" + k), wh * 0.46);
+      if (this.P.shapes) icon.setTint(0x9AA3B5);
+      const pile = this.add.container(0, -wh / 2);
+      box.add([gg, icon, pile]);
+      this.train.add(box);
+      this.wagons.push({ box, kind: k, pile, count: 0, w: ww, h: wh });
+      wheel(x + ww * 0.25, ww * 0.14); wheel(x + ww * 0.75, ww * 0.14);
+      // Penyambung antar gerbong.
+      const link = this.add.rectangle(x + ww + gap / 2, this.trackY - ww * 0.2, gap * 1.6, U * 1.2, 0x2B2350);
+      this.train.add(link);
+      x += ww + gap;
+    });
+    this.engine = fit(this.add.image(x + ew / 2, this.trackY - ww * 0.1, "engine").setOrigin(0.5, 1), eh).setFlipX(true);
+    this.train.add(this.engine);
+    wheel(x + ew * 0.3, ww * 0.17); wheel(x + ew * 0.7, ww * 0.17);
+    this.chimney = { x: x + ew * 0.78, y: this.trackY - ww * 0.1 - eh * 0.92 };
+    // Kereta masuk: dari luar layar kiri ke tengah, roda berputar, asap mengepul.
+    const stopX = (W - total) / 2;
+    this.train.x = -total - U * 10;
+    this.moving = true;
+    sfx.whistle();
+    this.puffEv = this.time.addEvent({ delay: 260, loop: true, callback: () => { if (this.moving) this.puff(); } });
+    this.tweens.add({ targets: this.train, x: stopX, duration: 1800, ease: "Cubic.easeOut", onComplete: () => {
+      this.moving = false; this.ready = true; this.t0 = this.time.now;
+      this.tweens.add({ targets: this.train, y: -U * 0.6, duration: 120, yoyo: true });
+      if (this.firstTime) this.showHint();
+    }});
+  }
+
+  puff(){
+    const U = unit(this).U;
+    const x = this.train.x + this.chimney.x, y = this.chimney.y;
+    const p = this.add.circle(x, y, U * (1.8 + Math.random()), 0xffffff, 0.9).setDepth(9);
+    this.tweens.add({ targets: p, x: x - U * (6 + Math.random() * 6), y: y - U * (10 + Math.random() * 6), scale: 2.4, alpha: 0, duration: 900, onComplete: () => p.destroy() });
+  }
+
+  update(time, delta){
+    const dt = Math.min(delta, 50) / 1000;
+    if (this.moving) for (const w of this.wheels) w.angle += dt * 600;
+    if (this.hand && this.hand.anim){
+      const a = this.hand.anim, t = ((time - a.t0) % 1800) / 1800;
+      const u = Math.min(1, t * 1.4);
+      this.hand.setPosition(a.from.x + (a.to.x - a.from.x) * u, a.from.y + (a.to.y - a.from.y) * u);
+      this.hand.setAlpha(t > 0.85 ? 0 : 1);
+    }
+    // Batas waktu (tingkat 3 ke atas): asap mengepul makin sering saat kereta hampir berangkat.
+    if (this.P.time && this.ready && !this.done){
+      const left = this.P.time - (time - this.t0) / 1000;
+      if (left < 12 && !this.warned){ this.warned = true; sfx.whistle(); speak("Keretanya mau berangkat! Ayo cepat!"); }
+      if (left < 12 && Math.random() < dt * 4) this.puff();
+      if (left <= 0) this.help();
+    }
+    const it = this.items.find(k => k.state === "idle");
+    if (it) this.mars.lookAt(it.img.x);
+  }
+
+  wagonAt(x, y){
+    const U = unit(this).U;
+    for (const w of this.wagons){
+      const cx = this.train.x + w.box.x, cy = this.train.y + w.box.y;
+      if (Math.abs(x - cx) < w.w / 2 + U * 4 && Math.abs(y - cy) < w.h / 2 + U * 10) return w;
+    }
+    return null;
+  }
+
+  itemAt(x, y){
+    const U = unit(this).U;
+    let best = null, bd = Infinity;
+    for (const it of this.items){
+      if (it.state !== "idle" && it.state !== "picked") continue;
+      const dd = Math.hypot(it.img.x - x, it.img.y - y);
+      if (dd < Math.max(U * 9, this.isz * 0.62) && dd < bd){ bd = dd; best = it; }
+    }
+    return best;
+  }
+
+  down(x, y){
+    if (this.done || !this.ready) return;
+    const U = unit(this).U;
+    const it = this.itemAt(x, y);
+    if (it){
+      this.held = { it, sx: x, sy: y, drag: false };
+      this.lift(it);
+      return;
+    }
+    const w = this.wagonAt(x, y);
+    if (w && this.selected){ const s = this.selected; this.selected = null; return this.drop(s, w); }
+    if (w){ this.honk(w); return; }
+    sfx.soft(); ring(this, x, y, U);
+  }
+
+  move(x, y){
+    if (!this.held) return;
+    const U = unit(this).U, h = this.held;
+    if (!h.drag && Math.hypot(x - h.sx, y - h.sy) > U * 2.5){ h.drag = true; if (this.selected && this.selected !== h.it) this.unselect(this.selected); }
+    if (h.drag){ h.it.img.setPosition(x, y - this.isz * 0.2); }
+  }
+
+  up(x, y){
+    if (!this.held) return;
+    const h = this.held; this.held = null;
+    if (!h.drag){
+      // Ketuk tanpa seret: pilih barang ini, lalu ketuk gerbongnya.
+      if (this.selected && this.selected !== h.it) this.unselect(this.selected);
+      this.selected = h.it; h.it.state = "picked";
+      this.tweens.add({ targets: h.it.img, y: h.it.home.y - this.isz * 0.3, duration: 150, ease: "Back.easeOut" });
+      sfx.pop();
+      this.sayKind(h.it.kind);
+      return;
+    }
+    const w = this.wagonAt(x, y);
+    if (w) this.drop(h.it, w); else this.back(h.it);
+  }
+
+  lift(it){
+    it.bob.pause();
+    this.tweens.add({ targets: it.img, scaleX: it.img.bs * 1.2, scaleY: it.img.bs * 1.2, duration: 120, ease: "Back.easeOut" });
+    it.img.setDepth(40);
+    sfx.tap();
+  }
+
+  unselect(it){ if (it.state === "picked") this.back(it); if (this.selected === it) this.selected = null; }
+
+  back(it){
+    it.state = "idle";
+    it.img.setDepth(20);
+    this.tweens.add({ targets: it.img, x: it.home.x, y: it.home.y, scaleX: it.img.bs, scaleY: it.img.bs, duration: 320, ease: "Back.easeOut", onComplete: () => it.bob.resume() });
+  }
+
+  label(kind){
+    if (this.P.shapes) return { id: kind, en: SHAPES_EN[kind] };
+    const f = FRUITS.find(k => k.key === kind), c = colorOf(f.color);
+    return { id: f.name, color: c.id, en: c.en };
+  }
+
+  sayKind(kind){
+    const l = this.label(kind);
+    if (this.P.shapes){ if (this.talk(`Bentuk ${l.id}!`, { force: true }) && this.english) speak(l.en + "!", { lang: "en", interrupt: false }); return; }
+    if (this.talk(`${l.id}, warnanya ${l.color}!`, { force: true }) && this.english) speak(l.en + "!", { lang: "en", interrupt: false });
+  }
+
+  honk(w){
+    const U = unit(this).U;
+    sfx.boing();
+    this.tweens.add({ targets: w.box, y: w.box.y - U * 2, duration: 100, yoyo: true });
+    if (this.P.shapes) this.talk(`Gerbong ${w.kind}!`); else this.talk(`Gerbong ${colorOf(FRUITS.find(f => f.key === w.kind).color).id}!`);
+  }
+
+  drop(it, w){
+    const U = unit(this).U;
+    if (it.kind !== w.kind){
+      this.mistakes++;
+      sfx.boing();
+      this.tweens.add({ targets: w.box, angle: { from: -5, to: 5 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => w.box.setAngle(0) });
+      this.mars.react("no");
+      this.back(it);
+      const l = this.label(it.kind);
+      if (this.P.shapes) this.talk(`Ini ${l.id}. Cari gerbong ${l.id}!`);
+      else this.talk(`${l.id} warnanya ${l.color}. Masukkan ke gerbong ${l.color}!`);
+      return;
+    }
+    it.state = "loaded";
+    if (this.selected === it) this.selected = null;
+    const k = w.count++;
+    const px = (k - (this.P.each - 1) / 2) * w.w * 0.36, py = -this.isz * 0.15;
+    const wx = this.train.x + w.box.x + px, wy = this.train.y + w.box.y - w.h / 2 + py;
+    this.tweens.add({ targets: it.img, x: wx, y: wy, scaleX: it.img.bs * 0.75, scaleY: it.img.bs * 0.75, duration: 300, ease: "Quad.easeIn", onComplete: () => {
+      // Pindahkan ke dalam gerbong supaya ikut bergerak bersama kereta.
+      const img = fit(this.add.image(px, py, it.img.texture.key), this.isz * 0.75);
+      if (this.P.shapes) img.setTint(it.img.tintTopLeft);
+      w.pile.add(img); it.img.destroy();
+      this.tweens.add({ targets: w.box, scaleY: 0.9, scaleX: 1.06, duration: 90, yoyo: true });
+      dust(this, wx, wy + this.isz * 0.2, this.isz * 1.3, 4);
+    }});
+    this.loaded++;
+    sfx.count(this.loaded);
+    this.time.delayedCall(300, () => { burst(this, wx, wy, U, COLOR.kuning, 8); popNumber(this, wx, wy - this.isz * 0.6, this.loaded, U); });
+    this.dots.fill(this.loaded - 1, it.img.texture.key);
+    sayNumber(this.loaded, this.english);
+    if (!this.mars.jump(U * 4, { face: "happy", quiet: true })) this.mars.setFace("happy");
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    if (this.loaded >= this.total) this.time.delayedCall(500, () => this.finish());
+  }
+
+  showHint(){
+    const it = this.items.find(k => k.state === "idle");
+    if (!it || this.hand) return;
+    const w = this.wagons.find(k => k.kind === it.kind);
+    this.hand = hintHand(this, unit(this).U);
+    this.hand.anim = { from: { x: it.img.x, y: it.img.y }, to: { x: this.train.x + w.box.x, y: this.train.y + w.box.y }, t0: this.time.now };
+  }
+
+  hint(){
+    if (this.done || !this.ready) return;
+    const it = this.items.find(k => k.state === "idle" || k.state === "picked");
+    if (!it) return;
+    this.sayKind(it.kind);
+    if (!this.hand){ this.showHint(); this.time.delayedCall(3600, () => { if (this.hand && this.loaded < this.total){ this.hand.destroy(); this.hand = null; } }); }
+  }
+
+  // Waktu habis: sisa barang melompat sendiri ke gerbongnya. Tidak ada yang tertinggal.
+  help(){
+    if (this.done || this.assisted) return;
+    this.assisted = true;
+    this.held = null; this.selected = null;
+    speak("Mars bantu, ya! Hop hop!");
+    let i = 0;
+    for (const it of this.items) if (it.state === "idle" || it.state === "picked"){
+      const w = this.wagons.find(k => k.kind === it.kind);
+      this.time.delayedCall(300 + i++ * 300, () => this.drop(it, w));
+    }
+  }
+
+  finish(){
+    if (this.done) return; this.done = true;
+    const U = unit(this).U, W = unit(this).W;
+    this.idle.stop();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const stars = this.assisted ? 1 : this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1;
+    const result = this.assisted || this.mistakes >= 4 ? "fail" : (this.mistakes <= 1 ? "win" : "ok");
+    sfx.whistle();
+    this.mars.rest("happy");
+    this.time.delayedCall(300, () => this.mars.jump(U * 9, { face: "happy", back: false }));
+    // Kereta berangkat ke kanan dengan semua muatannya.
+    this.time.delayedCall(600, () => {
+      this.moving = true;
+      const chug = this.time.addEvent({ delay: 220, loop: true, callback: () => sfx.chug() });
+      this.tweens.add({ targets: this.train, x: W + U * 20, duration: 2200, ease: "Cubic.easeIn", onComplete: () => chug.remove() });
+      this.wagons.forEach(w => this.tweens.add({ targets: w.pile.list, y: "-=" + U * 2, duration: 140, yoyo: true, repeat: 6 }));
+    });
+    endRound(this, "kereta", stars, result, { count: this.loaded, assisted: this.assisted, shapes: !!this.P.shapes }, 2600);
+  }
+
+  leave(){ this.done = true; goTo(this, "city"); }
+
+  ujiStatus(){ return `kereta t${this.tier} muat=${this.loaded}/${this.total} salah=${this.mistakes} bantu=${this.assisted} siap=${this.ready}`; }
+  ujiBot(){
+    if (this.done || !this.ready || this.held) return;
+    const it = this.items.find(k => k.state === "idle");
+    if (!it) return;
+    const right = this.wagons.find(k => k.kind === it.kind);
+    const w = Math.random() < 0.15 ? pick(this.wagons) : right;
+    const wx = this.train.x + w.box.x, wy = this.train.y + w.box.y;
+    // Bergantian: seret, atau ketuk lalu ketuk gerbong.
+    if (Math.random() < 0.5){
+      this.down(it.img.x, it.img.y); this.move((it.img.x + wx) / 2, (it.img.y + wy) / 2); this.move(wx, wy); this.up(wx, wy);
+    } else { this.down(it.img.x, it.img.y); this.up(it.img.x, it.img.y); setTimeout(() => this.down(wx, wy), 300); }
+  }
+}
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Kereta: { get: () => Kereta, enumerable: true } });
+},
+"src/missions/terbang.js": function(__exp, __req){
+// Misi Terbang Super Mars: Mars terbang di langit Kota Jeruk. Ketuk atau seret ke atas dan ke bawah,
+// Mars terbang ke sana untuk mengambil jeruk. Mulai tingkat 3 ada awan petir cemberut yang perlu dihindari.
+const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
+const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
+const { data } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// speed: U per detik (kecepatan jeruk melintas). every: jeda munculnya jeruk (ms). storms: awan petir per 10 jeruk.
+const TIERS = [
+  { need: 5,  speed: 20, every: 1700, storms: 0, lanes: 3 },
+  { need: 7,  speed: 26, every: 1500, storms: 0 },
+  { need: 8,  speed: 30, every: 1400, storms: 3 },
+  { need: 10, speed: 34, every: 1300, storms: 4, moving: true },
+  { need: 10, speed: 40, every: 1150, storms: 5, moving: true, arcs: true }
+];
+
+class Terbang extends Phaser.Scene {
+  constructor(){ super("terbang"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    this.tier = d.tiers.terbang; this.P = TIERS[this.tier - 1];
+    this.english = d.settings.english;
+    this.firstTime = d.wins.terbang === 0;
+    this.got = 0; this.passed = 0; this.hits = 0; this.spawned = 0; this.done = false; this.hand = null;
+    this.things = []; this.hurtUntil = 0; this.arcLeft = 0;
+    this.talk = talker(this, 4500);
+    wipeIn(this);
+
+    sky(this, 0x7CCBFF, 0xFFE9C4);
+    // Latar berlapis yang bergerak dengan kecepatan berbeda: terasa sedang terbang.
+    this.layers = [];
+    const hills = this.add.graphics();
+    hills.fillStyle(0x9ED98C, 1);
+    for (let i = 0; i < 6; i++) hills.fillEllipse(i * W * 0.4, H - U * 4, W * 0.5, U * 30);
+    this.layers.push({ obj: hills, speed: 0.15, wrap: W * 0.4 });
+    const town = this.add.graphics();
+    const cols = [0xFFB347, 0xFF8FB1, 0x8ED8FF, 0xFFD23F, 0xA6E38F];
+    for (let i = 0, x = 0; x < W * 2 + U * 40; i++){
+      const bw = U * (10 + (i * 7) % 9), bh = U * (10 + (i * 13) % 16);
+      town.fillStyle(cols[i % cols.length], 1); town.fillRoundedRect(x, H - bh, bw, bh + U * 2, U * 2);
+      town.lineStyle(U * 0.5, COLOR.garis, 0.6); town.strokeRoundedRect(x, H - bh, bw, bh + U * 2, U * 2);
+      town.fillStyle(0xffffff, 0.7); town.fillRoundedRect(x + bw * 0.3, H - bh + U * 3, bw * 0.4, U * 3, U);
+      x += bw + U * 3;
+    }
+    this.layers.push({ obj: town, speed: 0.35, wrap: W });
+    this.clouds = [];
+    for (let i = 0; i < 4; i++){
+      const c = fit(this.add.image(Math.random() * W, U * (10 + Math.random() * 40), "cloud"), U * (8 + Math.random() * 8)).setAlpha(0.8);
+      c.speed = 0.5 + Math.random() * 0.3; this.clouds.push(c);
+    }
+
+    // Wilayah terbang.
+    this.top = U * 22; this.bottom = H - U * 24;
+    const mh = landscape ? H * 0.2 : H * 0.11;
+    this.mx = landscape ? W * 0.2 : W * 0.24;
+    this.mars = rig(this, "mars", this.mx, (this.top + this.bottom) / 2 + mh * 0.5, mh, "happy").setDepth(20);
+    this.mars.extra.lean = 14;
+    this.mh = mh;
+    this.ty = this.mars.y; this.vy = 0;
+    // Garis-garis kecepatan di belakang Mars.
+    this.trail = this.add.graphics().setDepth(19);
+
+    this.dots = progressDots(this, this.P.need, "fruit_jeruk");
+    homeButton(this, () => this.leave());
+
+    // Kendali: jari di layar = Mars terbang ke ketinggian jari.
+    this.pressing = false;
+    this.input.on("pointerdown", (p, over) => { if (over.length || this.done) return; this.pressing = true; this.setTarget(p.y); this.boost(); });
+    this.input.on("pointermove", p => { if (this.pressing) this.setTarget(p.y); });
+    this.input.on("pointerup", () => { this.pressing = false; });
+
+    const intro = this.P.storms ? "Ayo terbang! Ambil jeruknya, hindari awan petir yang cemberut!" : "Super Mars terbang! Ketuk ke atas atau ke bawah, ambil jeruknya!";
+    this.time.delayedCall(400, () => speak(intro));
+    this.spawnEv = this.time.addEvent({ delay: this.P.every, loop: true, startAt: this.P.every - 900, callback: () => this.spawn() });
+    this.idle = idleHint(this, () => this.hint(), 6000);
+    this.windEv = this.time.addEvent({ delay: 2600, loop: true, callback: () => { if (!this.done) sfx.whoosh(); } });
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  setTarget(y){ this.ty = Phaser.Math.Clamp(y + this.mh * 0.5, this.top + this.mh, this.bottom + this.mh * 0.5); }
+  boost(){
+    const U = unit(this).U;
+    if (this.hurtUntil > this.time.now) return;
+    sfx.swoosh();
+    this.puffs(this.mars.x - this.mh * 0.3, this.mars.y - this.mh * 0.4, 3);
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    if (U) this.mars.extra.head = 0;
+  }
+
+  puffs(x, y, n){
+    const U = unit(this).U;
+    for (let i = 0; i < n; i++){
+      const p = this.add.circle(x, y + (Math.random() - 0.5) * U * 4, U * (1.4 + Math.random()), 0xffffff, 0.9).setDepth(18);
+      this.tweens.add({ targets: p, x: x - U * (8 + Math.random() * 8), scale: 2, alpha: 0, duration: 500, onComplete: () => p.destroy() });
+    }
+  }
+
+  laneY(i, n){ return this.top + (this.bottom - this.top) * (i + 0.5) / n; }
+
+  spawn(){
+    if (this.done) return;
+    const { W, U } = unit(this);
+    // Batas jeruk: setelah dua kali jumlah yang dibutuhkan, ronde selesai dengan lembut.
+    if (this.spawned >= this.P.need * 2){ if (!this.things.some(t => t.kind === "o" && t.state === "fly")) this.finish(true); return; }
+    let y;
+    if (this.P.lanes) y = this.laneY(Math.floor(Math.random() * this.P.lanes) + (this.P.lanes === 3 ? 0 : 0), this.P.lanes);
+    else y = this.top + U * 4 + Math.random() * (this.bottom - this.top - U * 8);
+    // Tingkat 5: kadang jeruk datang berderet membentuk lengkungan.
+    if (this.P.arcs && this.arcLeft <= 0 && Math.random() < 0.35) this.arcLeft = 3;
+    if (this.arcLeft > 0){
+      this.arcBase = this.arcBase || y;
+      y = Phaser.Math.Clamp(this.arcBase + Math.sin((3 - this.arcLeft) * 1.2) * U * 18, this.top + U * 4, this.bottom - U * 4);
+      this.arcLeft--; if (!this.arcLeft) this.arcBase = 0;
+      this.spawnEv.delay = this.P.every * 0.5;
+    } else this.spawnEv.delay = this.P.every;
+    const size = U * 11;
+    const img = fit(this.add.image(W + U * 10, y, "fruit_jeruk"), size).setDepth(15);
+    const glow = this.add.circle(img.x, y, size * 0.75, 0xFFE58A, 0.35).setDepth(14);
+    this.tweens.add({ targets: glow, scale: 1.25, alpha: 0.15, duration: 600, yoyo: true, repeat: -1 });
+    this.things.push({ kind: "o", img, glow, y0: y, state: "fly", phase: Math.random() * 6, size });
+    this.spawned++;
+    if (this.firstTime && this.spawned === 1) this.time.delayedCall(500, () => this.hint());
+    // Awan petir di antara jeruk, tidak tepat di atas jeruk.
+    if (this.P.storms && Math.random() < this.P.storms / 10 + 0.1){
+      let sy = this.top + Math.random() * (this.bottom - this.top);
+      if (Math.abs(sy - y) < U * 20) sy = y < (this.top + this.bottom) / 2 ? y + U * 24 : y - U * 24;
+      sy = Phaser.Math.Clamp(sy, this.top + U * 4, this.bottom - U * 4);
+      this.time.delayedCall(this.P.every * 0.5, () => this.spawnStorm(sy));
+    }
+  }
+
+  spawnStorm(y){
+    if (this.done) return;
+    const { W, U } = unit(this);
+    const c = this.add.container(W + U * 16, y).setDepth(16);
+    const img = fit(this.add.image(0, 0, "storm"), U * 18);
+    const zap = fit(this.add.image(U * 1, U * 8, "zap"), U * 8).setAlpha(0);
+    c.add([zap, img]);
+    this.tweens.add({ targets: zap, alpha: 1, duration: 90, yoyo: true, hold: 120, repeat: -1, repeatDelay: 900 + Math.random() * 600 });
+    this.tweens.add({ targets: img, scaleX: img.scaleX * 1.05, scaleY: img.scaleY * 0.95, duration: 500, yoyo: true, repeat: -1 });
+    this.things.push({ kind: "s", c, img, y0: y, state: "fly", phase: Math.random() * 6, w: U * 18, h: U * 10 });
+  }
+
+  update(time, delta){
+    const dt = Math.min(delta, 50) / 1000;
+    const { W, U } = unit(this);
+    const sp = this.P.speed * U;
+    for (const l of this.layers){ l.obj.x -= sp * l.speed * dt; if (l.obj.x < -l.wrap) l.obj.x += l.wrap; }
+    for (const c of this.clouds){ c.x -= sp * c.speed * dt; if (c.x < -U * 20){ c.x = W + U * 20; c.y = U * (10 + Math.random() * 40); } }
+    if (this.hand && this.hand.follow){
+      const o = this.hand.follow;
+      if (o.state === "fly") this.hand.setPosition(this.mx + U * 18, o.img.y + U * 2); else { this.hand.destroy(); this.hand = null; }
+    }
+    // Mars mendekati ketinggian sasaran dengan halus (pegas lembut), sedikit miring saat naik atau turun.
+    const hurt = this.hurtUntil > time;
+    if (!this.done){
+      const k = hurt ? 0.5 : 7;
+      this.vy += ((this.ty - this.mars.y) * k - this.vy * 4.5) * dt * (hurt ? 1 : 1.6);
+      this.mars.y += this.vy * dt;
+      this.mars.homeY = this.mars.y;
+      this.mars.extra.lean = Phaser.Math.Clamp(14 + this.vy / (U * 4), -6, 30);
+      this.mars.x = this.mx + Math.sin(time / 500) * U * 1.2;
+    }
+    this.trail.clear(); this.trail.lineStyle(U * 0.6, 0xffffff, 0.8);
+    for (let i = 0; i < 3; i++){
+      const yy = this.mars.y - this.mh * (0.25 + i * 0.2), len = U * (6 + ((time / 60 + i * 3) % 6));
+      this.trail.lineBetween(this.mars.x - this.mh * 0.45 - len, yy, this.mars.x - this.mh * 0.45, yy);
+    }
+    const mcx = this.mars.x + this.mh * 0.05, mcy = this.mars.y - this.mh * 0.5;
+    for (const t of this.things){
+      if (t.state !== "fly") continue;
+      t.phase += dt * 3;
+      const o = t.kind === "o" ? t.img : t.c;
+      o.x -= sp * dt;
+      if (t.kind === "o"){ o.y = t.y0 + Math.sin(t.phase) * U * 1.2; o.angle = Math.sin(t.phase * 0.8) * 8; t.glow.setPosition(o.x, o.y); }
+      else if (this.P.moving) o.y = t.y0 + Math.sin(t.phase * 0.6) * U * 10;
+      if (t.kind === "o" && Math.hypot(o.x - mcx, o.y - mcy) < this.mh * 0.5 + t.size * 0.45) this.collect(t);
+      else if (t.kind === "s" && !hurt && Math.abs(o.x - mcx) < t.w * 0.42 + this.mh * 0.2 && Math.abs(o.y - mcy) < t.h * 0.5 + this.mh * 0.25) this.zap(t);
+      else if (o.x < -U * 20){
+        t.state = "gone"; o.destroy(); if (t.glow) t.glow.destroy();
+        if (t.kind === "o"){ this.passed++; if (this.passed === 2) this.talk("Jeruknya lewat. Terbang ke jeruk, ya!"); }
+      }
+    }
+    this.things = this.things.filter(t => t.state === "fly");
+    this.mars.setAlpha(hurt ? (Math.floor(time / 100) % 2 ? 0.45 : 1) : 1);
+  }
+
+  collect(t){
+    const U = unit(this).U;
+    t.state = "got"; t.glow.destroy();
+    this.got++;
+    sfx.count(this.got); this.time.delayedCall(80, () => sfx.yum());
+    burst(this, t.img.x, t.img.y, U, COLOR.oranye, 10);
+    ring(this, t.img.x, t.img.y, U, COLOR.kuning, 4);
+    popNumber(this, t.img.x, t.img.y - U * 8, this.got, U);
+    const p = this.dots.pos(this.got - 1), n = this.got;
+    this.tweens.add({ targets: t.img, x: p.x, y: p.y, scale: t.img.scale * 0.6, duration: 450, ease: "Cubic.easeIn", onComplete: () => { t.img.destroy(); this.dots.fill(n - 1); } });
+    sayNumber(this.got, this.english);
+    this.mars.setFace("happy");
+    const b = this.mars.base; this.tweens.add({ targets: this.mars, scaleX: b * 1.12, scaleY: b * 0.9, duration: 90, yoyo: true, onComplete: () => this.mars.setScale(b) });
+    if (this.got >= this.P.need) this.finish(false);
+  }
+
+  zap(t){
+    const U = unit(this).U;
+    this.hits++;
+    this.hurtUntil = this.time.now + 1100;
+    sfx.zap(); this.time.delayedCall(150, () => sfx.boing());
+    t.img.setTexture("stormDizzy");
+    this.cameras.main.shake(140, 0.006);
+    this.mars.react("wow");
+    // Mars terpental lembut ke arah menjauhi awan, tanpa kehilangan jeruk.
+    this.vy = (this.mars.y - this.mh * 0.5 < t.c.y ? -1 : 1) * U * 60;
+    this.ty = Phaser.Math.Clamp(this.mars.y + Math.sign(this.vy) * U * 14, this.top + this.mh, this.bottom + this.mh * 0.5);
+    for (let i = 0; i < 4; i++){
+      const s = this.add.star(this.mars.x, this.mars.y - this.mh, 5, U * 0.8, U * 1.8, COLOR.kuning).setStrokeStyle(U * 0.3, COLOR.garis).setDepth(30);
+      this.tweens.add({ targets: s, x: s.x + Math.cos(i * 1.6) * U * 8, y: s.y + Math.sin(i * 1.6) * U * 5, angle: 180, alpha: 0, duration: 800, onComplete: () => s.destroy() });
+    }
+    if (this.hits === 1) this.talk("Ups, kena awan petir! Tidak sakit kok. Terbang menjauh, ya.");
+  }
+
+  hint(){
+    if (this.done) return;
+    const o = this.things.find(t => t.kind === "o" && t.state === "fly");
+    if (!o) return;
+    this.talk(o.img.y < this.mars.y - this.mh * 0.5 ? "Ketuk ke atas! Jeruknya di atas." : "Ketuk ke bawah! Jeruknya di bawah.", { force: true });
+    if (!this.hand){ this.hand = hintHand(this, unit(this).U); this.hand.follow = o; }
+  }
+
+  finish(gaveUp){
+    if (this.done) return; this.done = true;
+    const U = unit(this).U, W = unit(this).W;
+    this.spawnEv.remove(); this.idle.stop(); this.windEv.remove();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const e = this.passed + this.hits;
+    const stars = gaveUp ? 1 : e <= 2 ? 3 : e <= 5 ? 2 : 1;
+    const result = gaveUp || this.hits >= 4 || this.passed >= this.P.need ? "fail" : (this.passed <= 3 && this.hits <= 1 ? "win" : "ok");
+    this.mars.setAlpha(1); this.mars.setFace("happy");
+    // Mars berputar gembira lalu melesat keluar layar.
+    this.tweens.add({ targets: this.mars.extra, lean: 380, duration: 700, ease: "Cubic.easeOut" });
+    this.time.delayedCall(800, () => {
+      sfx.swoosh();
+      this.tweens.add({ targets: this.mars, x: W + U * 30, y: this.mars.y - U * 20, duration: 700, ease: "Cubic.easeIn" });
+    });
+    if (gaveUp) speak("Wah, kita sudah terbang jauh! Hebat!");
+    endRound(this, "terbang", stars, result, { count: this.got, gaveUp }, 1900);
+  }
+
+  leave(){ this.done = true; goTo(this, "city"); }
+
+  ujiStatus(){ return `terbang t${this.tier} jeruk=${this.got}/${this.P.need} lewat=${this.passed} petir=${this.hits} muncul=${this.spawned}`; }
+  ujiBot(){
+    if (this.done) return;
+    const U = unit(this).U;
+    const o = this.things.filter(t => t.kind === "o" && t.state === "fly" && t.img.x > this.mx).sort((a, b) => a.img.x - b.img.x)[0];
+    if (!o) return;
+    let y = o.img.y;
+    // Hindari awan petir yang ada di antara Mars dan jeruk.
+    const s = this.things.find(t => t.kind === "s" && t.c.x > this.mx && t.c.x < o.img.x && Math.abs(t.c.y - y) < U * 14);
+    if (s) y = s.c.y > y ? y - U * 6 : y + U * 6;
+    if (Math.random() < 0.85){ this.pressing = true; this.setTarget(y); this.pressing = false; }
+  }
+}
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Terbang: { get: () => Terbang, enumerable: true } });
+},
+"src/missions/dapur.js": function(__exp, __req){
+// Misi Dapur Pahlawan: kucing-kucing warga datang memesan buah lewat gambar dan suara ("dua jeruk").
+// Anak mengetuk keranjang untuk menaruh buah di piring. Melatih berhitung, mendengar, dan (tingkat 5) mengingat.
+const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
+const { sfx, speak, sayNumber, pick, hush, angka } = __req("src/core/audio.js");
+const { data } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
+const { FRUITS } = __req("src/core/art2.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// kinds: berapa macam buah dalam satu pesanan. max: jumlah terbanyak per macam. total: jumlah terbanyak semua buah.
+// baskets: keranjang yang tersedia. memory: gambar pesanan disembunyikan setelah beberapa detik.
+const TIERS = [
+  { orders: 3, kinds: 1, max: 2, total: 2, baskets: 2 },
+  { orders: 3, kinds: 1, max: 3, total: 3, baskets: 3 },
+  { orders: 3, kinds: 2, max: 2, total: 3, baskets: 3 },
+  { orders: 4, kinds: 3, max: 3, total: 5, baskets: 4 },
+  { orders: 4, kinds: 3, max: 3, total: 6, baskets: 5, memory: true }
+];
+const CATS = ["catOrange", "catWhite", "catBlack"];
+const NUM_EN = ["zero", "one", "two", "three", "four", "five", "six"];
+
+class Dapur extends Phaser.Scene {
+  constructor(){ super("dapur"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    this.tier = d.tiers.dapur; this.P = TIERS[this.tier - 1];
+    this.english = d.settings.english;
+    this.firstTime = d.wins.dapur === 0;
+    this.served = 0; this.mistakes = 0; this.done = false; this.hand = null; this.busy = true;
+    this.plate = []; this.order = null; this.cat = null;
+    this.talk = talker(this, 3500);
+    this.L = landscape;
+    wipeIn(this);
+
+    // Dapur: dinding krem bergaris, rak, jendela tempat pelanggan datang.
+    sky(this, 0xFFF4E0, 0xFFE2B8);
+    const g = this.add.graphics();
+    g.fillStyle(0xFFE9C9, 1); for (let x = 0; x < W; x += U * 16) g.fillRect(x, 0, U * 8, H);
+    this.counterY = landscape ? H * 0.62 : H * 0.6;
+    // Jendela pelanggan.
+    const wx = landscape ? W * 0.72 : W * 0.7, wy = landscape ? H * 0.3 : H * 0.3;
+    const ww = landscape ? W * 0.3 : W * 0.5, wh = landscape ? H * 0.42 : H * 0.24;
+    this.win = { x: wx, y: wy, w: ww, h: wh };
+    g.fillStyle(COLOR.biruMuda, 1); g.fillRoundedRect(wx - ww / 2, wy - wh / 2, ww, wh, U * 4);
+    g.fillStyle(0xA6E38F, 1); g.fillRoundedRect(wx - ww / 2, wy + wh * 0.2, ww, wh * 0.3, { tl: 0, tr: 0, bl: U * 4, br: U * 4 });
+    g.lineStyle(U * 1.2, 0xffffff, 1); g.strokeRoundedRect(wx - ww / 2, wy - wh / 2, ww, wh, U * 4);
+    // Tenda garis-garis di atas jendela.
+    for (let i = 0; i < 7; i++){
+      g.fillStyle(i % 2 ? 0xffffff : COLOR.merah, 1);
+      const sx = wx - ww / 2 - U * 2 + i * (ww + U * 4) / 7;
+      g.fillRoundedRect(sx, wy - wh / 2 - U * 8, (ww + U * 4) / 7, U * 8, { tl: 0, tr: 0, bl: U * 3, br: U * 3 });
+    }
+    // Pelanggan muncul di jendela, di belakang meja jendela.
+    this.catLayer = this.add.container(0, 0);
+    const sill = this.add.graphics();
+    sill.fillStyle(0xE7A86A, 1); sill.fillRect(wx - ww / 2 - U * 2, wy + wh / 2 - U * 4, ww + U * 4, U * 6);
+    sill.lineStyle(U * 0.6, COLOR.garis, 1); sill.strokeRect(wx - ww / 2 - U * 2, wy + wh / 2 - U * 4, ww + U * 4, U * 6);
+    // Mask: pelanggan hanya terlihat di dalam jendela.
+    const mk = this.make.graphics(); mk.fillStyle(0xffffff); mk.fillRect(wx - ww / 2, wy - wh / 2, ww, wh - U * 2);
+    this.catLayer.setMask(mk.createGeometryMask());
+
+    // Meja dapur.
+    const cg = this.add.graphics().setDepth(2);
+    cg.fillStyle(0xFFB347, 1); cg.fillRect(0, this.counterY, W, H - this.counterY);
+    cg.fillStyle(0xE0610A, 1); cg.fillRect(0, this.counterY, W, U * 3);
+    cg.fillStyle(0xFFC46B, 1); for (let x = U * 8; x < W; x += U * 30) cg.fillRoundedRect(x, this.counterY + U * 8, U * 22, H - this.counterY - U * 12, U * 3);
+
+    // Piring di tengah meja.
+    this.plateX = landscape ? W * 0.42 : W * 0.5; this.plateY = this.counterY - U * 2;
+    this.plateW = landscape ? U * 52 : Math.min(W * 0.7, U * 60);
+    const pg = this.add.graphics().setDepth(3);
+    pg.fillStyle(0x2B2350, 0.15); pg.fillEllipse(this.plateX, this.plateY + U * 2.5, this.plateW, U * 11);
+    pg.fillStyle(0xffffff, 1); pg.fillEllipse(this.plateX, this.plateY, this.plateW, U * 11);
+    pg.lineStyle(U * 0.7, COLOR.garis, 1); pg.strokeEllipse(this.plateX, this.plateY, this.plateW, U * 11);
+    pg.lineStyle(U * 0.5, 0xBFE3FA, 1); pg.strokeEllipse(this.plateX, this.plateY, this.plateW * 0.8, U * 7.5);
+    this.plateZone = this.add.zone(this.plateX, this.plateY - U * 6, this.plateW, U * 20).setDepth(4);
+
+    // Mars membantu di samping piring.
+    const mh = landscape ? H * 0.3 : H * 0.15;
+    this.mars = rig(this, "mars", landscape ? W * 0.12 : W * 0.15, this.counterY + U * 1, mh).setDepth(1);
+
+    // Keranjang buah di bagian bawah meja.
+    this.kinds = Phaser.Utils.Array.Shuffle(FRUITS.slice()).slice(0, this.P.baskets);
+    const by = landscape ? H * 0.86 : H * 0.84;
+    const bw = Math.min(U * 24, (W - U * 8) / this.P.baskets * 0.85);
+    this.baskets = this.kinds.map((f, i) => this.basket(f, U * 4 + (W - U * 8) * (i + 0.5) / this.P.baskets, by, bw));
+    this.fsz = bw * 0.55;
+
+    this.dots = progressDots(this, this.P.orders, "catOrangeHappy");
+    homeButton(this, () => this.leave());
+    this.input.on("pointerdown", (p, over) => { if (!over.length) this.tapAt(p.x, p.y); });
+
+    this.time.delayedCall(300, () => speak(this.tier === 1 ? "Selamat datang di Dapur Pahlawan! Ada pelanggan lapar. Lihat pesanannya!" : "Dapur Pahlawan buka! Siapkan pesanan pelanggan, ya!"));
+    this.time.delayedCall(1500, () => this.nextCustomer());
+    this.idle = idleHint(this, () => this.hint(), 6000);
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  basket(f, x, y, bw){
+    const U = unit(this).U;
+    const c = this.add.container(x, y).setDepth(6);
+    const g = this.add.graphics();
+    g.fillStyle(0xC98A4B, 1); g.fillRoundedRect(-bw / 2, -bw * 0.2, bw, bw * 0.5, U * 3);
+    g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-bw / 2, -bw * 0.2, bw, bw * 0.5, U * 3);
+    g.lineStyle(U * 0.4, 0x9A5B2A, 1);
+    for (let k = -2; k <= 2; k++) g.lineBetween(k * bw / 5, -bw * 0.2, k * bw / 5, bw * 0.3);
+    const fr = [];
+    [[-0.22, -0.28], [0.22, -0.28], [0, -0.42]].forEach(([dx, dy]) => fr.push(fit(this.add.image(dx * bw, dy * bw, "fruit_" + f.key), bw * 0.42)));
+    c.add([...fr.slice(0, 2), fr[2], g]);
+    c.setSize(bw, bw).setInteractive(new Phaser.Geom.Rectangle(0, 0, bw, bw * 1.1), Phaser.Geom.Rectangle.Contains);
+    const b = { c, f, bw };
+    c.on("pointerdown", () => this.add1(b));
+    return b;
+  }
+
+  // Pesanan acak sesuai tingkat. Hasil: [{ key, n }], disusun dari macam buah yang ada di keranjang.
+  makeOrder(){
+    const P = this.P;
+    const kinds = Phaser.Utils.Array.Shuffle(this.kinds.slice()).slice(0, Math.max(1, Math.min(P.kinds, 1 + Math.floor(Math.random() * P.kinds))));
+    if (P.kinds > 1 && kinds.length < 2) kinds.push(this.kinds.find(k => !kinds.includes(k)));
+    let left = P.total;
+    const out = [];
+    kinds.forEach((f, i) => {
+      const room = left - (kinds.length - 1 - i);
+      const n = Math.max(1, Math.min(P.max, room, 1 + Math.floor(Math.random() * Math.min(P.max, room))));
+      out.push({ key: f.key, n, f }); left -= n;
+    });
+    return out;
+  }
+
+  orderLine(o, en){
+    if (en) return o.map(x => `${NUM_EN[x.n]} ${x.f.en}${x.n > 1 && !/s$/.test(x.f.en) ? (x.f.en === "grapes" ? "" : "s") : ""}`).join(" and ") + ", please!";
+    return "Aku mau " + o.map(x => `${angka(x.n)} ${x.f.name}`).join(" dan ") + "!";
+  }
+
+  sayOrder(){
+    if (!this.order) return;
+    speak(this.orderLine(this.order, false));
+    if (this.english) speak(this.orderLine(this.order, true), { lang: "en", interrupt: false });
+  }
+
+  nextCustomer(){
+    if (this.done) return;
+    const U = unit(this).U, w = this.win;
+    this.order = this.makeOrder();
+    this.plate = [];
+    const key = CATS[this.served % CATS.length];
+    const size = Math.min(w.h * 0.95, w.w * 0.6);
+    const cat = fit(this.add.image(w.x + w.w * 0.18, w.y + w.h / 2 + size, key).setOrigin(0.5, 1), size);
+    this.catLayer.add(cat);
+    this.cat = cat; this.catKey = key;
+    cat.setInteractive({ useHandCursor: true });
+    cat.on("pointerdown", () => { this.sayOrder(); this.showBubble(true); this.tweens.add({ targets: cat, scaleY: cat.scaleY * 1.05, duration: 100, yoyo: true }); });
+    sfx.meow();
+    this.tweens.add({ targets: cat, y: w.y + w.h / 2 + U * 2, duration: 500, ease: "Back.easeOut", onComplete: () => {
+      this.tweens.add({ targets: cat, scaleY: cat.scaleY * 1.03, scaleX: cat.scaleX * 0.98, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.showBubble(false);
+      this.sayOrder();
+      this.busy = false;
+      if (this.firstTime && this.served === 0) this.time.delayedCall(1500, () => this.hint());
+    }});
+  }
+
+  // Gelembung pesanan: gambar buah sebanyak yang dipesan. Tingkat 5: gelembung hilang setelah 4 detik (mengingat).
+  showBubble(again){
+    const U = unit(this).U, w = this.win;
+    if (this.bubble) this.bubble.destroy();
+    const icons = [];
+    this.order.forEach(o => { for (let i = 0; i < o.n; i++) icons.push(o.key); });
+    const isz = U * (icons.length > 4 ? 8 : 10);
+    const perRow = icons.length > 3 ? 3 : icons.length, rows = Math.ceil(icons.length / perRow);
+    const bw = perRow * isz * 1.15 + U * 6, bh = rows * isz * 1.1 + U * 6;
+    const bx = Math.max(bw / 2 + U * 3, w.x - w.w / 2 - bw / 2 + U * 14), by = w.y - w.h * 0.08;
+    const c = this.add.container(bx, by).setDepth(30);
+    const g = this.add.graphics();
+    g.fillStyle(0xffffff, 1); g.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, U * 4);
+    g.fillTriangle(bw * 0.32, bh * 0.3, bw / 2 + U * 6, bh * 0.1, bw * 0.38, -bh * 0.1);
+    g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, U * 4);
+    c.add(g);
+    let k = 0, prev = null;
+    icons.forEach((key, i) => {
+      const r = Math.floor(i / perRow), col = i % perRow, inRow = Math.min(perRow, icons.length - r * perRow);
+      // Jarak kecil di antara macam buah yang berbeda supaya mudah dihitung per macam.
+      if (prev && prev !== key) k++;
+      prev = key;
+      const x = (col - (inRow - 1) / 2) * isz * 1.15, y = (r - (rows - 1) / 2) * isz * 1.1;
+      const im = fit(this.add.image(x, y, "fruit_" + key), isz).setScale(0.01);
+      c.add(im);
+      this.tweens.add({ targets: im, scale: isz / im.height, duration: 260, delay: 100 + i * 90, ease: "Back.easeOut" });
+    });
+    c.setScale(0.2);
+    this.tweens.add({ targets: c, scale: 1, duration: 260, ease: "Back.easeOut" });
+    this.bubble = c;
+    if (this.P.memory){
+      if (this.memEv) this.memEv.remove();
+      this.memEv = this.time.delayedCall(again ? 3000 : 4000, () => {
+        if (!c.active) return;
+        this.tweens.add({ targets: c, scale: 0.01, duration: 220, onComplete: () => { c.destroy(); if (this.bubble === c) this.bubble = null; } });
+        if (!again) this.talk("Ingat pesanannya? Ketuk kucingnya kalau lupa.", { force: true });
+      });
+    }
+  }
+
+  need(key){ const o = this.order && this.order.find(x => x.key === key); return o ? o.n : 0; }
+  have(key){ return this.plate.filter(p => p.key === key).length; }
+
+  add1(b){
+    if (this.done || this.busy || !this.order) return;
+    const U = unit(this).U, key = b.f.key;
+    this.idle.poke();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    this.tweens.add({ targets: b.c, scaleX: 1.1, scaleY: 0.9, duration: 80, yoyo: true });
+    // Buah keluar dari keranjang dan melompat ke piring.
+    const img = fit(this.add.image(b.c.x, b.c.y - b.bw * 0.35, "fruit_" + key), this.fsz).setDepth(20);
+    const n = this.plate.length;
+    const slotX = this.plateX + (n - 2.5) * Math.min(this.fsz * 0.85, this.plateW / 7), slotY = this.plateY - this.fsz * 0.3;
+    const wrong = this.have(key) >= this.need(key);
+    if (wrong){
+      // Bukan pesanan, atau sudah cukup: buah memantul di piring lalu pulang ke keranjang.
+      this.mistakes++;
+      this.busy = true;
+      this.tweens.chain({ targets: img, tweens: [
+        { x: this.plateX, y: slotY - U * 10, duration: 260, ease: "Quad.easeOut" },
+        { y: slotY, duration: 180, ease: "Quad.easeIn", onComplete: () => { sfx.boing(); this.catNo(); } },
+        { x: b.c.x, y: b.c.y - b.bw * 0.35, duration: 380, ease: "Sine.easeInOut", onComplete: () => { img.destroy(); this.busy = false; } }
+      ]});
+      const need = this.need(key);
+      this.time.delayedCall(450, () => this.talk(need ? `Cukup ${angka(need)} ${b.f.name} saja!` : `Aku tidak pesan ${b.f.name}. Lihat pesanannya, ya!`, { force: true }));
+      return;
+    }
+    const p = { key, img };
+    this.plate.push(p);
+    sfx.pop();
+    this.tweens.chain({ targets: img, tweens: [
+      { x: (b.c.x + slotX) / 2, y: Math.min(b.c.y, slotY) - U * 16, duration: 200, ease: "Quad.easeOut" },
+      { x: slotX, y: slotY, duration: 200, ease: "Quad.easeIn", onComplete: () => {
+        sfx.count(this.have(key));
+        this.tweens.add({ targets: img, scaleY: img.scaleY * 0.8, scaleX: img.scaleX * 1.15, duration: 80, yoyo: true });
+        ring(this, slotX, slotY, U, COLOR.kuning, 3);
+      } }
+    ]});
+    const cnt = this.have(key);
+    popNumber(this, slotX, slotY - U * 12, cnt, U);
+    sayNumber(cnt, this.english);
+    this.mars.lookAt(slotX);
+    if (this.order.every(o => this.have(o.key) === o.n)) this.time.delayedCall(700, () => this.serve());
+  }
+
+  catNo(){
+    if (!this.cat) return;
+    this.tweens.add({ targets: this.cat, angle: { from: -6, to: 6 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => this.cat && this.cat.setAngle(0) });
+    this.mars.react("no");
+  }
+
+  tapAt(x, y){
+    if (this.done) return;
+    const U = unit(this).U;
+    // Ketuk buah di piring: buah kembali ke keranjang (untuk membetulkan).
+    const p = this.plate.slice().reverse().find(q => Math.hypot(q.img.x - x, q.img.y - y) < this.fsz * 0.6);
+    if (p && !this.busy){
+      this.plate.splice(this.plate.indexOf(p), 1);
+      const b = this.baskets.find(k => k.f.key === p.key);
+      this.tweens.add({ targets: p.img, x: b.c.x, y: b.c.y - b.bw * 0.35, duration: 320, onComplete: () => p.img.destroy() });
+      sfx.soft();
+      return;
+    }
+    sfx.soft(); ring(this, x, y, U);
+  }
+
+  serve(){
+    if (this.done || !this.cat) return;
+    const U = unit(this).U, cat = this.cat;
+    this.busy = true;
+    sfx.ding();
+    if (this.bubble){ this.bubble.destroy(); this.bubble = null; }
+    // Buah terbang ke pelanggan, kucing senang dan makan.
+    this.plate.forEach((p, i) => this.tweens.add({ targets: p.img, x: cat.x, y: cat.y - cat.displayHeight * 0.4, scale: p.img.scale * 0.5, alpha: 0, duration: 380, delay: i * 90, ease: "Cubic.easeIn", onComplete: () => p.img.destroy() }));
+    this.plate = [];
+    this.time.delayedCall(400, () => {
+      cat.setTexture(this.catKey + "Happy");
+      sfx.yum(); this.time.delayedCall(150, () => sfx.meow());
+      for (let i = 0; i < 5; i++){
+        const h = this.add.text(cat.x + (Math.random() - 0.5) * U * 16, cat.y - cat.displayHeight * 0.6, "♥", { fontSize: Math.round(U * 7) + "px", color: "#FF5A8A" }).setDepth(31).setOrigin(0.5);
+        this.tweens.add({ targets: h, y: h.y - U * 16, alpha: 0, duration: 900, delay: i * 120, onComplete: () => h.destroy() });
+      }
+      burst(this, cat.x, cat.y - cat.displayHeight * 0.5, U, COLOR.merahMuda, 10);
+      speak(pick(["Terima kasih! Enak sekali!", "Hore! Pesananku pas!", "Nyam nyam! Terima kasih, pahlawan!"]));
+      this.served++;
+      this.dots.fill(this.served - 1, this.catKey + "Happy");
+      if (!this.mars.jump(U * 6, { face: "happy", quiet: true })) this.mars.setFace("happy");
+    });
+    this.time.delayedCall(1800, () => {
+      this.tweens.add({ targets: cat, y: this.win.y + this.win.h / 2 + cat.displayHeight * 1.1, duration: 400, ease: "Back.easeIn", onComplete: () => {
+        cat.destroy(); this.cat = null;
+        if (this.served >= this.P.orders) this.finish(); else this.nextCustomer();
+      }});
+    });
+  }
+
+  hint(){
+    if (this.done || this.busy || !this.order) return;
+    const o = this.order.find(x => this.have(x.key) < x.n);
+    if (!o) return;
+    this.sayOrder();
+    if (this.P.memory && !this.bubble) this.showBubble(true);
+    const b = this.baskets.find(k => k.f.key === o.key);
+    if (!this.hand){ this.hand = hintHand(this, unit(this).U); this.hand.setPosition(b.c.x + unit(this).U * 2, b.c.y); this.time.delayedCall(2600, () => { if (this.hand){ this.hand.destroy(); this.hand = null; } }); }
+  }
+
+  finish(){
+    if (this.done) return; this.done = true;
+    const U = unit(this).U;
+    this.idle.stop();
+    const per = this.mistakes / this.P.orders;
+    const stars = per <= 0.34 ? 3 : per <= 1 ? 2 : 1;
+    const result = per >= 1.5 ? "fail" : (per <= 0.34 ? "win" : "ok");
+    this.mars.rest("happy");
+    this.time.delayedCall(300, () => this.mars.jump(U * 9, { face: "happy", back: false }));
+    endRound(this, "dapur", stars, result, { count: this.served }, 1500);
+  }
+
+  leave(){ this.done = true; goTo(this, "city"); }
+
+  ujiStatus(){ return `dapur t${this.tier} dilayani=${this.served}/${this.P.orders} salah=${this.mistakes} pesanan=${this.order ? this.order.map(o => o.n + o.key).join("+") : "-"} piring=${this.plate.length}`; }
+  ujiBot(){
+    if (this.done || this.busy || !this.order) return;
+    if (Math.random() < 0.12) return this.add1(pick(this.baskets));
+    const o = this.order.find(x => this.have(x.key) < x.n);
+    if (o) this.add1(this.baskets.find(k => k.f.key === o.key));
+  }
+}
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Dapur: { get: () => Dapur, enumerable: true } });
+},
+"src/missions/jejak.js": function(__exp, __req){
+// Misi Jejak Pahlawan: telusuri titik-titik dengan jari. Mars ikut berjalan di jejak jari sampai ke jeruk di ujung.
+// Latihan pra-menulis: garis lurus (tingkat 1), zig-zag (2), lengkung (3), bentuk (4), huruf (5, untuk usia 4+).
+const { unit, sky, fit, text, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
+const { sfx, speak, pick, hush, angka } = __req("src/core/audio.js");
+const { data } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// tol: jarak jari dari jejak yang masih dihitung "di jejak" (dalam U).
+const TIERS = [
+  { set: "lurus", tol: 14 },
+  { set: "zigzag", tol: 12 },
+  { set: "lengkung", tol: 11 },
+  { set: "bentuk", tol: 10 },
+  { set: "huruf", tol: 9 }
+];
+const arc = (cx, cy, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+const wave = (n = 40, amp = 0.25, k = 2) => Array.from({ length: n + 1 }, (_, i) => [0.05 + 0.9 * i / n, 0.5 - Math.sin(i / n * Math.PI * k) * amp]);
+// Jejak dalam koordinat 0..1. square: digambar di kotak persegi (bentuk dan huruf).
+const PATHS = {
+  lurus: [
+    { name: "garis lurus", pts: [[0.05, 0.5], [0.95, 0.5]] },
+    { name: "garis turun", pts: [[0.5, 0.05], [0.5, 0.95]], square: true },
+    { name: "garis miring", pts: [[0.1, 0.15], [0.9, 0.85]] },
+    { name: "garis naik", pts: [[0.1, 0.85], [0.9, 0.15]] }
+  ],
+  zigzag: [
+    { name: "zig-zag", pts: [[0.05, 0.7], [0.3, 0.3], [0.55, 0.7], [0.8, 0.3], [0.95, 0.55]] },
+    { name: "tangga", pts: [[0.05, 0.85], [0.35, 0.85], [0.35, 0.5], [0.65, 0.5], [0.65, 0.15], [0.95, 0.15]] },
+    { name: "gunung", pts: [[0.1, 0.85], [0.5, 0.15], [0.9, 0.85]] }
+  ],
+  lengkung: [
+    { name: "ombak", pts: wave(40, 0.25, 2) },
+    { name: "pelangi", pts: arc(0.5, 0.75, 0.42, Math.PI, Math.PI * 2) },
+    // Mangkuk: dari kiri turun ke bawah lalu naik ke kanan.
+    { name: "mangkuk", pts: arc(0.5, 0.25, 0.42, Math.PI, 0) }
+  ],
+  bentuk: [
+    { name: "lingkaran", pts: arc(0.5, 0.5, 0.4, -Math.PI / 2, Math.PI * 1.5, 40), square: true },
+    { name: "kotak", pts: [[0.15, 0.15], [0.85, 0.15], [0.85, 0.85], [0.15, 0.85], [0.15, 0.18]], square: true },
+    { name: "segitiga", pts: [[0.5, 0.1], [0.9, 0.88], [0.1, 0.88], [0.48, 0.14]], square: true }
+  ],
+  huruf: [
+    { name: "huruf L", letter: "L", pts: [[0.3, 0.1], [0.3, 0.9], [0.78, 0.9]], square: true },
+    { name: "huruf M", letter: "M", pts: [[0.15, 0.9], [0.15, 0.1], [0.5, 0.6], [0.85, 0.1], [0.85, 0.9]], square: true },
+    { name: "huruf U", letter: "U", pts: [[0.25, 0.1], [0.25, 0.6], ...arc(0.5, 0.6, 0.25, Math.PI, 0, 16).slice(1), [0.75, 0.1]], square: true },
+    { name: "huruf Z", letter: "Z", pts: [[0.2, 0.15], [0.8, 0.15], [0.2, 0.85], [0.8, 0.85]], square: true },
+    { name: "huruf W", letter: "W", pts: [[0.08, 0.15], [0.28, 0.85], [0.5, 0.4], [0.72, 0.85], [0.92, 0.15]], square: true },
+    { name: "huruf S", letter: "S", pts: [...arc(0.5, 0.3, 0.2, -0.2, -Math.PI * 1.5, 18), ...arc(0.5, 0.7, 0.2, -Math.PI / 2, Math.PI * 0.95, 18).slice(1)], square: true }
+  ]
+};
+const RAINBOW = [0xFF5A5A, 0xFF8A1F, 0xFFD23F, 0x6CCB5F, 0x3D8BFF, 0xA879F0];
+const ROUND = 3;
+
+class Jejak extends Phaser.Scene {
+  constructor(){ super("jejak"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    this.tier = d.tiers.jejak; this.P = TIERS[this.tier - 1];
+    this.english = d.settings.english;
+    this.firstTime = d.wins.jejak === 0;
+    this.doneCount = 0; this.slips = 0; this.done = false; this.hand = null; this.pressing = false; this.onPath = false;
+    this.talk = talker(this, 4500);
+    this.queue = Phaser.Utils.Array.Shuffle(PATHS[this.P.set].slice()).slice(0, ROUND);
+    while (this.queue.length < ROUND) this.queue.push(pick(PATHS[this.P.set]));
+    wipeIn(this);
+
+    // Papan gambar: kertas krem dengan kisi lembut di atas meja kayu.
+    sky(this, 0xFFE7C2, 0xFFD7A0);
+    const g = this.add.graphics();
+    const bx0 = landscape ? U * 22 : U * 5, bx1 = W - (landscape ? U * 14 : U * 5);
+    const by0 = landscape ? U * 20 : H * 0.17, by1 = landscape ? H - U * 8 : H * 0.84;
+    g.fillStyle(0x2B2350, 0.12); g.fillRoundedRect(bx0 + U, by0 + U * 1.5, bx1 - bx0, by1 - by0, U * 5);
+    g.fillStyle(0xFFFDF6, 1); g.fillRoundedRect(bx0, by0, bx1 - bx0, by1 - by0, U * 5);
+    g.lineStyle(U * 0.3, 0xBFE3FA, 1);
+    for (let x = bx0 + U * 8; x < bx1; x += U * 8) g.lineBetween(x, by0 + U * 2, x, by1 - U * 2);
+    for (let y = by0 + U * 8; y < by1; y += U * 8) g.lineBetween(bx0 + U * 2, y, bx1 - U * 2, y);
+    g.lineStyle(U * 0.8, COLOR.garis, 1); g.strokeRoundedRect(bx0, by0, bx1 - bx0, by1 - by0, U * 5);
+    // Krayon hiasan di pojok.
+    const cr = this.add.graphics();
+    RAINBOW.slice(0, 4).forEach((c, i) => { cr.fillStyle(c, 1); cr.fillRoundedRect(bx1 - U * 22 + i * U * 5, by1 + U * 1.5, U * 4, U * 12, U * 1.5); });
+    cr.setDepth(1);
+    const m = U * 12;
+    this.box = { x0: bx0 + m, x1: bx1 - m, y0: by0 + m, y1: by1 - m };
+
+    this.guide = this.add.graphics().setDepth(2);
+    this.ink = this.add.graphics().setDepth(3);
+    this.dotLayer = this.add.container(0, 0).setDepth(4);
+    this.letter = text(this, 0, 0, "", U * 10, "#F3E6D3", "#F3E6D3").setDepth(1).setVisible(false);
+
+    const mh = U * (landscape ? 16 : 14);
+    this.mh = mh;
+    this.mars = rig(this, "mars", 0, 0, mh).setDepth(10);
+    this.goal = fit(this.add.image(0, 0, "fruit_jeruk"), U * 13).setDepth(9);
+    this.tweens.add({ targets: this.goal, scale: this.goal.scale * 1.12, duration: 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.startRing = this.add.circle(0, 0, U * 9, 0xffffff, 0).setStrokeStyle(U * 0.8, COLOR.oranye).setDepth(8);
+    this.tweens.add({ targets: this.startRing, scale: 1.5, alpha: 0, duration: 900, repeat: -1 });
+
+    this.dots = progressDots(this, ROUND, "iconStar");
+    homeButton(this, () => this.leave());
+    this.input.on("pointerdown", (p, over) => { if (over.length || this.done) return; this.pressing = true; this.trace(p.x, p.y, true); });
+    this.input.on("pointermove", p => { if (this.pressing) this.trace(p.x, p.y, false); });
+    this.input.on("pointerup", () => { this.pressing = false; this.onPath = false; });
+
+    this.load(this.queue[0]);
+    this.idle = idleHint(this, () => this.hint());
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  // Ubah jejak 0..1 menjadi titik-titik rapat di layar.
+  load(def){
+    const U = unit(this).U, b = this.box;
+    let x0 = b.x0, y0 = b.y0, w = b.x1 - b.x0, h = b.y1 - b.y0;
+    if (def.square){ const s = Math.min(w, h); x0 += (w - s) / 2; y0 += (h - s) / 2; w = h = s; }
+    const way = def.pts.map(([x, y]) => [x0 + x * w, y0 + y * h]);
+    const pts = [];
+    const step = U * 1.5;
+    for (let i = 0; i < way.length - 1; i++){
+      const [ax, ay] = way[i], [bx, by] = way[i + 1], len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / step));
+      for (let k = 0; k < n; k++) pts.push({ x: ax + (bx - ax) * k / n, y: ay + (by - ay) * k / n });
+    }
+    pts.push({ x: way[way.length - 1][0], y: way[way.length - 1][1] });
+    this.pts = pts; this.i = 0; this.def = def; this.active = true; this.lastSound = 0;
+    // Jalur pucat lebar + titik-titik putih.
+    this.guide.clear(); this.ink.clear(); this.dotLayer.removeAll(true);
+    this.guide.lineStyle(this.P.tol * U * 1.3, 0xFFD9A8, 0.55); this.strokePts(this.guide, pts);
+    this.dotObjs = [];
+    const every = Math.max(3, Math.round(U * 6 / step));
+    for (let k = 0; k < pts.length; k += every){
+      const o = this.add.circle(pts[k].x, pts[k].y, U * 1.5, 0xffffff, 1).setStrokeStyle(U * 0.5, COLOR.garis);
+      o.k = k; this.dotLayer.add(o); this.dotObjs.push(o);
+    }
+    // Panah kecil di awal menunjukkan arah.
+    const a = Math.atan2(pts[Math.min(6, pts.length - 1)].y - pts[0].y, pts[Math.min(6, pts.length - 1)].x - pts[0].x);
+    const arr = this.add.triangle(pts[0].x + Math.cos(a) * U * 13, pts[0].y + Math.sin(a) * U * 13, 0, -U * 2.5, U * 4, 0, 0, U * 2.5, COLOR.oranye).setAngle(Phaser.Math.RadToDeg(a)).setStrokeStyle(U * 0.4, COLOR.garis);
+    this.dotLayer.add(arr);
+    this.tweens.add({ targets: arr, alpha: 0.3, duration: 400, yoyo: true, repeat: -1 });
+    this.arrow = arr;
+    const end = pts[pts.length - 1];
+    this.goal.setPosition(end.x, end.y).setVisible(true).setAlpha(1);
+    this.placeMars(0, true);
+    if (def.letter){ this.letter.setText(def.letter).setFontSize(Math.round(Math.min(w, h) * 1.1)).setPosition(x0 + w / 2, y0 + h / 2).setVisible(true); }
+    else this.letter.setVisible(false);
+    const say = def.letter ? `Ayo tulis ${def.name}!` : `Ikuti ${def.name}, bawa Mars ke jeruk!`;
+    this.time.delayedCall(this.doneCount ? 300 : 500, () => speak(say));
+    if (this.firstTime && this.doneCount === 0) this.time.delayedCall(1600, () => this.hint());
+  }
+
+  strokePts(g, pts){ g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (const p of pts) g.lineTo(p.x, p.y); g.strokePath(); }
+
+  placeMars(i, snap){
+    const p = this.pts[i], q = this.pts[Math.min(i + 4, this.pts.length - 1)];
+    const x = p.x, y = p.y + this.mh * 0.45;
+    if (snap){ this.mars.setPosition(x, y); this.startRing.setPosition(p.x, p.y); }
+    else { this.mars.x += (x - this.mars.x) * 0.6; this.mars.y += (y - this.mars.y) * 0.6; }
+    this.mars.homeY = this.mars.y;
+    this.mars.extra.lean = Phaser.Math.Clamp((q.x - p.x) / (unit(this).U * 6) * 10, -14, 14);
+  }
+
+  trace(x, y, start){
+    if (!this.active || this.done) return;
+    const U = unit(this).U, tol = this.P.tol * U;
+    this.idle.poke();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    // Cari titik terdekat di depan posisi Mars (tidak boleh melompat terlalu jauh).
+    let best = -1, bd = Infinity;
+    const look = Math.round(tol / (U * 1.5)) * 3;
+    for (let j = this.i; j <= Math.min(this.pts.length - 1, this.i + look); j++){
+      const dd = Math.hypot(this.pts[j].x - x, this.pts[j].y - y);
+      if (dd < bd){ bd = dd; best = j; }
+    }
+    if (bd < tol){
+      this.onPath = true;
+      if (best > this.i) this.advance(best);
+    } else if (bd > tol * 1.5){
+      if (this.onPath){ this.slips++; this.onPath = false; if (this.slips % 3 === 1) this.talk("Pelan-pelan, ikuti titiknya, ya."); }
+      if (start){ sfx.soft(); ring(this, x, y, U); }
+    }
+  }
+
+  advance(j){
+    const U = unit(this).U;
+    const from = this.i;
+    this.i = j;
+    // Tinta pelangi di belakang Mars.
+    for (let k = from; k < j; k++){
+      const c = RAINBOW[Math.floor(k / 10) % RAINBOW.length];
+      this.ink.lineStyle(U * 3.2, c, 1);
+      this.ink.lineBetween(this.pts[k].x, this.pts[k].y, this.pts[k + 1].x, this.pts[k + 1].y);
+    }
+    for (const o of this.dotObjs) if (!o.lit && o.k <= j){
+      o.lit = true;
+      o.setFillStyle(RAINBOW[Math.floor(o.k / 10) % RAINBOW.length], 1);
+      this.tweens.add({ targets: o, scale: 1.8, duration: 120, yoyo: true });
+    }
+    if (this.arrow && j > 4){ this.arrow.destroy(); this.arrow = null; this.startRing.setVisible(false); }
+    const prog = j / (this.pts.length - 1);
+    if (this.time.now - this.lastSound > 90){ this.lastSound = this.time.now; sfx.trace(prog); }
+    // Bintang kecil berkilau di jari.
+    if (Math.random() < 0.5){
+      const p = this.pts[j];
+      const s = this.add.star(p.x, p.y, 5, U * 0.7, U * 1.6, 0xFFD23F).setDepth(12);
+      this.tweens.add({ targets: s, y: s.y - U * 5, x: s.x + (Math.random() - 0.5) * U * 6, alpha: 0, angle: 120, duration: 500, onComplete: () => s.destroy() });
+    }
+    this.placeMars(j, false);
+    if (j >= this.pts.length - 1) this.complete();
+  }
+
+  complete(){
+    const U = unit(this).U;
+    this.active = false; this.pressing = false;
+    this.doneCount++;
+    const end = this.pts[this.pts.length - 1];
+    this.placeMars(this.pts.length - 1, true);
+    sfx.star(); this.time.delayedCall(120, () => sfx.yum());
+    burst(this, end.x, end.y, U, COLOR.oranye, 14);
+    ring(this, end.x, end.y, U, COLOR.kuning, 6);
+    this.tweens.add({ targets: this.goal, scale: 0.01, duration: 250, ease: "Back.easeIn" });
+    popNumber(this, end.x, end.y - U * 14, this.doneCount, U);
+    this.dots.fill(this.doneCount - 1);
+    this.mars.jump(U * 6, { face: "happy" });
+    // Jejak yang selesai berkilau sekali dari awal ke akhir.
+    this.dotObjs.forEach((o, i) => this.tweens.add({ targets: o, scale: 1.6, duration: 120, yoyo: true, delay: i * 25 }));
+    const line = this.def.letter ? `Hebat! Kamu menulis ${this.def.name}!` : pick(["Hore! Mars dapat jeruk!", "Pintar! Jejaknya pas sekali!", "Keren! Garisnya rapi!"]);
+    speak(line);
+    if (this.doneCount >= ROUND) return this.time.delayedCall(900, () => this.finish());
+    this.time.delayedCall(1900, () => { if (!this.done) this.load(this.queue[this.doneCount]); });
+  }
+
+  hint(){
+    if (this.done || !this.active) return;
+    const U = unit(this).U;
+    this.talk(this.def.letter ? `Ikuti titiknya untuk ${this.def.name}.` : "Taruh jari di Mars, lalu geser mengikuti titik!", { force: true });
+    if (this.hand) return;
+    this.hand = hintHand(this, U);
+    const pts = this.pts, i0 = this.i, i1 = Math.min(pts.length - 1, this.i + 30);
+    const o = { t: 0 };
+    this.tweens.add({ targets: o, t: 1, duration: 1600, repeat: 1, onUpdate: () => {
+      if (!this.hand) return;
+      const p = pts[Math.round(i0 + (i1 - i0) * o.t)];
+      this.hand.setPosition(p.x + U * 2, p.y + U * 2);
+    }, onComplete: () => { if (this.hand){ this.hand.destroy(); this.hand = null; } } });
+  }
+
+  finish(){
+    if (this.done) return; this.done = true;
+    const U = unit(this).U;
+    this.idle.stop();
+    const per = this.slips / ROUND;
+    const stars = per <= 1 ? 3 : per <= 3 ? 2 : 1;
+    const result = per >= 5 ? "fail" : per <= 1.5 ? "win" : "ok";
+    this.mars.rest("happy");
+    this.time.delayedCall(300, () => this.mars.jump(U * 8, { face: "happy", back: false }));
+    endRound(this, "jejak", stars, result, { count: this.doneCount, set: this.P.set }, 1500);
+  }
+
+  leave(){ this.done = true; goTo(this, "city"); }
+
+  ujiStatus(){ return `jejak t${this.tier} ${this.def ? this.def.name : ""} selesai=${this.doneCount}/${ROUND} titik=${this.i}/${this.pts ? this.pts.length - 1 : 0} meleset=${this.slips}`; }
+  ujiBot(){
+    if (this.done || !this.active) return;
+    const U = unit(this).U;
+    // Jari "balita": bergerak maju sepanjang jejak dengan sedikit goyang, kadang keluar jalur.
+    const j = Math.min(this.pts.length - 1, this.i + 8), p = this.pts[j];
+    const off = Math.random() < 0.1 ? U * 20 : U * 3;
+    this.trace(this.pts[this.i].x, this.pts[this.i].y, true);
+    this.trace(p.x + (Math.random() - 0.5) * off, p.y + (Math.random() - 0.5) * off, false);
+  }
+}
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Jejak: { get: () => Jejak, enumerable: true } });
 }
 };
 const __cache = {};

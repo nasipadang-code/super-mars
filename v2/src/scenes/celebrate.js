@@ -3,6 +3,7 @@ import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResiz
 import { sfx, speak, angka, pick } from "../core/audio.js";
 import { data } from "../core/progress.js";
 import { rig, goTo, wipeIn } from "../core/anim.js";
+import { praise } from "../core/missions.js";
 
 export class Celebrate extends Phaser.Scene {
   constructor(){ super("celebrate"); }
@@ -40,14 +41,7 @@ export class Celebrate extends Phaser.Scene {
     sfx.cheer();
 
     // Kalimat pujian sesuai apa yang baru dilakukan anak.
-    let line;
-    if (info.mission === "nyamuk"){
-      line = info.gaveUp ? "Kamu sudah berani mencoba! Nanti kita tepuk lagi, ya."
-        : `Hebat! Kamu menepuk ${angka(info.count)} nyamuk! Mars bisa tidur siang sekarang.`;
-    } else {
-      line = info.assisted ? "Kita jatuhkan bersama-sama! Kerja sama yang hebat!"
-        : `Wah! ${angka(info.count)} kotak jatuh semua! Lemparanmu kuat sekali!`;
-    }
+    let line = praise(info);
     if (info.changed === 1) line += " Kamu makin jago! Nanti lebih seru lagi.";
     this.time.delayedCall(500, () => speak(line));
 

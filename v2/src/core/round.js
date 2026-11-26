@@ -1,0 +1,66 @@
+// Bagian yang sama di semua misi baru: baris hitungan di atas, tombol pulang, bicara yang tidak berebut, dan akhir ronde.
+import { unit, fit, COLOR, iconButton, burst } from "./ui.js";
+import { speak } from "./audio.js";
+import { finishRound } from "./progress.js";
+import { goTo } from "./anim.js";
+
+// Baris lingkaran di atas layar: satu lingkaran untuk setiap hal yang harus dikumpulkan.
+// iconKey boleh berupa fungsi (i) => kunci tekstur, supaya tiap lingkaran bisa berbeda.
+export function progressDots(scene, n, iconKey, opts = {}){
+  const { W, U } = unit(scene);
+  const y = opts.y || U * 9;
+  const slot = Math.min(U * 10, (W - U * 40) / n);
+  const x0 = W / 2 - (n - 1) * slot / 2;
+  const slots = [];
+  for (let i = 0; i < n; i++){
+    const b = scene.add.circle(x0 + i * slot, y, slot * 0.42, 0xffffff, 0.85).setStrokeStyle(U * 0.6, COLOR.garis).setDepth(60);
+    const key = typeof iconKey === "function" ? iconKey(i) : iconKey;
+    const m = fit(scene.add.image(b.x, b.y, key), slot * 0.62).setAlpha(0.3).setDepth(61);
+    slots.push({ b, m });
+  }
+  return {
+    slots,
+    fill(i, tex){
+      const s = slots[i]; if (!s) return;
+      if (tex) s.m.setTexture(tex);
+      s.m.setAlpha(1); s.b.setFillStyle(COLOR.kuning, 1);
+      scene.tweens.add({ targets: [s.b, s.m], scale: "*=1.3", duration: 140, yoyo: true });
+      scene.time.delayedCall(150, () => burst(scene, s.b.x, s.b.y, U, COLOR.oranye, 6));
+    },
+    pos(i){ const s = slots[Math.min(i, slots.length - 1)]; return { x: s.b.x, y: s.b.y }; }
+  };
+}
+
+export function homeButton(scene, onLeave){
+  const U = unit(scene).U;
+  return iconButton(scene, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, onLeave).setDepth(70);
+}
+
+// Bicara yang tidak menumpuk: kalimat yang sama jenisnya paling cepat sekali tiap `gap` milidetik.
+export function talker(scene, gap = 4500){
+  let last = -1e9;
+  return (line, opts = {}) => {
+    const now = scene.time.now;
+    if (!opts.force && now - last < gap) return false;
+    last = now; speak(line, { interrupt: opts.interrupt !== false ? true : false, lang: opts.lang });
+    return true;
+  };
+}
+
+// Mengakhiri ronde: simpan bintang dan tingkat, lalu pindah ke layar perayaan.
+export function endRound(scene, mission, stars, result, info = {}, delay = 1600){
+  const r = finishRound(scene.game, mission, stars, result);
+  if (r.newDecor) scene.game.registry.set("newDecor", true);
+  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, ...info }));
+  return r;
+}
+
+// Petunjuk bila anak diam 5 detik (aturan GDD). fn dipanggil setiap kali anak diam selama itu.
+export function idleHint(scene, fn, ms = 5000){
+  let lastAct = scene.time.now;
+  scene.input.on("pointerdown", () => { lastAct = scene.time.now; });
+  const ev = scene.time.addEvent({ delay: 500, loop: true, callback: () => {
+    if (scene.time.now - lastAct >= ms){ lastAct = scene.time.now; fn(); }
+  }});
+  return { poke(){ lastAct = scene.time.now; }, stop(){ ev.remove(); } };
+}

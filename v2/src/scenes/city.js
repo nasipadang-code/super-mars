@@ -1,8 +1,9 @@
-// Kota Jeruk: layar utama. Dua rumah misi, kota yang tumbuh dari bintang, dan banyak benda yang bisa disentuh.
+// Kota Jeruk: layar utama. Delapan rumah misi, kota yang tumbuh dari bintang, dan banyak benda yang bisa disentuh.
 import { unit, sky, fit, text, COLOR, iconButton, holdButton, burst, starCounter, onResize, FONT, tapGuard } from "../core/ui.js";
 import { sfx, speak, setPrefs, startMusic, pick, hush } from "../core/audio.js";
 import { data, saveNow } from "../core/progress.js";
-import { DECOR, unlockedDecor, reset } from "../core/save.js";
+import { DECOR, unlockedDecor, reset, MISSIONS } from "../core/save.js";
+import { MISSION_INFO } from "../core/missions.js";
 import { PALETTE } from "../core/art.js";
 import { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } from "../core/anim.js";
 
@@ -38,7 +39,7 @@ export class City extends Phaser.Scene {
     this.time.addEvent({ delay: 8000, loop: true, callback: () => bird(this, U, U * (10 + Math.random() * 18)) });
 
     // Tanah dan jalan.
-    const horizon = landscape ? H * 0.45 : H * 0.4;
+    const horizon = landscape ? H * 0.42 : H * 0.36;
     const g = this.add.graphics();
     g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.2, horizon + U * 6, W * 0.8, U * 24); g.fillEllipse(W * 0.75, horizon + U * 4, W * 0.9, U * 22);
     g.fillRect(0, horizon + U * 6, W, H);
@@ -64,15 +65,17 @@ export class City extends Phaser.Scene {
       }); }
     }
 
-    // Rumah misi.
-    // Rumah diletakkan di bawah garis bukit supaya hiasan kota di bukit tidak tertutup atap.
-    const hs = landscape ? Math.min(H * 0.38, W * 0.26) : Math.min(W * 0.4, H * 0.24);
-    const hy = horizon + U * 3 + hs * 0.55;
-    this.house("houseNyamuk", landscape ? W * 0.2 : W * 0.27, hy, hs, "nyamuk", "Pasukan Nyamuk!", d.tiers.nyamuk);
-    this.house("houseBola", landscape ? W * 0.8 : W * 0.73, hy, hs, "bola", "Bola Super!", d.tiers.bola);
+    // Delapan rumah misi: kisi 4 x 2. Di layar lebar dibagi kiri dan kanan supaya Mars dan Si Kecil di tengah.
+    const hs = landscape ? Math.min(H * 0.2, W * 0.15) : Math.min(W * 0.2, H * 0.15);
+    const r0 = horizon + U * 3 + hs * 0.55, r1 = r0 + hs * (landscape ? 1.22 : 1.25);
+    const cols = landscape ? [0.09, 0.27, 0.73, 0.91] : [0.125, 0.375, 0.625, 0.875];
+    MISSIONS.forEach((m, i) => {
+      const info = MISSION_INFO[m];
+      this.house(info.house, W * cols[i % 4], i < 4 ? r0 : r1, hs, m, info.name, d.tiers[m], i);
+    });
 
     // Mars dan Si Kecil di tengah. Disentuh: melompat dan mengeong.
-    const ch = landscape ? H * 0.32 : H * 0.2, cy = landscape ? H * 0.8 : H * 0.82;
+    const ch = landscape ? H * 0.32 : H * 0.15, cy = landscape ? H * 0.8 : H * 0.86;
     const kid = rig(this, "kid", W * 0.5 - ch * 0.38, cy + ch * 0.425, ch * 0.85).hitArea();
     const mars = rig(this, "mars", W * 0.5 + ch * 0.22, cy + ch * 0.5, ch).hitArea();
     this.mars = mars; this.kid = kid;
@@ -95,7 +98,7 @@ export class City extends Phaser.Scene {
 
     const first = !this.game.registry.get("cityVisited");
     this.game.registry.set("cityVisited", true);
-    if (first && !fresh) this.time.delayedCall(500, () => speak("Ini Kota Jeruk! Pilih rumah nyamuk, atau rumah bola."));
+    if (first && !fresh) this.time.delayedCall(500, () => speak("Ini Kota Jeruk! Ada delapan rumah permainan. Pilih yang kamu suka!"));
 
     // Ajakan istirahat setelah 20 menit. Tidak mengunci game; keputusan tetap di orang tua.
     const mins = (Date.now() - this.game.registry.get("sessionStart")) / 60000;
@@ -106,13 +109,13 @@ export class City extends Phaser.Scene {
     onResize(this, () => this.scene.restart());
   }
 
-  house(key, x, y, size, scene, name, tier){
+  house(key, x, y, size, scene, name, tier, i = 0){
     const h = fit(this.add.image(x, y, key), size).setInteractive({ useHandCursor: true });
     h.baseScale = h.scale;
-    breathe(this, h, 0.04, 800, scene === "bola" ? 400 : 0);
-    // Bintang kecil di atap menunjukkan tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
-    const U = unit(this).U;
-    for (let i = 0; i < tier; i++) fit(this.add.image(x - (tier - 1) * U * 2.6 + i * U * 5.2, y + size * 0.56, "iconStar"), U * 5);
+    breathe(this, h, 0.04, 800, i * 170);
+    // Bintang kecil di bawah rumah menunjukkan tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
+    const U = unit(this).U, ss = U * Math.min(4, size / U / 5.5);
+    for (let k = 0; k < tier; k++) fit(this.add.image(x - (tier - 1) * ss * 0.55 + k * ss * 1.1, y + size * 0.56, "iconStar"), ss);
     let going = false;
     h.on("pointerdown", () => {
       if (going) return; going = true;

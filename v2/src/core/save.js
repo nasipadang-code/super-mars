@@ -2,12 +2,15 @@
 import { clamp } from "./difficulty.js";
 
 const KEY = "sm2";
+// Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
+export const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "jejak"];
+const each = f => Object.fromEntries(MISSIONS.map(m => [m, f(m)]));
 export const DEFAULTS = () => ({
   v: 1,
   stars: 0,
-  tiers: { nyamuk: 1, bola: 1 },
-  wins: { nyamuk: 0, bola: 0 },
-  track: { nyamuk: { wins: 0, fails: 0 }, bola: { wins: 0, fails: 0 } },
+  tiers: each(() => 1),
+  wins: each(() => 0),
+  track: each(() => ({ wins: 0, fails: 0 })),
   settings: { sfx: true, music: true, voice: true, english: false }
 });
 
@@ -17,7 +20,7 @@ export function sanitize(raw){
   if (!raw || typeof raw !== "object") return d;
   const n = x => (Number.isFinite(Number(x)) && Number(x) >= 0) ? Math.floor(Number(x)) : 0;
   d.stars = Math.min(n(raw.stars), 99999);
-  for (const m of ["nyamuk", "bola"]){
+  for (const m of MISSIONS){
     if (raw.tiers) d.tiers[m] = clamp(raw.tiers[m]);
     if (raw.wins) d.wins[m] = n(raw.wins[m]);
     if (raw.track && raw.track[m]){

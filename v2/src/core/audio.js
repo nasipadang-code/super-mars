@@ -96,9 +96,30 @@ export const sfx = {
   // kotak kaget waktu bola datang
   eek(){ if (!ok()) return; tone("triangle", 900, 1500, 0.1, 0.08); },
   // layar berganti: gelembung besar
-  swoosh(){ if (!ok()) return; noise(0.3, 0.18, "bandpass", 700, 1, 0, sfxBus, 2200); tone("sine", 300, 700, 0.25, 0.08); }
+  swoosh(){ if (!ok()) return; noise(0.3, 0.18, "bandpass", 700, 1, 0, sfxBus, 2200); tone("sine", 300, 700, 0.25, 0.08); },
+  // bebek: "kwek" dua kali
+  quack(){ if (!ok()) return; [0, 0.16].forEach(w => { const t = ctx.currentTime + w, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(420 * J, t); o.frequency.exponentialRampToValueAtTime(300 * J, t + 0.12);
+    f.type = "bandpass"; f.Q.value = 4; f.frequency.value = 1100; env(g, t, 0.01, 0.22, 0.13);
+    o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.2); }); },
+  // semprotan air
+  spray(){ if (!ok()) return; noise(0.28, 0.22, "bandpass", 3000, 0.8, 0, sfxBus, 1500); },
+  // lumpur hilang: gelembung naik
+  bubble(){ if (!ok()) return; [0, 0.06, 0.12].forEach((w, i) => tone("sine", 500 + i * 200, 1200 + i * 300, 0.07, 0.12, w)); },
+  // peluit kereta: "tuut tuut"
+  whistle(){ if (!ok()) return; [0, 0.42].forEach(w => { tone("square", 740, 760, 0.32, 0.06, w); tone("square", 932, 950, 0.32, 0.05, w); }); },
+  // kereta berjalan: "cus cus"
+  chug(){ if (!ok()) return; noise(0.09, 0.16, "bandpass", 1200, 1.5); },
+  // kunyah / pesanan diterima: nada naik riang
+  yum(){ if (!ok()) return; tone("sine", 440, 660, 0.1, 0.18); tone("sine", 660, 990, 0.12, 0.16, 0.12); },
+  // bel dapur
+  ding(){ if (!ok()) return; tone("sine", 1568, 0, 0.6, 0.22); tone("sine", 3136, 0, 0.3, 0.06); },
+  // petir kecil (lucu, tidak menakutkan)
+  zap(){ if (!ok()) return; noise(0.18, 0.25, "bandpass", 2600, 2, 0, sfxBus, 900); tone("square", 300, 120, 0.15, 0.05); },
+  // menggambar jejak: nada naik mengikuti kemajuan (0 sampai 1)
+  trace(p){ if (!ok()) return; tone("sine", 400 + p * 800, 0, 0.05, 0.07); }
 };
-for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek"]){
+for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek", "quack", "bubble", "chug", "yum"]){
   const fn = sfx[k];
   sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
 }

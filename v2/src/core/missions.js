@@ -1,0 +1,38 @@
+// Daftar misi Kota Jeruk: gambar rumah, nama yang diucapkan, dan pujian setelah ronde.
+import { angka } from "./audio.js";
+
+export const MISSION_INFO = {
+  nyamuk:  { house: "houseNyamuk",  name: "Pasukan Nyamuk!" },
+  bola:    { house: "houseBola",    name: "Bola Super!" },
+  balon:   { house: "houseBalon",   name: "Balon Lepas!" },
+  bebek:   { house: "houseBebek",   name: "Mandikan Bebek!" },
+  kereta:  { house: "houseKereta",  name: "Kereta Buah!" },
+  terbang: { house: "houseTerbang", name: "Terbang, Super Mars!" },
+  dapur:   { house: "houseDapur",   name: "Dapur Pahlawan!" },
+  jejak:   { house: "houseJejak",   name: "Jejak Pahlawan!" }
+};
+
+// Pujian yang menyebut apa yang baru saja dilakukan anak (bukan sekadar "bagus").
+export function praise(info){
+  const n = angka(info.count || 0);
+  switch (info.mission){
+    case "nyamuk": return info.gaveUp ? "Kamu sudah berani mencoba! Nanti kita tepuk lagi, ya."
+      : `Hebat! Kamu menepuk ${n} nyamuk! Mars bisa tidur siang sekarang.`;
+    case "bola": return info.assisted ? "Kita jatuhkan bersama-sama! Kerja sama yang hebat!"
+      : `Wah! ${n} kotak jatuh semua! Lemparanmu kuat sekali!`;
+    case "balon": return info.gaveUp ? "Balonnya terbang tinggi! Kamu sudah berani mencoba."
+      : info.mode === "number" ? `Hebat! Kamu menangkap balon satu sampai ${n}, urut!`
+      : `Hore! ${n} balon kembali ke Si Kecil! Pestanya jadi meriah!`;
+    case "bebek": return info.assisted ? "Kita mandikan bebek bersama-sama! Semua bersih!"
+      : `Wah! ${n} bebek jadi bersih dan wangi! Kwek kwek, terima kasih!`;
+    case "kereta": return info.assisted ? "Mars bantu sedikit, dan keretanya berangkat! Tuut tuut!"
+      : info.shapes ? "Pintar! Semua bentuk masuk ke gerbong yang pas!"
+      : `Hebat! ${n} buah masuk ke gerbong yang warnanya sama! Tuut tuut!`;
+    case "terbang": return info.gaveUp ? "Wah, kita sudah terbang jauh sekali! Hebat!"
+      : `Super! Mars terbang dan mengambil ${n} jeruk!`;
+    case "dapur": return `Hebat! Kamu melayani ${n} pelanggan! Semua kucing kenyang!`;
+    case "jejak": return info.set === "huruf" ? "Keren! Kamu menulis huruf seperti pahlawan!"
+      : `Pintar! ${n} jejak selesai, Mars dapat banyak jeruk!`;
+  }
+  return "Hebat sekali!";
+}

@@ -1,5 +1,6 @@
 // Super Mars 2.0: semua gambar dibuat sebagai SVG di sini, lalu diubah menjadi tekstur Phaser.
 // Satu sumber dipakai dua kali: oleh game, dan oleh lembar desain (desain.html).
+import { ART2 } from "./art2.js";
 
 export const PALETTE = {
   garis:   "#2B2350",
@@ -9,7 +10,8 @@ export const PALETTE = {
   hijau:   "#7ED36B", hijauTua: "#4FA84A",
   abu:     "#9AA3B5", abuTua: "#737C92", abuMuda: "#C9CFDA",
   merahMuda: "#FF8FB1",
-  krem:    "#FFF4E0"
+  krem:    "#FFF4E0",
+  merah:   "#FF5A5A", ungu: "#A879F0", toska: "#38C1C9"
 };
 const L = PALETTE.garis;
 
@@ -315,7 +317,7 @@ export const ART = {
   iconCheck:   { w: 100, h: 100, svg: ICONS.check },
   iconZzz:     { w: 100, h: 100, svg: ICONS.zzz },
   crane:       { w: 160, h: 160, svg: ICONS.crane },
-  ...MARS_PARTS, ...KID_PARTS,
+  ...MARS_PARTS, ...KID_PARTS, ...ART2,
   ...Object.fromEntries(Object.entries(CRATE_EYES).map(([k, v]) => [k, { w: 64, h: 32, svg: v }]))
 };
 

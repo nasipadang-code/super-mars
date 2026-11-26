@@ -27,11 +27,13 @@ export function setup(game){
     const k = s.scene.key;
     if (k === "nyamuk") log(`nyamuk t${s.tier} tepuk=${s.swatted}/${s.P.need} lolos=${s.escaped} salah=${s.mistakes}`);
     else if (k === "bola") log(`bola t${s.tier} lempar=${s.shots} jatuh=${s.knocked}/${s.total} bola=${s.ballState}`);
+    else if (typeof s.ujiStatus === "function") log(s.ujiStatus());
     else if (k === "celebrate") log(`celebrate ${JSON.stringify(s.info)} bintangTotal=${game.registry.get("save").stars} tier=${JSON.stringify(game.registry.get("save").tiers)}`);
     else log(k + " bintang=" + (game.registry.get("save") || {}).stars);
     if (!bot) return;
     if (k === "nyamuk") botNyamuk(s);
     if (k === "bola") botBola(s);
+    if (typeof s.ujiBot === "function") s.ujiBot();
     if (k === "celebrate" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => s.go(params.get("ulang") === "1" ? s.info.mission : "city"), 3500); }
   }, 700);
 }

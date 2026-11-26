@@ -5,6 +5,12 @@ import { City } from "./scenes/city.js";
 import { Celebrate } from "./scenes/celebrate.js";
 import { Nyamuk } from "./missions/nyamuk.js";
 import { Bola } from "./missions/bola.js";
+import { Balon } from "./missions/balon.js";
+import { Bebek } from "./missions/bebek.js";
+import { Kereta } from "./missions/kereta.js";
+import { Terbang } from "./missions/terbang.js";
+import { Dapur } from "./missions/dapur.js";
+import { Jejak } from "./missions/jejak.js";
 import { setup as setupUji } from "./core/testbot.js";
 import { unlock, startMusic, stopMusic, isMusicWanted } from "./core/audio.js";
 
@@ -26,7 +32,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Nyamuk, Bola, Celebrate]
+  scene: [Boot, Title, City, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Celebrate]
 });
 
 let t = null;
