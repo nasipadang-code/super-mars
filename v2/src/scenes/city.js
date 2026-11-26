@@ -15,7 +15,7 @@ import { params } from "../core/testbot.js";
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
-const SPOTS_WIDE = [[0.12, 0.84], [0.35, 0.86], [0.58, 0.84], [0.82, 0.86], [0.88, 0.55], [0.65, 0.53], [0.42, 0.55], [0.19, 0.53]];
+const SPOTS_WIDE = [[0.12, 0.85], [0.35, 0.87], [0.58, 0.85], [0.82, 0.87], [0.88, 0.58], [0.65, 0.56], [0.42, 0.58], [0.19, 0.56]];
 const SPOTS_TALL = [[0.27, 0.43], [0.73, 0.43], [0.73, 0.585], [0.27, 0.585], [0.27, 0.74], [0.73, 0.74], [0.73, 0.895], [0.27, 0.895]];
 
 export class City extends Phaser.Scene {
@@ -46,7 +46,7 @@ export class City extends Phaser.Scene {
     this.time.addEvent({ delay: 8000, loop: true, callback: () => bird(this, U, U * (8 + Math.random() * 14)) });
 
     // Tanah: bukit di cakrawala, padang rumput dengan bercak terang.
-    const horizon = landscape ? H * 0.36 : H * 0.27;
+    const horizon = landscape ? H * 0.3 : H * 0.27;
     const g = this.add.graphics();
     g.fillStyle(0x9ADB7E, 1); g.fillEllipse(W * 0.15, horizon + U * 5, W * 0.7, U * 22); g.fillEllipse(W * 0.8, horizon + U * 3, W * 0.8, U * 20);
     g.fillStyle(COLOR.hijau, 1); g.fillRect(0, horizon + U * 6, W, H);
@@ -70,7 +70,7 @@ export class City extends Phaser.Scene {
     }
 
     // Ukuran pulau tempat bermain dan titik-titiknya.
-    const s = landscape ? Math.min(W * 0.12, H * 0.21) : Math.min(W * 0.23, H * 0.13);
+    const s = landscape ? Math.min(W * 0.12, H * 0.2) : Math.min(W * 0.23, H * 0.13);
     this.s = s;
     const spots = (landscape ? SPOTS_WIDE : SPOTS_TALL).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
     this.spots = spots;
@@ -180,7 +180,7 @@ export class City extends Phaser.Scene {
   }
   standPoints(um, uk){
     const s = this.s, pm = this.road.getPoint(um), pk = this.road.getPoint(uk);
-    return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.0, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.58, y: pk.y } };
+    return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.12, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.68, y: pk.y } };
   }
 
   drawRoad(s, U){

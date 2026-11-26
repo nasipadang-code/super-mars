@@ -200,13 +200,13 @@ const BUILD = {
     g.fillStyle(0xFF8A1F, 1); g.fillRect(s * 0.1, -s * 0.13, s * 0.16, s * 0.025);
     c.add(g);
     const trail = scene.add.graphics(); c.add(trail);
-    const mars = fit(scene.add.image(0, 0, "marsHappy"), s * 0.3);
+    const mars = fit(scene.add.image(0, 0, "marsHappy"), s * 0.38);
     c.add(mars);
     let t = 0, fast = 0;
     const tick = (time, delta) => {
       if (!mars.active) return;
       t += delta / 1000 * (1.2 + fast * 3); if (fast > 0) fast = Math.max(0, fast - delta / 900);
-      const x = Math.cos(t) * s * 0.36, y = -s * 0.46 + Math.sin(t) * s * 0.2;
+      const x = Math.cos(t) * s * 0.3, y = -s * 0.44 + Math.sin(t) * s * 0.17;
       const vx = -Math.sin(t), vy = Math.cos(t);
       mars.setPosition(x, y); mars.setFlipX(vx < 0); mars.angle = vy * 15 * (vx < 0 ? -1 : 1);
       fruits.forEach((f, i) => { const a = t * 0.5 + i * Math.PI; f.setPosition(Math.cos(a) * s * 0.22, -s * 0.66 + Math.sin(a * 2) * s * 0.05); });
