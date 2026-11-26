@@ -170,10 +170,17 @@ export class City extends Phaser.Scene {
 
   knotT(i){ return (i + 1) / (this.knotN - 1); }
 
-  // Mars di kanan tempat bermain, Si Kecil di kiri. uk boleh tertinggal di belakang Mars saat berjalan.
+  // Tokoh berdiri di jalan, di sisi tempat bermain yang menghadap tengah layar, supaya tidak menutupi isinya.
+  // Saat berjalan, sisi itu berpindah pelan dari satu tempat ke tempat berikutnya. uk boleh tertinggal di belakang Mars.
+  sideAt(u){
+    const W = unit(this).W, n = this.spots.length;
+    const fi = Phaser.Math.Clamp(u * (this.knotN - 1) - 1, 0, n - 1), i0 = Math.floor(fi), i1 = Math.min(n - 1, i0 + 1);
+    const side = i => this.spots[i].x < W / 2 ? 1 : -1;
+    return Phaser.Math.Linear(side(i0), side(i1), fi - i0);
+  }
   standPoints(um, uk){
     const s = this.s, pm = this.road.getPoint(um), pk = this.road.getPoint(uk);
-    return { mars: { x: pm.x + s * 0.4, y: pm.y }, kid: { x: pk.x - s * 0.4, y: pk.y } };
+    return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.0, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.58, y: pk.y } };
   }
 
   drawRoad(s, U){
@@ -277,7 +284,7 @@ export class City extends Phaser.Scene {
         mars.setPosition(sp.mars.x, sp.mars.y - bob); kid.setPosition(sp.kid.x, sp.kid.y - Math.abs(Math.sin(k * dur / 120 + 1)) * mh * 0.07);
         const ahead = this.road.getPoint(Phaser.Math.Clamp(proxy.u + dir * 0.01, 0, 1));
         mars.lookAt(ahead.x + (ahead.x - sp.mars.x) * 20); kid.lookAt(mars.x);
-        mars.extra.lean = Phaser.Math.Clamp((ahead.x - (sp.mars.x - this.s * 0.4)) * 0.8, -8, 8);
+        mars.extra.lean = Phaser.Math.Clamp((ahead.x - sp.road.x) * 0.8, -8, 8);
         kid.extra.lean = mars.extra.lean * 0.7;
         stepT += 1; if (stepT % 9 === 0) sfx.tap();
       },
