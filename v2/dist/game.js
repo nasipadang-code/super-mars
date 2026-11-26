@@ -832,7 +832,9 @@ function botNyamuk(s){
 
 function botBola(s){
   if (s.done || s.ballState !== "ready" || !s.ball || s.ball.alpha < 1) return;
-  const target = s.crates.find(k => !k.down && k.img.active);
+  // Bidik kotak paling atas yang belum jatuh (seperti anak yang membidik puncak menara).
+  const left = s.crates.filter(k => !k.down && k.img.active);
+  const target = left.sort((a, b) => a.img.y - b.img.y)[0];
   if (!target) return;
   // Cari tarikan yang lintasannya paling dekat ke kotak sasaran, lalu beri sedikit acak.
   let best = null, bd = Infinity;
@@ -1619,7 +1621,8 @@ class Bola extends Phaser.Scene {
     sky(this, COLOR.biruMuda, 0xFFF4E0);
     fit(this.add.image(W * 0.5, U * 16, "cloud"), U * 12).setAlpha(0.9);
     fit(this.add.image(W * 0.82, U * 12, "cloud"), U * 9).setAlpha(0.8);
-    this.groundY = H - U * 14;
+    // Di layar tegak, tanah dinaikkan supaya permainan tidak menumpuk di ujung bawah layar.
+    this.groundY = landscape ? H - U * 14 : Math.min(H - U * 14, H * 0.5 + U * 40);
     const g = this.add.graphics();
     g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.3, this.groundY + U * 2, W * 0.9, U * 18); g.fillEllipse(W * 0.85, this.groundY, W * 0.7, U * 16);
     g.fillStyle(COLOR.hijauTua, 1); g.fillRect(0, this.groundY, W, H - this.groundY);
