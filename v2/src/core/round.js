@@ -31,6 +31,7 @@ export function progressDots(scene, n, iconKey, opts = {}){
   };
 }
 
+// Tombol pulang di misi: kembali ke peta level permainan itu.
 export function homeButton(scene, onLeave){
   const U = unit(scene).U;
   return iconButton(scene, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, onLeave).setDepth(70);
@@ -51,7 +52,7 @@ export function talker(scene, gap = 4500){
 export function endRound(scene, mission, stars, result, info = {}, delay = 1600){
   const r = finishRound(scene.game, mission, stars, result);
   if (r.newDecor) scene.game.registry.set("newDecor", true);
-  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, ...info }));
+  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, ...info }));
   return r;
 }
 

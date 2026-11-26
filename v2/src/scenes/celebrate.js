@@ -1,5 +1,5 @@
 // Layar perayaan setelah satu ronde: pujian yang spesifik, bintang terbang ke penghitung, lalu main lagi atau pulang.
-import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize } from "../core/ui.js";
+import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst } from "../core/ui.js";
 import { sfx, speak, angka, pick } from "../core/audio.js";
 import { data } from "../core/progress.js";
 import { rig, goTo, wipeIn } from "../core/anim.js";
@@ -26,7 +26,7 @@ export class Celebrate extends Phaser.Scene {
     this.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
 
     const mh = landscape ? H * 0.5 : H * 0.32;
-    // Mars dan Si Kecil menari: melompat bergantian sambil bergoyang ke kiri dan kanan.
+    // Mars dan Super L menari: melompat bergantian sambil bergoyang ke kiri dan kanan.
     const mars = rig(this, "mars", rays.x, rays.y + mh / 2, mh, "happy");
     const kid = rig(this, "kid", rays.x - mh * 0.55, rays.y + mh * 0.08 + mh * 0.375, mh * 0.75, "happy");
     this.tweens.add({ targets: mars.extra, lean: { from: -7, to: 7 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
@@ -42,11 +42,18 @@ export class Celebrate extends Phaser.Scene {
 
     // Kalimat pujian sesuai apa yang baru dilakukan anak.
     let line = praise(info);
-    if (info.changed === 1) line += " Kamu makin jago! Nanti lebih seru lagi.";
+    const L = info.level || 0;
+    if (info.unlocked){ line += ` Level ${angka(info.unlocked)} terbuka!`; this.game.registry.set("justUnlocked", { mission: info.mission, level: info.unlocked }); }
+    else if (L === 10 && info.passed) line += " Semua level selesai! Kamu jagoan super!";
+    else if (info.passed === false) line += " Ayo coba lagi, pasti bisa!";
     this.time.delayedCall(500, () => speak(line));
 
     const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
+    if (L){
+      const lv = text(this, cx, cy - U * 22, `Level ${L}`, U * 6, "#ffffff", "#E0610A");
+      this.tweens.add({ targets: lv, scale: { from: 0.9, to: 1.08 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
 
     // Bintang ronde ini muncul satu per satu, lalu terbang ke penghitung.
     const before = d.stars - info.stars;
@@ -54,7 +61,7 @@ export class Celebrate extends Phaser.Scene {
     let shown = before;
     for (let i = 0; i < 3; i++){
       const sx = cx + (i - 1) * U * 17;
-      const empty = fit(this.add.image(sx, cy + U * 4, "iconStar"), U * 15).setTint(0xD8D8D8).setAlpha(0.6);
+      const empty = fit(this.add.image(sx, cy + U * 4, "iconStar"), U * 15).setAlpha(0.22);
       if (i >= info.stars) continue;
       const st = fit(this.add.image(sx, cy + U * 4, "iconStar"), U * 15).setScale(0.01);
       const full = empty.scale;
@@ -73,20 +80,30 @@ export class Celebrate extends Phaser.Scene {
       });
     }
 
-    // Tombol: main lagi (besar) dan pulang ke kota.
+    // Tombol: level berikutnya (besar, bila ada), main lagi, dan kembali ke peta level.
     this.time.delayedCall(2600, () => {
       const by = landscape ? H * 0.72 : H * 0.36;
-      const again = iconButton(this, cx - U * 13, by, U * 20, "iconReplay", COLOR.hijau, () => this.go(info.mission));
-      const home = iconButton(this, cx + U * 13, by, U * 16, "iconHome", COLOR.kuning, () => this.go("city"));
-      [again, home].forEach((b, i) => { b.setScale(0.01); this.tweens.add({ targets: b, scale: 1, duration: 300, delay: i * 120, ease: "Back.easeOut" }); });
-      this.tweens.add({ targets: again, scale: 1.08, duration: 600, yoyo: true, repeat: -1, delay: 500, ease: "Sine.easeInOut" });
+      const next = info.passed !== false && L && L < 10;
+      const btns = [];
+      if (next) btns.push(iconButton(this, cx - U * 22, by, U * 22, "iconPlay", COLOR.oranye, () => this.play(L + 1)));
+      btns.push(iconButton(this, next ? cx : cx - U * 13, by, next ? U * 16 : U * 20, "iconReplay", 0x38C1C9, () => this.play(L || 0)));
+      btns.push(iconButton(this, next ? cx + U * 19 : cx + U * 13, by, U * 15, "iconHome", COLOR.kuning, () => this.go("levels", { mission: info.mission })));
+      btns.forEach((b, i) => { b.setScale(0.01); this.tweens.add({ targets: b, scale: 1, duration: 300, delay: i * 120, ease: "Back.easeOut" }); });
+      this.tweens.add({ targets: btns[0], scale: 1.08, duration: 600, yoyo: true, repeat: -1, delay: 500, ease: "Sine.easeInOut" });
+      if (next) this.time.delayedCall(400, () => burst(this, btns[0].x, btns[0].y, U, COLOR.kuning, 8));
     });
 
-    onResize(this, () => this.go("city"));
+    onResize(this, () => this.go("levels", { mission: info.mission }));
   }
 
-  go(key){
+  go(key, data){
     if (this.leaving) return; this.leaving = true;
-    goTo(this, key);
+    goTo(this, key, data);
+  }
+
+  // Main level tertentu dari permainan ini (0 = level yang baru saja dimainkan).
+  play(L){
+    if (L) this.game.registry.set("play", { mission: this.info.mission, level: L });
+    this.go(this.info.mission);
   }
 }

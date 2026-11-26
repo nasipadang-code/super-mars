@@ -1,7 +1,7 @@
 // Kota Jeruk: layar utama untuk memilih permainan.
 // Jalan pasir berkelok melewati delapan tempat bermain. Setiap tempat memperlihatkan permainannya (bebek berenang,
 // kereta berjalan, balon melayang), jadi anak yang belum bisa membaca langsung tahu isinya.
-// Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Si Kecil berjalan ke sana, dan muncul gelembung main.
+// Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Super L berjalan ke sana, dan muncul gelembung main.
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
 import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand } from "../core/ui.js";
 import { sfx, speak, setPrefs, startMusic, pick, hush } from "../core/audio.js";
@@ -12,6 +12,7 @@ import { PALETTE } from "../core/art.js";
 import { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } from "../core/anim.js";
 import { landmark } from "./landmarks.js";
 import { params } from "../core/testbot.js";
+import { LEVELS, unlockedLevel } from "../core/levels.js";
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
@@ -90,16 +91,15 @@ export class City extends Phaser.Scene {
     this.marks = MISSIONS.map((m, i) => {
       const p = spots[i];
       const c = landmark(this, m, p.x, p.y, s).setDepth(10 + p.y / H * 10);
-      // Bintang kecil di depan pulau = tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
-      const tier = d.tiers[m] || 1, ss = s * 0.1;
-      for (let k = 0; k < tier; k++) c.add(fit(this.add.image(-(tier - 1) * ss * 0.55 + k * ss * 1.1, s * 0.15, "iconStar"), ss));
+      // Lencana angka di depan pulau = level terbaru yang terbuka; bintang bila semua level sudah selesai.
+      c.add(this.levelBadge(d.levels[m], s));
       const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.05, s * 1.25).setDepth(20).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
       return c;
     });
 
-    // Mars dan Si Kecil mulai di tempat terakhir dimainkan, atau di tempat yang disarankan.
+    // Mars dan Super L mulai di tempat terakhir dimainkan, atau di tempat yang disarankan.
     const lastM = MISSIONS.indexOf(this.game.registry.get("lastMission"));
     this.at = lastM >= 0 ? lastM : this.recIdx;
     this.u = this.knotT(this.at);
@@ -115,7 +115,7 @@ export class City extends Phaser.Scene {
     });
     kid.on("pointerdown", () => {
       if (this.walking) return;
-      if (kid.jump(kh * 0.25, { face: "happy" })){ sfx.giggle(); speak(pick(["Hai, pahlawan cilik!", "Kamu hebat!"])); mars.lookAt(kid.x); }
+      if (kid.jump(kh * 0.25, { face: "happy" })){ sfx.giggle(); speak(pick(["Halo, Super L!", "Super L hebat!", "Ayo, Super L!"])); mars.lookAt(kid.x); }
     });
     // Sesekali mereka menoleh, melompat kecil, atau tempat yang disarankan melambai sendiri.
     this.time.addEvent({ delay: 3500, loop: true, callback: () => {
@@ -272,7 +272,7 @@ export class City extends Phaser.Scene {
     if (this.bubbleHand){ this.bubbleHand.destroy(); this.bubbleHand = null; }
   }
 
-  // Mars berjalan sepanjang jalan ke tempat i; Si Kecil mengikuti sedikit di belakang.
+  // Mars berjalan sepanjang jalan ke tempat i; Super L mengikuti sedikit di belakang.
   walkTo(i){
     const target = this.knotT(i), from = this.u, U = unit(this).U;
     if (this.walkTween) this.walkTween.stop();
@@ -310,6 +310,20 @@ export class City extends Phaser.Scene {
     });
   }
 
+  levelBadge(best, s){
+    const r = s * 0.11, b = this.add.container(s * 0.34, s * 0.11);
+    const g = this.add.graphics();
+    g.fillStyle(0xffffff, 1); g.fillCircle(0, 0, r);
+    g.lineStyle(Math.max(2, r * 0.18), COLOR.garis, 1); g.strokeCircle(0, 0, r);
+    b.add(g);
+    if (best[LEVELS - 1] > 0) b.add(fit(this.add.image(0, 0, "iconStar"), r * 1.5));
+    else {
+      const t = this.add.text(0, 0, String(unlockedLevel(best)), { fontFamily: FONT, fontSize: Math.round(r * 1.25) + "px", fontStyle: "bold", color: PALETTE.oranyeTua }).setOrigin(0.5);
+      b.add(t);
+    }
+    return b;
+  }
+
   // Masuk permainan: Mars melompat ke tempat bermain, lalu layar berganti.
   enter(i){
     if (this.entering) return;
@@ -328,7 +342,7 @@ export class City extends Phaser.Scene {
     this.tweens.add({ targets: mars, y: c.y - s * 0.55, duration: 260, yoyo: true, ease: "Quad.easeOut" });
     this.kid.jump(this.mh * 0.2, { face: "happy", quiet: true });
     burst(this, c.x, c.y - s * 0.4, unit(this).U, COLOR.kuning, 12);
-    this.time.delayedCall(480, () => goTo(this, m, undefined, c.x, c.y - s * 0.4));
+    this.time.delayedCall(480, () => goTo(this, "levels", { mission: m }, c.x, c.y - s * 0.4));
   }
 
   // Kupu-kupu yang melayang di atas padang. Disentuh: terbang menjauh lalu kembali.

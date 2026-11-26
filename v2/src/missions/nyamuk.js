@@ -2,7 +2,7 @@
 // Tidak ada yang "mati": nyamuk yang kena tepuk jadi pusing dan terbang pergi.
 import { unit, sky, fit, text, COLOR, iconButton, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
-import { data, finishRound } from "../core/progress.js";
+import { data, finishRound, setupLevel } from "../core/progress.js";
 import { rig, goTo, wipeIn, impact, ring, dust, popNumber } from "../core/anim.js";
 
 // Kecepatan dalam U per detik (U = 1% sisi layar terpendek), waktu kabur dalam detik.
@@ -13,6 +13,8 @@ export const TIERS = [
   { need: 8, max: 3, speed: 46, escape: 8,  bfly: 2, size: 16, spawn: 1100, zigzag: true },
   { need: 8, max: 3, speed: 55, escape: 7,  bfly: 2, size: 15, spawn: 1000, zigzag: true, dash: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, need: P.need + 1, speed: P.speed * 1.12, spawn: P.spawn * 0.9 });
 
 export class Nyamuk extends Phaser.Scene {
   constructor(){ super("nyamuk"); }
@@ -20,8 +22,7 @@ export class Nyamuk extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.nyamuk;
-    this.P = TIERS[this.tier - 1];
+    setupLevel(this, "nyamuk", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.nyamuk === 0;
     this.swatted = 0; this.escaped = 0; this.mistakes = 0; this.spawned = 0;
@@ -294,12 +295,12 @@ export class Nyamuk extends Phaser.Scene {
     this.time.delayedCall(850, () => this.mars.jump(U * 10, { face: "happy", back: false }));
     if (gaveUp) speak("Nyamuknya pulang semua! Kamu sudah berani mencoba.");
     this.time.delayedCall(gaveUp ? 1800 : 1700, () => goTo(this, "celebrate", {
-      mission: "nyamuk", stars, changed: r.changed, count: this.swatted, gaveUp
+      mission: "nyamuk", stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, count: this.swatted, gaveUp
     }));
   }
 
   leave(){
     this.done = true;
-    goTo(this, "city");
+    goTo(this, "levels", { mission: "nyamuk" });
   }
 }

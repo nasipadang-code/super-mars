@@ -22,7 +22,7 @@ export function praise(info){
       : `Wah! ${n} kotak jatuh semua! Lemparanmu kuat sekali!`;
     case "balon": return info.gaveUp ? "Balonnya terbang tinggi! Kamu sudah berani mencoba."
       : info.mode === "number" ? `Hebat! Kamu menangkap balon satu sampai ${n}, urut!`
-      : `Hore! ${n} balon kembali ke Si Kecil! Pestanya jadi meriah!`;
+      : `Hore! ${n} balon kembali ke Super L! Pestanya jadi meriah!`;
     case "bebek": return info.assisted ? "Kita mandikan bebek bersama-sama! Semua bersih!"
       : `Wah! ${n} bebek jadi bersih dan wangi! Kwek kwek, terima kasih!`;
     case "kereta": return info.assisted ? "Mars bantu sedikit, dan keretanya berangkat! Tuut tuut!"

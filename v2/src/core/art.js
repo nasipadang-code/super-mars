@@ -78,7 +78,7 @@ const marsSleepyFace = `${MASK}
   <ellipse cx="100" cy="136" rx="14" ry="10" fill="#C2185B" stroke="${L}" stroke-width="5"/>
   ${WHISKERS}`;
 
-// ---------- Si Kecil, pahlawan cilik ----------
+// ---------- Super L, pahlawan cilik ----------
 function kid(face){
   return `
   <defs>
@@ -87,7 +87,7 @@ function kid(face){
   </defs>
   <path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
   <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
-  <circle cx="80" cy="168" r="14" fill="#FFD23F" stroke="${L}" stroke-width="4"/>
+  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
   <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
   <circle cx="80" cy="78" r="54" fill="url(#skin)" stroke="${L}" stroke-width="6"/>
@@ -101,7 +101,7 @@ const kidFace = `<circle cx="60" cy="82" r="11" fill="#fff" stroke="${L}" stroke
   <path d="M66 108 Q80 122 94 108" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 
 // ---------- Bagian tubuh untuk animasi ----------
-// Mars dan Si Kecil dipecah menjadi beberapa bagian (jubah, ekor, badan, kepala) supaya bisa bernapas,
+// Mars dan Super L dipecah menjadi beberapa bagian (jubah, ekor, badan, kepala) supaya bisa bernapas,
 // berkedip, dan bergoyang sendiri-sendiri. Setiap bagian memakai koordinat gambar utuhnya (viewBox dipotong),
 // jadi posisi bagian di layar bisa dihitung dari angka yang sama dengan gambar aslinya.
 function part(ox, oy, w, h, body){
@@ -160,7 +160,7 @@ const KID_PARTS = {
   kidCape: part(14, 114, 132, 136, `${KID_DEFS}<path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
   kidBody: part(42, 130, 76, 112, `
   <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
-  <circle cx="80" cy="168" r="14" fill="#FFD23F" stroke="${L}" stroke-width="4"/>
+  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
   <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>`),
   kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace)

@@ -8,7 +8,7 @@ import { sfx } from "./audio.js";
 
 const TAU = Math.PI * 2;
 
-// ---------- tokoh bertulang (Mars dan Si Kecil) ----------
+// ---------- tokoh bertulang (Mars dan Super L) ----------
 // px, py: titik putar bagian itu, dalam koordinat gambar utuh.
 const RIGS = {
   mars: {

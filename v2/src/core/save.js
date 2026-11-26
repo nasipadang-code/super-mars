@@ -1,5 +1,6 @@
 // Simpanan progres di perangkat (localStorage). Tidak ada data anak yang dikirim ke mana pun.
 import { clamp } from "./difficulty.js";
+import { LEVELS, emptyLevels, levelsFromTier } from "./levels.js";
 
 const KEY = "sm2";
 // Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
@@ -11,6 +12,7 @@ export const DEFAULTS = () => ({
   tiers: each(() => 1),
   wins: each(() => 0),
   track: each(() => ({ wins: 0, fails: 0 })),
+  levels: each(() => emptyLevels()),
   settings: { sfx: true, music: true, voice: true, english: false }
 });
 
@@ -23,6 +25,9 @@ export function sanitize(raw){
   for (const m of MISSIONS){
     if (raw.tiers) d.tiers[m] = clamp(raw.tiers[m]);
     if (raw.wins) d.wins[m] = n(raw.wins[m]);
+    // Bintang terbaik per level. Simpanan lama tanpa level: buka level sesuai tingkat yang sudah dicapai.
+    if (raw.levels && Array.isArray(raw.levels[m])) for (let i = 0; i < LEVELS; i++) d.levels[m][i] = Math.min(3, n(raw.levels[m][i]));
+    else if (raw.tiers) d.levels[m] = levelsFromTier(d.tiers[m]);
     if (raw.track && raw.track[m]){
       d.track[m].wins = Math.min(n(raw.track[m].wins), 2);
       d.track[m].fails = Math.min(n(raw.track[m].fails), 1);

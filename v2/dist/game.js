@@ -6,6 +6,7 @@ const __defs = {
 const { Boot } = __req("src/scenes/boot.js");
 const { Title } = __req("src/scenes/title.js");
 const { City } = __req("src/scenes/city.js");
+const { Levels } = __req("src/scenes/levels.js");
 const { Celebrate } = __req("src/scenes/celebrate.js");
 const { Nyamuk } = __req("src/missions/nyamuk.js");
 const { Bola } = __req("src/missions/bola.js");
@@ -36,7 +37,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Celebrate]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Celebrate]
 });
 
 let t = null;
@@ -61,6 +62,7 @@ Object.defineProperties(__exp, {  });
 "src/scenes/boot.js": function(__exp, __req){
 const { loadArt } = __req("src/core/art.js");
 const { load, MISSIONS } = __req("src/core/save.js");
+const { levelsFromTier } = __req("src/core/levels.js");
 const { text, unit } = __req("src/core/ui.js");
 const { UJI, params } = __req("src/core/testbot.js");
 
@@ -79,11 +81,14 @@ class Boot extends Phaser.Scene {
       // Mode uji: langsung ke layar tertentu, dengan tingkat dan bintang yang diminta.
       if (UJI){
         const d = this.game.registry.get("save");
-        const t = Number(params.get("tier")); if (t) for (const m of MISSIONS) d.tiers[m] = Math.max(1, Math.min(5, t));
+        const t = Number(params.get("tier")); if (t) for (const m of MISSIONS){ d.tiers[m] = Math.max(1, Math.min(5, t)); d.levels[m] = levelsFromTier(d.tiers[m]); }
+        // ?level=N: level 1 sampai N-1 dianggap lulus (2 bintang), level N yang dimainkan.
+        const lv = Number(params.get("level")); if (lv) for (const m of MISSIONS){ d.levels[m] = d.levels[m].map((_, i) => i < lv - 1 ? 2 : 0); this.game.registry.set("play", { mission: params.get("misi") || UJI, level: lv }); }
         if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
         if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
         if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);
         if (UJI === "celebrate") return this.scene.start("celebrate", { mission: params.get("misi") || "nyamuk", stars: 3, changed: 1, count: 5 });
+        if (UJI === "levels") return this.scene.start("levels", { mission: params.get("misi") || "nyamuk" });
         return this.scene.start(UJI);
       }
       this.scene.start("title");
@@ -174,7 +179,7 @@ const marsSleepyFace = `${MASK}
   <ellipse cx="100" cy="136" rx="14" ry="10" fill="#C2185B" stroke="${L}" stroke-width="5"/>
   ${WHISKERS}`;
 
-// ---------- Si Kecil, pahlawan cilik ----------
+// ---------- Super L, pahlawan cilik ----------
 function kid(face){
   return `
   <defs>
@@ -183,7 +188,7 @@ function kid(face){
   </defs>
   <path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
   <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
-  <circle cx="80" cy="168" r="14" fill="#FFD23F" stroke="${L}" stroke-width="4"/>
+  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
   <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
   <circle cx="80" cy="78" r="54" fill="url(#skin)" stroke="${L}" stroke-width="6"/>
@@ -197,7 +202,7 @@ const kidFace = `<circle cx="60" cy="82" r="11" fill="#fff" stroke="${L}" stroke
   <path d="M66 108 Q80 122 94 108" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 
 // ---------- Bagian tubuh untuk animasi ----------
-// Mars dan Si Kecil dipecah menjadi beberapa bagian (jubah, ekor, badan, kepala) supaya bisa bernapas,
+// Mars dan Super L dipecah menjadi beberapa bagian (jubah, ekor, badan, kepala) supaya bisa bernapas,
 // berkedip, dan bergoyang sendiri-sendiri. Setiap bagian memakai koordinat gambar utuhnya (viewBox dipotong),
 // jadi posisi bagian di layar bisa dihitung dari angka yang sama dengan gambar aslinya.
 function part(ox, oy, w, h, body){
@@ -256,7 +261,7 @@ const KID_PARTS = {
   kidCape: part(14, 114, 132, 136, `${KID_DEFS}<path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
   kidBody: part(42, 130, 76, 112, `
   <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
-  <circle cx="80" cy="168" r="14" fill="#FFD23F" stroke="${L}" stroke-width="4"/>
+  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
   <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>`),
   kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace)
@@ -650,6 +655,7 @@ Object.defineProperties(__exp, { COLORS: { get: () => COLORS, enumerable: true }
 "src/core/save.js": function(__exp, __req){
 // Simpanan progres di perangkat (localStorage). Tidak ada data anak yang dikirim ke mana pun.
 const { clamp } = __req("src/core/difficulty.js");
+const { LEVELS, emptyLevels, levelsFromTier } = __req("src/core/levels.js");
 
 const KEY = "sm2";
 // Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
@@ -661,6 +667,7 @@ const DEFAULTS = () => ({
   tiers: each(() => 1),
   wins: each(() => 0),
   track: each(() => ({ wins: 0, fails: 0 })),
+  levels: each(() => emptyLevels()),
   settings: { sfx: true, music: true, voice: true, english: false }
 });
 
@@ -673,6 +680,9 @@ function sanitize(raw){
   for (const m of MISSIONS){
     if (raw.tiers) d.tiers[m] = clamp(raw.tiers[m]);
     if (raw.wins) d.wins[m] = n(raw.wins[m]);
+    // Bintang terbaik per level. Simpanan lama tanpa level: buka level sesuai tingkat yang sudah dicapai.
+    if (raw.levels && Array.isArray(raw.levels[m])) for (let i = 0; i < LEVELS; i++) d.levels[m][i] = Math.min(3, n(raw.levels[m][i]));
+    else if (raw.tiers) d.levels[m] = levelsFromTier(d.tiers[m]);
     if (raw.track && raw.track[m]){
       d.track[m].wins = Math.min(n(raw.track[m].wins), 2);
       d.track[m].fails = Math.min(n(raw.track[m].fails), 1);
@@ -744,6 +754,46 @@ function clamp(t){
 }
 
 Object.defineProperties(__exp, { MIN_TIER: { get: () => MIN_TIER, enumerable: true }, createTracker: { get: () => createTracker, enumerable: true }, record: { get: () => record, enumerable: true }, clamp: { get: () => clamp, enumerable: true } });
+},
+"src/core/levels.js": function(__exp, __req){
+// Level per permainan: 10 level, terbuka satu per satu. Murni logika supaya bisa diuji di node.
+// Level 1-2 memakai tingkat 1, level 3-4 tingkat 2, dan seterusnya. Level genap adalah versi "naik sedikit"
+// dari level ganjil sebelumnya (fungsi step dari tiap misi), jadi kesulitan naik pelan dan rata.
+const LEVELS = 10;
+const tierOfLevel = L => Math.min(5, Math.max(1, Math.ceil(L / 2)));
+
+// Bintang terbaik per level (0 = belum lulus). Level yang bisa dimainkan: semua yang sudah lulus + satu berikutnya.
+function unlockedLevel(best){
+  let n = 1;
+  for (let i = 0; i < LEVELS; i++){ if ((best && best[i]) > 0) n = Math.min(LEVELS, i + 2); else break; }
+  return n;
+}
+
+function emptyLevels(){ return Array(LEVELS).fill(0); }
+
+// Simpanan lama hanya punya tingkat 1-5. Level sebelum tingkat itu dianggap lulus dengan 1 bintang.
+function levelsFromTier(tier){
+  const b = emptyLevels();
+  for (let i = 0; i < (tier - 1) * 2 && i < LEVELS; i++) b[i] = 1;
+  return b;
+}
+
+// Parameter satu level dari tabel tingkat misi.
+function paramsFor(TIERS, L, step){
+  const tier = tierOfLevel(L);
+  const base = { ...TIERS[tier - 1] };
+  return { tier, P: (L % 2 === 0 && step) ? step(base, tier) : base };
+}
+
+// Mencatat hasil satu level. Lulus kalau hasilnya bukan "fail". Mengembalikan level yang baru terbuka (0 bila tidak ada).
+function recordLevel(best, L, stars, result){
+  const before = unlockedLevel(best);
+  if (result !== "fail") best[L - 1] = Math.max(best[L - 1] || 0, Math.max(1, Math.min(3, stars)));
+  const after = unlockedLevel(best);
+  return after > before ? after : 0;
+}
+
+Object.defineProperties(__exp, { LEVELS: { get: () => LEVELS, enumerable: true }, tierOfLevel: { get: () => tierOfLevel, enumerable: true }, unlockedLevel: { get: () => unlockedLevel, enumerable: true }, emptyLevels: { get: () => emptyLevels, enumerable: true }, levelsFromTier: { get: () => levelsFromTier, enumerable: true }, paramsFor: { get: () => paramsFor, enumerable: true }, recordLevel: { get: () => recordLevel, enumerable: true } });
 },
 "src/core/ui.js": function(__exp, __req){
 // Bagian tampilan yang dipakai semua layar: ukuran, tombol, efek bintang, dan pengaman ganti ukuran layar.
@@ -1297,27 +1347,50 @@ Object.defineProperties(__exp, { Title: { get: () => Title, enumerable: true } }
 // Menyimpan hasil satu ronde: bintang, tingkat kesulitan adaptif, dan jumlah kemenangan.
 const { save, unlockedDecor } = __req("src/core/save.js");
 const { createTracker, record } = __req("src/core/difficulty.js");
+const { recordLevel, unlockedLevel, tierOfLevel, paramsFor } = __req("src/core/levels.js");
 
 function data(game){ return game.registry.get("save"); }
 
 // result: "win" | "fail" | "ok" (ok = tidak mengubah tingkat). stars: 1 sampai 3.
 function finishRound(game, mission, stars, result){
   const d = data(game);
-  const tr = createTracker(d.tiers[mission]);
-  tr.wins = d.track[mission].wins; tr.fails = d.track[mission].fails;
+  const L = playLevel(game, mission);
   const before = unlockedDecor(d.stars);
-  const { tier, changed } = record(tr, result);
-  d.tiers[mission] = tier;
-  d.track[mission] = { wins: tr.wins, fails: tr.fails };
+  // Anak kecil tidak boleh terjebak: kalau level yang sama belum berhasil dua kali berturut-turut, yang kedua dihitung lulus.
+  const fails = game.registry.get("fails") || {}, key = mission + L;
+  let res = result;
+  if (result === "fail"){ fails[key] = (fails[key] || 0) + 1; if (fails[key] >= 2){ res = "ok"; fails[key] = 0; } }
+  else fails[key] = 0;
+  game.registry.set("fails", fails);
+  const unlocked = recordLevel(d.levels[mission], L, stars, res);
+  // Tingkat ikut level tertinggi yang terbuka (dipakai simpanan lama dan uji).
+  d.tiers[mission] = tierOfLevel(unlockedLevel(d.levels[mission]));
   d.stars += stars;
   d.wins[mission] += 1;
   save(d);
-  return { tier, changed, stars, newDecor: unlockedDecor(d.stars) > before };
+  return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before };
+}
+
+// Level yang sedang dimainkan: yang dipilih di peta level, atau level terbaru yang terbuka.
+function playLevel(game, mission){
+  const p = game.registry.get("play"), d = data(game);
+  const top = unlockedLevel(d.levels[mission]);
+  const L = p && p.mission === mission ? p.level : top;
+  return Math.max(1, Math.min(top, L | 0 || 1));
+}
+
+// Dipanggil di awal setiap misi: tentukan level, tingkat, dan parameternya.
+function setupLevel(scene, mission, TIERS, step){
+  const L = playLevel(scene.game, mission);
+  scene.game.registry.set("play", { mission, level: L });
+  const { tier, P } = paramsFor(TIERS, L, step);
+  scene.level = L; scene.tier = tier; scene.P = P;
+  return P;
 }
 
 function saveNow(game){ save(data(game)); }
 
-Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
+Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, playLevel: { get: () => playLevel, enumerable: true }, setupLevel: { get: () => setupLevel, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
 },
 "src/core/anim.js": function(__exp, __req){
 // Animasi yang membuat tokoh dan dunia terasa hidup.
@@ -1330,7 +1403,7 @@ const { sfx } = __req("src/core/audio.js");
 
 const TAU = Math.PI * 2;
 
-// ---------- tokoh bertulang (Mars dan Si Kecil) ----------
+// ---------- tokoh bertulang (Mars dan Super L) ----------
 // px, py: titik putar bagian itu, dalam koordinat gambar utuh.
 const RIGS = {
   mars: {
@@ -1636,7 +1709,7 @@ Object.defineProperties(__exp, { rig: { get: () => rig, enumerable: true }, dust
 // Kota Jeruk: layar utama untuk memilih permainan.
 // Jalan pasir berkelok melewati delapan tempat bermain. Setiap tempat memperlihatkan permainannya (bebek berenang,
 // kereta berjalan, balon melayang), jadi anak yang belum bisa membaca langsung tahu isinya.
-// Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Si Kecil berjalan ke sana, dan muncul gelembung main.
+// Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Super L berjalan ke sana, dan muncul gelembung main.
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
 const { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand } = __req("src/core/ui.js");
 const { sfx, speak, setPrefs, startMusic, pick, hush } = __req("src/core/audio.js");
@@ -1647,6 +1720,7 @@ const { PALETTE } = __req("src/core/art.js");
 const { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } = __req("src/core/anim.js");
 const { landmark } = __req("src/scenes/landmarks.js");
 const { params } = __req("src/core/testbot.js");
+const { LEVELS, unlockedLevel } = __req("src/core/levels.js");
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
@@ -1725,16 +1799,15 @@ class City extends Phaser.Scene {
     this.marks = MISSIONS.map((m, i) => {
       const p = spots[i];
       const c = landmark(this, m, p.x, p.y, s).setDepth(10 + p.y / H * 10);
-      // Bintang kecil di depan pulau = tingkat saat ini (untuk orang tua; anak cukup melihat bintangnya bertambah).
-      const tier = d.tiers[m] || 1, ss = s * 0.1;
-      for (let k = 0; k < tier; k++) c.add(fit(this.add.image(-(tier - 1) * ss * 0.55 + k * ss * 1.1, s * 0.15, "iconStar"), ss));
+      // Lencana angka di depan pulau = level terbaru yang terbuka; bintang bila semua level sudah selesai.
+      c.add(this.levelBadge(d.levels[m], s));
       const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.05, s * 1.25).setDepth(20).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
       return c;
     });
 
-    // Mars dan Si Kecil mulai di tempat terakhir dimainkan, atau di tempat yang disarankan.
+    // Mars dan Super L mulai di tempat terakhir dimainkan, atau di tempat yang disarankan.
     const lastM = MISSIONS.indexOf(this.game.registry.get("lastMission"));
     this.at = lastM >= 0 ? lastM : this.recIdx;
     this.u = this.knotT(this.at);
@@ -1750,7 +1823,7 @@ class City extends Phaser.Scene {
     });
     kid.on("pointerdown", () => {
       if (this.walking) return;
-      if (kid.jump(kh * 0.25, { face: "happy" })){ sfx.giggle(); speak(pick(["Hai, pahlawan cilik!", "Kamu hebat!"])); mars.lookAt(kid.x); }
+      if (kid.jump(kh * 0.25, { face: "happy" })){ sfx.giggle(); speak(pick(["Halo, Super L!", "Super L hebat!", "Ayo, Super L!"])); mars.lookAt(kid.x); }
     });
     // Sesekali mereka menoleh, melompat kecil, atau tempat yang disarankan melambai sendiri.
     this.time.addEvent({ delay: 3500, loop: true, callback: () => {
@@ -1907,7 +1980,7 @@ class City extends Phaser.Scene {
     if (this.bubbleHand){ this.bubbleHand.destroy(); this.bubbleHand = null; }
   }
 
-  // Mars berjalan sepanjang jalan ke tempat i; Si Kecil mengikuti sedikit di belakang.
+  // Mars berjalan sepanjang jalan ke tempat i; Super L mengikuti sedikit di belakang.
   walkTo(i){
     const target = this.knotT(i), from = this.u, U = unit(this).U;
     if (this.walkTween) this.walkTween.stop();
@@ -1945,6 +2018,20 @@ class City extends Phaser.Scene {
     });
   }
 
+  levelBadge(best, s){
+    const r = s * 0.11, b = this.add.container(s * 0.34, s * 0.11);
+    const g = this.add.graphics();
+    g.fillStyle(0xffffff, 1); g.fillCircle(0, 0, r);
+    g.lineStyle(Math.max(2, r * 0.18), COLOR.garis, 1); g.strokeCircle(0, 0, r);
+    b.add(g);
+    if (best[LEVELS - 1] > 0) b.add(fit(this.add.image(0, 0, "iconStar"), r * 1.5));
+    else {
+      const t = this.add.text(0, 0, String(unlockedLevel(best)), { fontFamily: FONT, fontSize: Math.round(r * 1.25) + "px", fontStyle: "bold", color: PALETTE.oranyeTua }).setOrigin(0.5);
+      b.add(t);
+    }
+    return b;
+  }
+
   // Masuk permainan: Mars melompat ke tempat bermain, lalu layar berganti.
   enter(i){
     if (this.entering) return;
@@ -1963,7 +2050,7 @@ class City extends Phaser.Scene {
     this.tweens.add({ targets: mars, y: c.y - s * 0.55, duration: 260, yoyo: true, ease: "Quad.easeOut" });
     this.kid.jump(this.mh * 0.2, { face: "happy", quiet: true });
     burst(this, c.x, c.y - s * 0.4, unit(this).U, COLOR.kuning, 12);
-    this.time.delayedCall(480, () => goTo(this, m, undefined, c.x, c.y - s * 0.4));
+    this.time.delayedCall(480, () => goTo(this, "levels", { mission: m }, c.x, c.y - s * 0.4));
   }
 
   // Kupu-kupu yang melayang di atas padang. Disentuh: terbang menjauh lalu kembali.
@@ -2187,7 +2274,7 @@ function praise(info){
       : `Wah! ${n} kotak jatuh semua! Lemparanmu kuat sekali!`;
     case "balon": return info.gaveUp ? "Balonnya terbang tinggi! Kamu sudah berani mencoba."
       : info.mode === "number" ? `Hebat! Kamu menangkap balon satu sampai ${n}, urut!`
-      : `Hore! ${n} balon kembali ke Si Kecil! Pestanya jadi meriah!`;
+      : `Hore! ${n} balon kembali ke Super L! Pestanya jadi meriah!`;
     case "bebek": return info.assisted ? "Kita mandikan bebek bersama-sama! Semua bersih!"
       : `Wah! ${n} bebek jadi bersih dan wangi! Kwek kwek, terima kasih!`;
     case "kereta": return info.assisted ? "Mars bantu sedikit, dan keretanya berangkat! Tuut tuut!"
@@ -2519,9 +2606,377 @@ function landmark(scene, mission, x, y, s){
 
 Object.defineProperties(__exp, { landmark: { get: () => landmark, enumerable: true } });
 },
+"src/scenes/levels.js": function(__exp, __req){
+// Peta level satu permainan: 10 batu loncatan di jalan berkelok. Batu yang sudah terbuka berwarna dan bisa disentuh,
+// yang belum terbuka abu-abu dengan gembok. Mars dan Super L berdiri di level yang dipilih, dengan gelembung main di atasnya.
+// Ketuk batu lain: mereka melompat batu demi batu ke sana. Ketuk gelembung (atau batu yang sama lagi): mulai main.
+const { unit, sky, fit, text, COLOR, iconButton, burst, onResize, hintHand } = __req("src/core/ui.js");
+const { sfx, speak, angka } = __req("src/core/audio.js");
+const { data } = __req("src/core/progress.js");
+const { MISSION_INFO } = __req("src/core/missions.js");
+const { PALETTE } = __req("src/core/art.js");
+const { rig, goTo, wipeIn, sway, grass, bird, drifting, dust, ring } = __req("src/core/anim.js");
+const { landmark } = __req("src/scenes/landmarks.js");
+const { LEVELS, unlockedLevel } = __req("src/core/levels.js");
+const { params } = __req("src/core/testbot.js");
+
+// Warna batu bergantian supaya jalan terlihat ceria; batu terakhir emas.
+const STONE = [0xFF8A1F, 0x38C1C9, 0xA879F0, 0x7ED36B, 0xFF8FB1, 0x2F7BEA, 0xFFB347, 0x38C1C9, 0xFF5A5A, 0xFFD23F];
+
+class Levels extends Phaser.Scene {
+  constructor(){ super("levels"); }
+  init(info){ this.mission = (info && info.mission) || this.game.registry.get("lastMission") || "nyamuk"; }
+
+  create(){
+    this.leaving = false; this.hopping = false; this.__botStarted = false;
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game), m = this.mission;
+    const best = d.levels[m];
+    this.top = unlockedLevel(best);
+    wipeIn(this);
+
+    // Latar: langit, awan berjalan, bukit, padang rumput.
+    sky(this, COLOR.biruMuda, 0xFFF4E0);
+    const horizon = H * (landscape ? 0.44 : 0.3);
+    const clouds = [];
+    for (let i = 0; i < 3; i++){
+      const c = fit(this.add.image(W * (0.15 + i * 0.35), H * (0.06 + (i % 2) * 0.08), "cloud"), U * (9 + i * 3)).setAlpha(0.95);
+      c.speed = 1.2 + i * 0.6; clouds.push(c);
+    }
+    drifting(this, clouds, U);
+    const hills = this.add.graphics();
+    hills.fillStyle(0xA6DD8C, 1);
+    for (let i = -1; i < 5; i++) hills.fillEllipse(W * (i * 0.28 + 0.1), horizon + U * 4, W * 0.42, U * 22);
+    hills.fillStyle(COLOR.hijau, 1); hills.fillRect(0, horizon, W, H - horizon);
+    for (let x = U * 5; x < W; x += Math.max(U * 24, W / 8)) grass(this, x + Math.random() * U * 5, horizon + U * 6 + Math.random() * (H - horizon) * 0.9, U, 0x5BB54E);
+    this.time.addEvent({ delay: 7000, loop: true, callback: () => bird(this, U, H * (0.08 + Math.random() * 0.12)) });
+
+    // Tempat bermainnya sendiri di atas, sebagai "gerbang" peta ini.
+    const ls = landscape ? Math.min(W * 0.14, H * 0.26) : Math.min(W * 0.3, H * 0.15);
+    const lx = landscape ? W * 0.5 : W * 0.5, ly = landscape ? H * 0.37 : H * 0.235;
+    const mark = landmark(this, m, lx, ly, ls).setDepth(5);
+    const mz = this.add.zone(lx, ly - ls * 0.3, ls * 1.05, ls * 1.2).setInteractive({ useHandCursor: true }).setDepth(6);
+    mz.on("pointerdown", () => { mark.poke(); speak(MISSION_INFO[m].name); });
+    this.mark = mark;
+    const title = text(this, W / 2, landscape ? H * 0.07 : H * 0.055, MISSION_INFO[m].name, U * (landscape ? 7 : 6.5), "#FF8A1F", "#ffffff").setDepth(40);
+    this.tweens.add({ targets: title, angle: { from: -2, to: 2 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+
+    // Batu-batu level.
+    this.pts = this.layout(W, H, landscape);
+    this.r = landscape ? Math.min(W * 0.036, H * 0.068) : Math.min(W * 0.095, H * 0.046);
+    this.drawPath(U);
+    this.stones = this.pts.map((p, i) => this.stone(i, p, best[i] || 0, U));
+
+    // Mars dan Super L berdiri di level yang dipilih (tadi dimainkan, atau yang terbaru).
+    const play = this.game.registry.get("play");
+    const fresh = this.game.registry.get("justUnlocked");
+    this.game.registry.set("justUnlocked", null);
+    let at = play && play.mission === m ? play.level : this.top;
+    at = Math.max(1, Math.min(this.top, at || this.top));
+    this.at = at;
+    const r = this.r, mh = r * 2.6, kh = r * 2.1;
+    this.mh = mh;
+    const sp = this.standAt(at);
+    this.kid = rig(this, "kid", sp.kx, sp.y, kh).hitArea().setDepth(31);
+    this.mars = rig(this, "mars", sp.mx, sp.y, mh).hitArea().setDepth(32);
+    this.mars.on("pointerdown", () => { if (this.mars.react("happy")) { sfx.boing(); burst(this, this.mars.x, this.mars.y - mh * 0.6, U, COLOR.oranye, 6); } });
+    this.kid.on("pointerdown", () => { if (this.kid.react("happy")) sfx.giggle(); });
+
+    this.bubble = this.makeBubble(U);
+
+    // Tombol pulang ke Kota Jeruk.
+    iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => this.go("city")).setDepth(70);
+
+    // Sentuhan di tempat kosong: bintang kecil memercik, supaya seluruh layar terasa hidup.
+    this.input.on("pointerdown", (p, over) => { if (!over.length) { burst(this, p.x, p.y, U, COLOR.kuning, 6); sfx.pop(); } });
+
+    // Baru terbuka: gembok lepas dengan meriah, lalu Mars melompat ke sana.
+    if (fresh && fresh.mission === m && fresh.level === this.top && this.top > 1){
+      const st = this.stones[this.top - 1];
+      st.lockUp(true);
+      this.showBubble(at);
+      this.time.delayedCall(700, () => this.unlockShow(st));
+      this.time.delayedCall(1700, () => this.hopTo(this.top, true));
+    } else {
+      this.showBubble(at);
+      this.time.delayedCall(450, () => speak(at === 1 && this.top === 1 ? `${MISSION_INFO[m].name} Ayo main level satu!` : `Level ${angka(at)}! Ketuk untuk main.`));
+    }
+    if (!d.wins[m]){
+      const hh = hintHand(this, U).setDepth(60);
+      this.hint = hh;
+      this.time.addEvent({ delay: 30, loop: true, callback: () => { if (hh.active && this.bubble.visible) hh.setPosition(this.bubble.x + U * 2, this.bubble.y + U * 2); } });
+    }
+
+    // Batu level yang berikutnya sesekali melompat kecil mengajak dimainkan.
+    this.time.addEvent({ delay: 4000, loop: true, callback: () => { const s = this.stones[this.top - 1]; if (s && !this.hopping) s.hop(); } });
+
+    onResize(this, () => this.scene.restart({ mission: m }));
+  }
+
+  // Titik batu: zig-zag dua kolom di layar tegak, gelombang mendatar di layar lebar.
+  layout(W, H, landscape){
+    const pts = [];
+    for (let i = 0; i < LEVELS; i++){
+      if (landscape){
+        const t = i / (LEVELS - 1);
+        pts.push({ x: W * (0.08 + 0.84 * t), y: H * (0.71 + 0.12 * Math.sin(t * Math.PI * 2.6 + 0.4)) });
+      } else {
+        pts.push({ x: W * (i % 2 ? 0.7 : 0.3), y: H * (0.4 + 0.061 * i) });
+      }
+    }
+    return pts;
+  }
+
+  // Jalan pasir yang menghubungkan batu-batu.
+  drawPath(U){
+    const knots = [];
+    this.pts.forEach(p => knots.push(p.x, p.y));
+    const curve = new Phaser.Curves.Spline(knots);
+    const pts = curve.getSpacedPoints(Math.round(curve.getLength() / Math.max(2, U * 0.8)));
+    const g = this.add.graphics().setDepth(8), w = this.r * 0.75;
+    g.fillStyle(0xC98F4F, 1); pts.forEach(p => g.fillCircle(p.x, p.y + w * 0.12, w * 0.62));
+    g.fillStyle(0xF6D28F, 1); pts.forEach(p => g.fillCircle(p.x, p.y, w * 0.5));
+    g.fillStyle(0xFFE7B5, 1); pts.forEach((p, i) => { if (i % 7 < 2) g.fillCircle(p.x, p.y - w * 0.1, w * 0.12); });
+  }
+
+  stone(i, p, stars, U){
+    const L = i + 1, r = this.r * (L === LEVELS ? 1.18 : 1), open = L <= this.top;
+    const c = this.add.container(p.x, p.y).setDepth(20 + p.y / this.scale.height * 5);
+    const body = this.add.container(0, 0);
+    const g = this.add.graphics();
+    const col = open ? STONE[i] : COLOR.abuMuda;
+    g.fillStyle(0x000000, 0.16); g.fillEllipse(0, r * 0.3, r * 2.1, r * 0.9);
+    g.fillStyle(open ? Phaser.Display.Color.ValueToColor(col).darken(18).color : COLOR.abu, 1); g.fillEllipse(0, r * 0.14, r * 2, r * 1.5);
+    g.fillStyle(col, 1); g.fillEllipse(0, 0, r * 2, r * 1.4);
+    g.lineStyle(Math.max(2, r * 0.08), COLOR.garis, 1); g.strokeEllipse(0, r * 0.07, r * 2, r * 1.52);
+    g.fillStyle(0xffffff, open ? 0.4 : 0.25); g.fillEllipse(-r * 0.4, -r * 0.3, r * 0.7, r * 0.26);
+    body.add(g);
+    if (L === LEVELS){
+      // Level terakhir: mahkota bintang di atas batu.
+      const crown = fit(this.add.image(0, -r * 0.9, "iconStar"), r * 0.9).setAlpha(open ? 1 : 0.5);
+      body.add(crown);
+      this.tweens.add({ targets: crown, angle: { from: -10, to: 10 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
+    const num = text(this, 0, -r * 0.05, String(L), r * 0.95, open ? "#ffffff" : "#F2F4F8", open ? PALETTE.garis : PALETTE.abuTua);
+    body.add(num);
+    c.add(body);
+
+    // Gembok untuk batu yang belum terbuka.
+    const lock = this.add.container(r * 0.62, -r * 0.5);
+    const lg = this.add.graphics();
+    lg.lineStyle(r * 0.13, COLOR.garis, 1); lg.beginPath(); lg.arc(0, -r * 0.18, r * 0.22, Math.PI, 0); lg.strokePath();
+    lg.lineStyle(r * 0.07, 0xD0D5E0, 1); lg.beginPath(); lg.arc(0, -r * 0.18, r * 0.22, Math.PI, 0); lg.strokePath();
+    lg.fillStyle(COLOR.kuning, 1); lg.fillRoundedRect(-r * 0.32, -r * 0.2, r * 0.64, r * 0.5, r * 0.1);
+    lg.lineStyle(Math.max(2, r * 0.06), COLOR.garis, 1); lg.strokeRoundedRect(-r * 0.32, -r * 0.2, r * 0.64, r * 0.5, r * 0.1);
+    lg.fillStyle(COLOR.garis, 1); lg.fillCircle(0, r * 0.02, r * 0.07);
+    lock.add(lg); lock.setVisible(!open);
+    c.add(lock);
+
+    // Bintang terbaik di bawah batu (yang kosong berupa garis bintang).
+    const starRow = this.add.container(0, r * 0.95);
+    if (open && stars > 0){
+      for (let k = 0; k < 3; k++){
+        const x = (k - 1) * r * 0.62;
+        if (k < stars){
+          const st = fit(this.add.image(x, k === 1 ? r * 0.05 : 0, "iconStar"), r * 0.55);
+          starRow.add(st);
+          // Kilau sesekali.
+          this.time.addEvent({ delay: 2500 + Math.random() * 3000, loop: true, callback: () => this.tweens.add({ targets: st, scale: st.scale * 1.35, angle: 30, duration: 150, yoyo: true }) });
+        } else starRow.add(this.add.star(x, 0, 5, r * 0.11, r * 0.25).setStrokeStyle(Math.max(1.5, r * 0.05), COLOR.abuTua).setFillStyle(0xffffff, 0.55));
+      }
+    }
+    c.add(starRow);
+
+    // Batu bergoyang pelan seperti terapung, dengan irama sendiri-sendiri.
+    this.tweens.add({ targets: body, y: -r * 0.06, duration: 1100 + i * 37, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: i * 130 });
+
+    c.setSize(r * 2.3, r * 2.3).setInteractive(new Phaser.Geom.Circle(r * 1.15, r * 1.15, r * 1.15), Phaser.Geom.Circle.Contains);
+    c.on("pointerdown", () => this.tapStone(L));
+    c.level = L; c.body = body; c.lock = lock; c.r = r; c.num = num;
+    c.squash = () => {
+      this.tweens.chain({ targets: body, tweens: [
+        { scaleX: 1.18, scaleY: 0.8, duration: 80, ease: "Quad.easeOut" },
+        { scaleX: 0.92, scaleY: 1.1, duration: 120 },
+        { scaleX: 1, scaleY: 1, duration: 220, ease: "Back.easeOut" }
+      ]});
+    };
+    c.hop = () => {
+      this.tweens.chain({ targets: c, tweens: [
+        { y: p.y - r * 0.35, duration: 180, ease: "Quad.easeOut" },
+        { y: p.y, duration: 220, ease: "Bounce.easeOut" }
+      ]});
+    };
+    c.lockUp = closed => { lock.setVisible(closed); num.setColor(closed ? "#F2F4F8" : "#ffffff").setStroke(closed ? PALETTE.abuTua : PALETTE.garis, num.style.strokeThickness); };
+    return c;
+  }
+
+  // Posisi kaki Mars dan Super L di atas sebuah batu.
+  standAt(L){
+    const p = this.pts[L - 1], r = this.r;
+    return { mx: p.x + r * 0.28, kx: p.x - r * 0.55, y: p.y + r * 0.1 };
+  }
+
+  makeBubble(U){
+    const r = Math.max(this.r * 0.9, 34);
+    const b = this.add.container(0, 0).setDepth(55).setVisible(false);
+    const tail = this.add.graphics();
+    tail.fillStyle(COLOR.oranye, 1); tail.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1);
+    tail.fillTriangle(-r * 0.3, r * 0.75, r * 0.3, r * 0.75, 0, r * 1.4);
+    tail.lineBetween(-r * 0.3, r * 0.82, 0, r * 1.4); tail.lineBetween(r * 0.3, r * 0.82, 0, r * 1.4);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.15); g.fillCircle(r * 0.08, r * 0.12, r);
+    g.fillStyle(COLOR.oranye, 1); g.fillCircle(0, 0, r);
+    g.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1); g.strokeCircle(0, 0, r);
+    g.fillStyle(0xffffff, 0.35); g.fillEllipse(-r * 0.35, -r * 0.45, r * 0.6, r * 0.32);
+    const icon = fit(this.add.image(r * 0.06, 0, "iconPlay"), r * 1.1);
+    const ringC = this.add.circle(0, 0, r, 0xffffff, 0).setStrokeStyle(Math.max(3, r * 0.1), 0xffffff, 0.9);
+    b.add([ringC, tail, g, icon]);
+    b.setSize(r * 2.4, r * 2.4).setInteractive(new Phaser.Geom.Circle(r * 1.2, r * 1.2, r * 1.2), Phaser.Geom.Circle.Contains);
+    b.on("pointerdown", () => this.start());
+    this.tweens.add({ targets: ringC, scale: 1.5, alpha: 0, duration: 900, repeat: -1 });
+    this.tweens.add({ targets: [g, icon], scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    b.r = r;
+    return b;
+  }
+
+  // Gelembung main di atas kepala Mars, tidak keluar layar.
+  showBubble(L){
+    const b = this.bubble, p = this.pts[L - 1], { W } = unit(this);
+    const x = Phaser.Math.Clamp(p.x + this.r * 0.3, b.r * 1.3, W - b.r * 1.3);
+    const y = Math.max(b.r * 1.3, p.y - this.mh - b.r * 1.15);
+    b.setPosition(x, y).setVisible(true).setScale(0.2);
+    this.tweens.killTweensOf(b);
+    this.tweens.add({ targets: b, scale: 1, duration: 320, ease: "Back.easeOut" });
+  }
+
+  hideBubble(){
+    const b = this.bubble;
+    if (!b.visible) return;
+    this.tweens.killTweensOf(b);
+    this.tweens.add({ targets: b, scale: 0.1, duration: 150, onComplete: () => b.setVisible(false) });
+  }
+
+  tapStone(L){
+    if (this.leaving) return;
+    const st = this.stones[L - 1];
+    st.squash();
+    if (L > this.top){
+      // Belum terbuka: batu menggeleng, gembok bergoyang, Mars menggeleng lembut.
+      sfx.soft();
+      this.tweens.add({ targets: st.body, x: { from: -st.r * 0.12, to: st.r * 0.12 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => st.body.setX(0) });
+      this.tweens.add({ targets: st.lock, angle: { from: -18, to: 18 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => st.lock.setAngle(0) });
+      this.mars.react("no");
+      speak(`Belum terbuka. Main level ${angka(this.top)} dulu ya!`);
+      return;
+    }
+    if (L === this.at && !this.hopping){ this.start(); return; }
+    sfx.boing();
+    this.hopTo(L);
+  }
+
+  // Mars dan Super L melompat batu demi batu sampai ke level L.
+  hopTo(L, celebrate){
+    if (this.hopping || L === this.at){ if (celebrate) speak(`Level ${angka(L)} terbuka!`); return; }
+    this.hopping = true;
+    this.hideBubble();
+    if (this.hint){ this.hint.destroy(); this.hint = null; }
+    const dir = L > this.at ? 1 : -1;
+    const steps = Math.abs(L - this.at);
+    const dur = steps > 4 ? 170 : 240;
+    const one = () => {
+      const next = this.at + dir;
+      const sp = this.standAt(next), st = this.stones[next - 1];
+      const mars = this.mars, kid = this.kid, h = this.mh;
+      this.tweens.killTweensOf(mars); mars.setScale(mars.base); mars.jumping = false;
+      mars.setFace("happy");
+      this.tweens.add({ targets: mars, x: sp.mx, duration: dur * 2, ease: "Sine.easeInOut" });
+      this.tweens.chain({ targets: mars, tweens: [
+        { y: Math.min(mars.y, sp.y) - h * 0.35, duration: dur, ease: "Quad.easeOut" },
+        { y: sp.y, duration: dur, ease: "Quad.easeIn", onComplete: () => {
+          dust(this, sp.mx, sp.y, h, 4); sfx.land(); st.squash();
+          sfx.count(next);
+          this.at = next;
+          if (this.at !== L) one();
+          else this.arrive(L, celebrate);
+        } }
+      ]});
+      // Super L mengikuti sedikit terlambat.
+      this.time.delayedCall(dur * 0.5, () => {
+        this.tweens.killTweensOf(kid); kid.setScale(kid.base); kid.jumping = false;
+        this.tweens.add({ targets: kid, x: sp.kx, duration: dur * 1.6, ease: "Sine.easeInOut" });
+        this.tweens.chain({ targets: kid, tweens: [
+          { y: Math.min(kid.y, sp.y) - h * 0.3, duration: dur * 0.8, ease: "Quad.easeOut" },
+          { y: sp.y, duration: dur * 0.8, ease: "Quad.easeIn" }
+        ]});
+      });
+      mars.lookAt(sp.mx + dir * 100); kid.lookAt(sp.kx + dir * 100);
+    };
+    one();
+  }
+
+  arrive(L, celebrate){
+    this.hopping = false;
+    this.mars.setFace(this.mars.restFace);
+    this.game.registry.set("play", { mission: this.mission, level: L });
+    this.showBubble(L);
+    const st = this.stones[L - 1];
+    ring(this, st.x, st.y, unit(this).U, 0xffffff, 4);
+    speak(celebrate ? `Level ${angka(L)} terbuka! Ayo main!` : `Level ${angka(L)}!`);
+  }
+
+  // Gembok baru terbuka: melompat, berputar, dan jatuh, batu berganti warna dengan percikan bintang.
+  unlockShow(st){
+    const U = unit(this).U;
+    sfx.ding();
+    const lk = st.lock;
+    this.tweens.chain({ targets: lk, tweens: [
+      { scale: 1.4, duration: 160, ease: "Quad.easeOut" },
+      { y: lk.y - st.r * 1.6, angle: 200, alpha: 0, duration: 520, ease: "Quad.easeIn" }
+    ], onComplete: () => { st.lockUp(false); lk.setAlpha(1).setScale(1).setAngle(0); lk.y += st.r * 1.6; lk.setVisible(false); } });
+    this.time.delayedCall(220, () => { burst(this, st.x, st.y, U, COLOR.kuning, 14); sfx.star(); st.squash(); st.hop(); });
+  }
+
+  start(){
+    if (this.leaving || this.hopping) return;
+    this.leaving = true;
+    const L = this.at, m = this.mission;
+    this.game.registry.set("play", { mission: m, level: L });
+    this.game.registry.set("lastMission", m);
+    sfx.cheer();
+    this.hideBubble();
+    const mars = this.mars;
+    this.tweens.killTweensOf(mars); mars.setScale(mars.base); mars.jumping = true; mars.setFace("happy");
+    this.tweens.add({ targets: mars, y: mars.y - this.mh * 0.5, duration: 240, yoyo: true, ease: "Quad.easeOut" });
+    this.kid.jump(this.mh * 0.2, { face: "happy", quiet: true });
+    burst(this, mars.x, mars.y - this.mh * 0.5, unit(this).U, COLOR.kuning, 12);
+    this.time.delayedCall(450, () => goTo(this, m, undefined, mars.x, mars.y - this.mh * 0.5));
+  }
+
+  go(key){
+    if (this.leaving) return; this.leaving = true;
+    goTo(this, key);
+  }
+
+  ujiStatus(){
+    const d = data(this.game);
+    return `levels ${this.mission} terbuka=${this.top} di=${this.at} lompat=${this.hopping} terbaik=${d.levels[this.mission].join("")}`;
+  }
+
+  // ?pilih=...: uji otomatis menekan gelembung main. ?lvl=N: lompat dulu ke level N.
+  ujiBot(){
+    if (!params.get("pilih") || this.__botStarted) return;
+    this.__botStarted = true;
+    const want = Number(params.get("lvl"));
+    if (want) this.time.delayedCall(1200, () => this.tapStone(want));
+    if (params.get("main") !== "0") this.time.delayedCall(want ? 4200 : 2200, () => this.start());
+  }
+}
+
+Object.defineProperties(__exp, { Levels: { get: () => Levels, enumerable: true } });
+},
 "src/scenes/celebrate.js": function(__exp, __req){
 // Layar perayaan setelah satu ronde: pujian yang spesifik, bintang terbang ke penghitung, lalu main lagi atau pulang.
-const { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize } = __req("src/core/ui.js");
+const { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst } = __req("src/core/ui.js");
 const { sfx, speak, angka, pick } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn } = __req("src/core/anim.js");
@@ -2548,7 +3003,7 @@ class Celebrate extends Phaser.Scene {
     this.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
 
     const mh = landscape ? H * 0.5 : H * 0.32;
-    // Mars dan Si Kecil menari: melompat bergantian sambil bergoyang ke kiri dan kanan.
+    // Mars dan Super L menari: melompat bergantian sambil bergoyang ke kiri dan kanan.
     const mars = rig(this, "mars", rays.x, rays.y + mh / 2, mh, "happy");
     const kid = rig(this, "kid", rays.x - mh * 0.55, rays.y + mh * 0.08 + mh * 0.375, mh * 0.75, "happy");
     this.tweens.add({ targets: mars.extra, lean: { from: -7, to: 7 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
@@ -2564,11 +3019,18 @@ class Celebrate extends Phaser.Scene {
 
     // Kalimat pujian sesuai apa yang baru dilakukan anak.
     let line = praise(info);
-    if (info.changed === 1) line += " Kamu makin jago! Nanti lebih seru lagi.";
+    const L = info.level || 0;
+    if (info.unlocked){ line += ` Level ${angka(info.unlocked)} terbuka!`; this.game.registry.set("justUnlocked", { mission: info.mission, level: info.unlocked }); }
+    else if (L === 10 && info.passed) line += " Semua level selesai! Kamu jagoan super!";
+    else if (info.passed === false) line += " Ayo coba lagi, pasti bisa!";
     this.time.delayedCall(500, () => speak(line));
 
     const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
+    if (L){
+      const lv = text(this, cx, cy - U * 22, `Level ${L}`, U * 6, "#ffffff", "#E0610A");
+      this.tweens.add({ targets: lv, scale: { from: 0.9, to: 1.08 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
 
     // Bintang ronde ini muncul satu per satu, lalu terbang ke penghitung.
     const before = d.stars - info.stars;
@@ -2576,7 +3038,7 @@ class Celebrate extends Phaser.Scene {
     let shown = before;
     for (let i = 0; i < 3; i++){
       const sx = cx + (i - 1) * U * 17;
-      const empty = fit(this.add.image(sx, cy + U * 4, "iconStar"), U * 15).setTint(0xD8D8D8).setAlpha(0.6);
+      const empty = fit(this.add.image(sx, cy + U * 4, "iconStar"), U * 15).setAlpha(0.22);
       if (i >= info.stars) continue;
       const st = fit(this.add.image(sx, cy + U * 4, "iconStar"), U * 15).setScale(0.01);
       const full = empty.scale;
@@ -2595,21 +3057,31 @@ class Celebrate extends Phaser.Scene {
       });
     }
 
-    // Tombol: main lagi (besar) dan pulang ke kota.
+    // Tombol: level berikutnya (besar, bila ada), main lagi, dan kembali ke peta level.
     this.time.delayedCall(2600, () => {
       const by = landscape ? H * 0.72 : H * 0.36;
-      const again = iconButton(this, cx - U * 13, by, U * 20, "iconReplay", COLOR.hijau, () => this.go(info.mission));
-      const home = iconButton(this, cx + U * 13, by, U * 16, "iconHome", COLOR.kuning, () => this.go("city"));
-      [again, home].forEach((b, i) => { b.setScale(0.01); this.tweens.add({ targets: b, scale: 1, duration: 300, delay: i * 120, ease: "Back.easeOut" }); });
-      this.tweens.add({ targets: again, scale: 1.08, duration: 600, yoyo: true, repeat: -1, delay: 500, ease: "Sine.easeInOut" });
+      const next = info.passed !== false && L && L < 10;
+      const btns = [];
+      if (next) btns.push(iconButton(this, cx - U * 22, by, U * 22, "iconPlay", COLOR.oranye, () => this.play(L + 1)));
+      btns.push(iconButton(this, next ? cx : cx - U * 13, by, next ? U * 16 : U * 20, "iconReplay", 0x38C1C9, () => this.play(L || 0)));
+      btns.push(iconButton(this, next ? cx + U * 19 : cx + U * 13, by, U * 15, "iconHome", COLOR.kuning, () => this.go("levels", { mission: info.mission })));
+      btns.forEach((b, i) => { b.setScale(0.01); this.tweens.add({ targets: b, scale: 1, duration: 300, delay: i * 120, ease: "Back.easeOut" }); });
+      this.tweens.add({ targets: btns[0], scale: 1.08, duration: 600, yoyo: true, repeat: -1, delay: 500, ease: "Sine.easeInOut" });
+      if (next) this.time.delayedCall(400, () => burst(this, btns[0].x, btns[0].y, U, COLOR.kuning, 8));
     });
 
-    onResize(this, () => this.go("city"));
+    onResize(this, () => this.go("levels", { mission: info.mission }));
   }
 
-  go(key){
+  go(key, data){
     if (this.leaving) return; this.leaving = true;
-    goTo(this, key);
+    goTo(this, key, data);
+  }
+
+  // Main level tertentu dari permainan ini (0 = level yang baru saja dimainkan).
+  play(L){
+    if (L) this.game.registry.set("play", { mission: this.info.mission, level: L });
+    this.go(this.info.mission);
   }
 }
 
@@ -2620,7 +3092,7 @@ Object.defineProperties(__exp, { Celebrate: { get: () => Celebrate, enumerable: 
 // Tidak ada yang "mati": nyamuk yang kena tepuk jadi pusing dan terbang pergi.
 const { unit, sky, fit, text, COLOR, iconButton, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
-const { data, finishRound } = __req("src/core/progress.js");
+const { data, finishRound, setupLevel } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, impact, ring, dust, popNumber } = __req("src/core/anim.js");
 
 // Kecepatan dalam U per detik (U = 1% sisi layar terpendek), waktu kabur dalam detik.
@@ -2631,6 +3103,8 @@ const TIERS = [
   { need: 8, max: 3, speed: 46, escape: 8,  bfly: 2, size: 16, spawn: 1100, zigzag: true },
   { need: 8, max: 3, speed: 55, escape: 7,  bfly: 2, size: 15, spawn: 1000, zigzag: true, dash: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, need: P.need + 1, speed: P.speed * 1.12, spawn: P.spawn * 0.9 });
 
 class Nyamuk extends Phaser.Scene {
   constructor(){ super("nyamuk"); }
@@ -2638,8 +3112,7 @@ class Nyamuk extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.nyamuk;
-    this.P = TIERS[this.tier - 1];
+    setupLevel(this, "nyamuk", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.nyamuk === 0;
     this.swatted = 0; this.escaped = 0; this.mistakes = 0; this.spawned = 0;
@@ -2912,13 +3385,13 @@ class Nyamuk extends Phaser.Scene {
     this.time.delayedCall(850, () => this.mars.jump(U * 10, { face: "happy", back: false }));
     if (gaveUp) speak("Nyamuknya pulang semua! Kamu sudah berani mencoba.");
     this.time.delayedCall(gaveUp ? 1800 : 1700, () => goTo(this, "celebrate", {
-      mission: "nyamuk", stars, changed: r.changed, count: this.swatted, gaveUp
+      mission: "nyamuk", stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, count: this.swatted, gaveUp
     }));
   }
 
   leave(){
     this.done = true;
-    goTo(this, "city");
+    goTo(this, "levels", { mission: "nyamuk" });
   }
 }
 
@@ -2929,7 +3402,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Tidak ada kalah: kalau sudah banyak lemparan, Mars datang membantu.
 const { unit, sky, fit, COLOR, iconButton, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
-const { data, finishRound } = __req("src/core/progress.js");
+const { data, finishRound, setupLevel } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, ring, dust, popNumber, grass, drifting, breathe } = __req("src/core/anim.js");
 
 // preview: panjang garis bantuan bidikan (makin tinggi tingkat, makin pendek). help: lemparan sebelum Mars membantu.
@@ -2940,6 +3413,8 @@ const TIERS = [
   { layout: "dua",      preview: 15, help: 9 },
   { layout: "tembok",   preview: 9,  help: 10 }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const LEVEL_STEP = P => ({ ...P, preview: Math.round(P.preview * 0.7), help: P.help + 1 });
 const CRATES = ["crateBlue", "crateGreen", "cratePink", "crateYellow"];
 const STEP = 1000 / 60;
 
@@ -2953,7 +3428,7 @@ class Bola extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.bola; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "bola", TIERS, LEVEL_STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.bola === 0;
     this.shots = 0; this.knocked = 0; this.done = false; this.assisted = false; this.frozen = true;
@@ -3318,24 +3793,24 @@ class Bola extends Phaser.Scene {
     this.mars.rest("happy");
     this.time.delayedCall(200, () => this.mars.jump(unit(this).U * 8, { face: "happy", back: false }));
     this.time.delayedCall(1100, () => goTo(this, "celebrate", {
-      mission: "bola", stars, changed: r.changed, count: this.total, gaveUp: false, assisted: this.assisted
+      mission: "bola", stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, count: this.total, gaveUp: false, assisted: this.assisted
     }));
   }
 
   leave(){
     this.done = true;
-    goTo(this, "city");
+    goTo(this, "levels", { mission: "bola" });
   }
 }
 
 Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Bola: { get: () => Bola, enumerable: true } });
 },
 "src/missions/balon.js": function(__exp, __req){
-// Misi Balon Lepas: balon pesta terbang ke langit. Ketuk balon yang diminta supaya kembali ke tangan Si Kecil.
+// Misi Balon Lepas: balon pesta terbang ke langit. Ketuk balon yang diminta supaya kembali ke tangan Super L.
 // Mengajarkan warna (tingkat 1-3) dan urutan angka (tingkat 4-5). Balon yang salah hanya menggeleng lucu.
 const { unit, sky, fit, text, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush, angka } = __req("src/core/audio.js");
-const { data } = __req("src/core/progress.js");
+const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, ring, popNumber, grass, drifting, breathe } = __req("src/core/anim.js");
 const { COLORS } = __req("src/core/art2.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
@@ -3348,6 +3823,8 @@ const TIERS = [
   { mode: "number", need: 5,  colors: 4, speed: 10, max: 4, size: 20, spawn: 1300 },
   { mode: "number", need: 10, colors: 5, speed: 12, max: 4, size: 18, spawn: 1100 }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, need: Math.min(10, P.need + (P.mode === "number" ? 2 : 1)), speed: P.speed * 1.12, spawn: P.spawn * 0.9 });
 const BASE = ["oranye", "biru", "hijau", "merah", "kuning"];
 const colorOf = k => COLORS.find(c => c.key === k);
 
@@ -3357,7 +3834,7 @@ class Balon extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.balon; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "balon", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.balon === 0;
     this.caught = 0; this.missed = 0; this.mistakes = 0; this.spawned = 0;
@@ -3393,7 +3870,7 @@ class Balon extends Phaser.Scene {
       this.tweens.add({ targets: f, angle: { from: -6, to: 6 }, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
 
-    // Si Kecil di tengah memegang untaian balon yang sudah tertangkap. Mars di sampingnya bersorak.
+    // Super L di tengah memegang untaian balon yang sudah tertangkap. Mars di sampingnya bersorak.
     const kh = landscape ? H * 0.26 : H * 0.17;
     const kx = W * 0.5;
     this.kid = rig(this, "kid", kx, this.groundY + U * 5, kh).setDepth(25);
@@ -3538,7 +4015,7 @@ class Balon extends Phaser.Scene {
     }
     this.balloons = this.balloons.filter(b => b.state !== "gone");
     if (near){ this.mars.lookAt(near.c.x); this.kid.lookAt(near.c.x); }
-    // Tali untaian balon dari tangan Si Kecil.
+    // Tali untaian balon dari tangan Super L.
     this.strings.clear(); this.strings.lineStyle(U * 0.45, COLOR.garis, 0.8);
     for (const k of this.bunch) if (k.active) this.strings.lineBetween(this.handPt.x, this.handPt.y, k.x, k.y + k.displayHeight * 0.45);
   }
@@ -3566,7 +4043,7 @@ class Balon extends Phaser.Scene {
     burst(this, b.c.x, b.c.y, U, COLOR.kuning, 10);
     this.caught++;
     popNumber(this, b.c.x, b.c.y - b.size * 0.5, this.P.mode === "number" ? b.num : this.caught, U);
-    // Balon tertarik turun ke tangan Si Kecil dan ikut diuntai.
+    // Balon tertarik turun ke tangan Super L dan ikut diuntai.
     const i = this.bunch.length;
     const ang = (i % 5 - 2) * 0.32, row = Math.floor(i / 5);
     const tx = this.bunchPt.x + Math.sin(ang) * U * (10 + row * 6), ty = this.bunchPt.y - Math.cos(ang) * U * (4 + row * 6) - row * U * 4;
@@ -3637,7 +4114,7 @@ class Balon extends Phaser.Scene {
     const e = this.missed + Math.floor(this.mistakes / 2);
     const stars = gaveUp ? 1 : e <= 1 ? 3 : e <= 3 ? 2 : 1;
     const result = gaveUp || this.missed >= 5 || this.mistakes >= 5 ? "fail" : (this.missed <= 2 && this.mistakes <= 1 ? "win" : "ok");
-    // Untaian balon bergoyang gembira, Si Kecil dan Mars melompat.
+    // Untaian balon bergoyang gembira, Super L dan Mars melompat.
     this.tweens.add({ targets: this.bunch, y: "-=" + U * 3, duration: 300, yoyo: true, repeat: 2 });
     this.kid.rest("happy"); this.mars.rest("happy");
     this.time.delayedCall(500, () => { this.kid.jump(U * 8, { face: "happy", back: false }); this.mars.jump(U * 10, { face: "happy", back: false }); });
@@ -3646,7 +4123,7 @@ class Balon extends Phaser.Scene {
   }
 
   leave(){ this.done = true; this.goHome(); }
-  goHome(){ goTo(this, "city"); }
+  goHome(){ goTo(this, "levels", { mission: "balon" }); }
 
   // Untuk mode uji otomatis.
   ujiStatus(){ return `balon t${this.tier} ${this.P.mode} dapat=${this.caught}/${this.P.need} lolos=${this.missed} salah=${this.mistakes} sasaran=${this.P.mode === "number" ? this.next : this.target}`; }
@@ -3696,6 +4173,7 @@ function progressDots(scene, n, iconKey, opts = {}){
   };
 }
 
+// Tombol pulang di misi: kembali ke peta level permainan itu.
 function homeButton(scene, onLeave){
   const U = unit(scene).U;
   return iconButton(scene, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, onLeave).setDepth(70);
@@ -3716,7 +4194,7 @@ function talker(scene, gap = 4500){
 function endRound(scene, mission, stars, result, info = {}, delay = 1600){
   const r = finishRound(scene.game, mission, stars, result);
   if (r.newDecor) scene.game.registry.set("newDecor", true);
-  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, ...info }));
+  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, ...info }));
   return r;
 }
 
@@ -3737,7 +4215,7 @@ Object.defineProperties(__exp, { progressDots: { get: () => progressDots, enumer
 // Melatih membidik sasaran yang bergerak. Bebek yang sudah bersih jangan disemprot (mulai tingkat 3).
 const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
-const { data } = __req("src/core/progress.js");
+const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
@@ -3749,6 +4227,8 @@ const TIERS = [
   { dirty: 4, clean: 1, spots: 2, speed: 14, size: 23, turn: true },
   { dirty: 4, clean: 2, spots: 3, speed: 18, size: 22, turn: true, dive: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, dirty: P.dirty + 1, speed: P.speed + 3 });
 // Titik lumpur pada gambar bebek (piksel gambar, dihitung dari titik air di bawah badan).
 const SPOTS = [[-38, -16], [10, -24], [-14, -36], [32, -62], [-48, -36]];
 const HELP_SECONDS = 90;
@@ -3759,7 +4239,7 @@ class Bebek extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.bebek; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "bebek", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.bebek === 0;
     this.cleaned = 0; this.misses = 0; this.mistakes = 0; this.done = false; this.hand = null; this.assisted = false;
@@ -4095,7 +4575,7 @@ class Bebek extends Phaser.Scene {
     endRound(this, "bebek", stars, result, { count: this.cleaned, assisted: this.assisted }, 1900);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "bebek" }); }
 
   ujiStatus(){ return `bebek t${this.tier} bersih=${this.cleaned}/${this.P.dirty} meleset=${this.misses} salah=${this.mistakes} bantu=${this.assisted}`; }
   ujiBot(){
@@ -4116,7 +4596,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Bisa diseret, atau diketuk buahnya lalu diketuk gerbongnya (lebih mudah untuk jari balita).
 const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
-const { data } = __req("src/core/progress.js");
+const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, ring, popNumber, drifting, grass, dust } = __req("src/core/anim.js");
 const { COLORS, FRUITS, SHAPES, SHAPES_EN } = __req("src/core/art2.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
@@ -4129,6 +4609,8 @@ const TIERS = [
   { wagons: 4, each: 2, time: 70 },
   { wagons: 4, each: 2, time: 80, shapes: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = (P, tier) => tier <= 2 ? { ...P, each: 3 } : { ...P, time: Math.round(P.time * 0.85) };
 const colorOf = k => COLORS.find(c => c.key === k);
 const hex = s => Phaser.Display.Color.HexStringToColor(s).color;
 
@@ -4138,7 +4620,7 @@ class Kereta extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.kereta; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "kereta", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.kereta === 0;
     this.loaded = 0; this.mistakes = 0; this.done = false; this.ready = false; this.hand = null; this.assisted = false;
@@ -4479,7 +4961,7 @@ class Kereta extends Phaser.Scene {
     endRound(this, "kereta", stars, result, { count: this.loaded, assisted: this.assisted, shapes: !!this.P.shapes }, 2600);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "kereta" }); }
 
   ujiStatus(){ return `kereta t${this.tier} muat=${this.loaded}/${this.total} salah=${this.mistakes} bantu=${this.assisted} siap=${this.ready}`; }
   ujiBot(){
@@ -4503,7 +4985,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Mars terbang ke sana untuk mengambil jeruk. Mulai tingkat 3 ada awan petir cemberut yang perlu dihindari.
 const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
-const { data } = __req("src/core/progress.js");
+const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
@@ -4515,6 +4997,8 @@ const TIERS = [
   { need: 10, speed: 34, every: 1300, storms: 4, moving: true },
   { need: 10, speed: 40, every: 1150, storms: 5, moving: true, arcs: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, need: P.need + 2, speed: P.speed * 1.1, every: P.every * 0.92 });
 
 class Terbang extends Phaser.Scene {
   constructor(){ super("terbang"); }
@@ -4522,7 +5006,7 @@ class Terbang extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.terbang; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "terbang", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.terbang === 0;
     this.got = 0; this.passed = 0; this.hits = 0; this.spawned = 0; this.done = false; this.hand = null;
@@ -4755,7 +5239,7 @@ class Terbang extends Phaser.Scene {
     endRound(this, "terbang", stars, result, { count: this.got, gaveUp }, 1900);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "terbang" }); }
 
   ujiStatus(){ return `terbang t${this.tier} jeruk=${this.got}/${this.P.need} lewat=${this.passed} petir=${this.hits} muncul=${this.spawned}`; }
   ujiBot(){
@@ -4778,7 +5262,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Anak mengetuk keranjang untuk menaruh buah di piring. Melatih berhitung, mendengar, dan (tingkat 5) mengingat.
 const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush, angka } = __req("src/core/audio.js");
-const { data } = __req("src/core/progress.js");
+const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
 const { FRUITS } = __req("src/core/art2.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
@@ -4792,6 +5276,8 @@ const TIERS = [
   { orders: 4, kinds: 3, max: 3, total: 5, baskets: 4 },
   { orders: 4, kinds: 3, max: 3, total: 6, baskets: 5, memory: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, orders: P.orders + 1 });
 const CATS = ["catOrange", "catWhite", "catBlack"];
 const NUM_EN = ["zero", "one", "two", "three", "four", "five", "six"];
 
@@ -4801,7 +5287,7 @@ class Dapur extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.dapur; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "dapur", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.dapur === 0;
     this.served = 0; this.mistakes = 0; this.done = false; this.hand = null; this.busy = true;
@@ -5101,7 +5587,7 @@ class Dapur extends Phaser.Scene {
     endRound(this, "dapur", stars, result, { count: this.served }, 1500);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "dapur" }); }
 
   ujiStatus(){ return `dapur t${this.tier} dilayani=${this.served}/${this.P.orders} salah=${this.mistakes} pesanan=${this.order ? this.order.map(o => o.n + o.key).join("+") : "-"} piring=${this.plate.length}`; }
   ujiBot(){
@@ -5119,7 +5605,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Latihan pra-menulis: garis lurus (tingkat 1), zig-zag (2), lengkung (3), bentuk (4), huruf (5, untuk usia 4+).
 const { unit, sky, fit, text, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, pick, hush, angka } = __req("src/core/audio.js");
-const { data } = __req("src/core/progress.js");
+const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
@@ -5131,6 +5617,8 @@ const TIERS = [
   { set: "bentuk", tol: 10 },
   { set: "huruf", tol: 9 }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, tol: P.tol - 1 });
 const arc = (cx, cy, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
 const wave = (n = 40, amp = 0.25, k = 2) => Array.from({ length: n + 1 }, (_, i) => [0.05 + 0.9 * i / n, 0.5 - Math.sin(i / n * Math.PI * k) * amp]);
 // Jejak dalam koordinat 0..1. square: digambar di kotak persegi (bentuk dan huruf).
@@ -5176,7 +5664,7 @@ class Jejak extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.jejak; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "jejak", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.jejak === 0;
     this.doneCount = 0; this.slips = 0; this.done = false; this.hand = null; this.pressing = false; this.onPath = false;
@@ -5375,7 +5863,7 @@ class Jejak extends Phaser.Scene {
     endRound(this, "jejak", stars, result, { count: this.doneCount, set: this.P.set }, 1500);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "jejak" }); }
 
   ujiStatus(){ return `jejak t${this.tier} ${this.def ? this.def.name : ""} selesai=${this.doneCount}/${ROUND} titik=${this.i}/${this.pts ? this.pts.length - 1 : 0} meleset=${this.slips}`; }
   ujiBot(){

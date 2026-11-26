@@ -2,7 +2,7 @@
 // Latihan pra-menulis: garis lurus (tingkat 1), zig-zag (2), lengkung (3), bentuk (4), huruf (5, untuk usia 4+).
 import { unit, sky, fit, text, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, pick, hush, angka } from "../core/audio.js";
-import { data } from "../core/progress.js";
+import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, ring, popNumber } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 
@@ -14,6 +14,8 @@ export const TIERS = [
   { set: "bentuk", tol: 10 },
   { set: "huruf", tol: 9 }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, tol: P.tol - 1 });
 const arc = (cx, cy, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
 const wave = (n = 40, amp = 0.25, k = 2) => Array.from({ length: n + 1 }, (_, i) => [0.05 + 0.9 * i / n, 0.5 - Math.sin(i / n * Math.PI * k) * amp]);
 // Jejak dalam koordinat 0..1. square: digambar di kotak persegi (bentuk dan huruf).
@@ -59,7 +61,7 @@ export class Jejak extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.jejak; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "jejak", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.jejak === 0;
     this.doneCount = 0; this.slips = 0; this.done = false; this.hand = null; this.pressing = false; this.onPath = false;
@@ -258,7 +260,7 @@ export class Jejak extends Phaser.Scene {
     endRound(this, "jejak", stars, result, { count: this.doneCount, set: this.P.set }, 1500);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "jejak" }); }
 
   ujiStatus(){ return `jejak t${this.tier} ${this.def ? this.def.name : ""} selesai=${this.doneCount}/${ROUND} titik=${this.i}/${this.pts ? this.pts.length - 1 : 0} meleset=${this.slips}`; }
   ujiBot(){

@@ -2,7 +2,7 @@
 // Mars terbang ke sana untuk mengambil jeruk. Mulai tingkat 3 ada awan petir cemberut yang perlu dihindari.
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
-import { data } from "../core/progress.js";
+import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, ring, popNumber } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 
@@ -14,6 +14,8 @@ export const TIERS = [
   { need: 10, speed: 34, every: 1300, storms: 4, moving: true },
   { need: 10, speed: 40, every: 1150, storms: 5, moving: true, arcs: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, need: P.need + 2, speed: P.speed * 1.1, every: P.every * 0.92 });
 
 export class Terbang extends Phaser.Scene {
   constructor(){ super("terbang"); }
@@ -21,7 +23,7 @@ export class Terbang extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.terbang; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "terbang", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.terbang === 0;
     this.got = 0; this.passed = 0; this.hits = 0; this.spawned = 0; this.done = false; this.hand = null;
@@ -254,7 +256,7 @@ export class Terbang extends Phaser.Scene {
     endRound(this, "terbang", stars, result, { count: this.got, gaveUp }, 1900);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "terbang" }); }
 
   ujiStatus(){ return `terbang t${this.tier} jeruk=${this.got}/${this.P.need} lewat=${this.passed} petir=${this.hits} muncul=${this.spawned}`; }
   ujiBot(){

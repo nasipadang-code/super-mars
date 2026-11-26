@@ -5,7 +5,7 @@ document.getElementById("main").innerHTML = [
   card("marsHappy", "Mars senang", "Dipakai saat anak berhasil."),
   card("marsWow", "Mars kaget", "Dipakai saat ada nyamuk atau bola terbang."),
   card("marsSleepy", "Mars mengantuk", "Mengajak istirahat setelah 20 menit bermain."),
-  card("kid", "Si Kecil", "Avatar pahlawan cilik yang menemani Mars.")
+  card("kid", "Super L", "Avatar pahlawan cilik yang menemani Mars.")
 ].join("");
 document.getElementById("others").innerHTML = [
   card("mosquito", "Pasukan nyamuk", "Nakal tapi lucu. Tidak menakutkan."),

@@ -2,7 +2,7 @@
 // Melatih membidik sasaran yang bergerak. Bebek yang sudah bersih jangan disemprot (mulai tingkat 3).
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
-import { data } from "../core/progress.js";
+import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, ring, popNumber } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 
@@ -14,6 +14,8 @@ export const TIERS = [
   { dirty: 4, clean: 1, spots: 2, speed: 14, size: 23, turn: true },
   { dirty: 4, clean: 2, spots: 3, speed: 18, size: 22, turn: true, dive: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, dirty: P.dirty + 1, speed: P.speed + 3 });
 // Titik lumpur pada gambar bebek (piksel gambar, dihitung dari titik air di bawah badan).
 const SPOTS = [[-38, -16], [10, -24], [-14, -36], [32, -62], [-48, -36]];
 const HELP_SECONDS = 90;
@@ -24,7 +26,7 @@ export class Bebek extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.bebek; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "bebek", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.bebek === 0;
     this.cleaned = 0; this.misses = 0; this.mistakes = 0; this.done = false; this.hand = null; this.assisted = false;
@@ -360,7 +362,7 @@ export class Bebek extends Phaser.Scene {
     endRound(this, "bebek", stars, result, { count: this.cleaned, assisted: this.assisted }, 1900);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "bebek" }); }
 
   ujiStatus(){ return `bebek t${this.tier} bersih=${this.cleaned}/${this.P.dirty} meleset=${this.misses} salah=${this.mistakes} bantu=${this.assisted}`; }
   ujiBot(){

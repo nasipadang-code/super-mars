@@ -1,5 +1,6 @@
 import { loadArt } from "../core/art.js";
 import { load, MISSIONS } from "../core/save.js";
+import { levelsFromTier } from "../core/levels.js";
 import { text, unit } from "../core/ui.js";
 import { UJI, params } from "../core/testbot.js";
 
@@ -18,11 +19,14 @@ export class Boot extends Phaser.Scene {
       // Mode uji: langsung ke layar tertentu, dengan tingkat dan bintang yang diminta.
       if (UJI){
         const d = this.game.registry.get("save");
-        const t = Number(params.get("tier")); if (t) for (const m of MISSIONS) d.tiers[m] = Math.max(1, Math.min(5, t));
+        const t = Number(params.get("tier")); if (t) for (const m of MISSIONS){ d.tiers[m] = Math.max(1, Math.min(5, t)); d.levels[m] = levelsFromTier(d.tiers[m]); }
+        // ?level=N: level 1 sampai N-1 dianggap lulus (2 bintang), level N yang dimainkan.
+        const lv = Number(params.get("level")); if (lv) for (const m of MISSIONS){ d.levels[m] = d.levels[m].map((_, i) => i < lv - 1 ? 2 : 0); this.game.registry.set("play", { mission: params.get("misi") || UJI, level: lv }); }
         if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
         if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
         if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);
         if (UJI === "celebrate") return this.scene.start("celebrate", { mission: params.get("misi") || "nyamuk", stars: 3, changed: 1, count: 5 });
+        if (UJI === "levels") return this.scene.start("levels", { mission: params.get("misi") || "nyamuk" });
         return this.scene.start(UJI);
       }
       this.scene.start("title");

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createTracker, record } from "../src/core/difficulty.js";
 import { sanitize, load, save, reset, unlockedDecor, DEFAULTS } from "../src/core/save.js";
+import { LEVELS, unlockedLevel, levelsFromTier, paramsFor, recordLevel, tierOfLevel } from "../src/core/levels.js";
 
 // Adaptif
 let t = createTracker(1);
@@ -30,4 +31,26 @@ const old = sanitize({ stars: 7, tiers: { nyamuk: 3, bola: 2 }, wins: { nyamuk: 
 assert.equal(old.tiers.nyamuk, 3); assert.equal(old.tiers.balon, 1); assert.equal(old.tiers.jejak, 1);
 assert.equal(old.wins.bebek, 0); assert.deepEqual(old.track.dapur, { wins: 0, fails: 0 });
 assert.equal(Object.keys(DEFAULTS().tiers).length, 8);
+
+// Level per permainan
+assert.equal(LEVELS, 10);
+assert.deepEqual([1,2,3,4,5,6,7,8,9,10].map(tierOfLevel), [1,1,2,2,3,3,4,4,5,5]);
+let b = Array(10).fill(0);
+assert.equal(unlockedLevel(b), 1);
+assert.equal(recordLevel(b, 1, 2, "fail"), 0, "gagal tidak membuka");
+assert.equal(recordLevel(b, 1, 2, "ok"), 2, "lulus membuka level 2");
+assert.equal(recordLevel(b, 1, 3, "win"), 0); assert.equal(b[0], 3, "bintang terbaik disimpan");
+assert.equal(recordLevel(b, 1, 1, "win"), 0); assert.equal(b[0], 3, "bintang tidak turun");
+for (let L = 2; L <= 10; L++) recordLevel(b, L, 1, "win");
+assert.equal(unlockedLevel(b), 10, "tidak lebih dari 10");
+assert.deepEqual(levelsFromTier(3), [1,1,1,1,0,0,0,0,0,0]); assert.equal(unlockedLevel(levelsFromTier(1)), 1);
+const T = [{ n: 1 }, { n: 2 }, { n: 3 }, { n: 4 }, { n: 5 }];
+assert.deepEqual(paramsFor(T, 3, p => ({ ...p, n: p.n + 0.5 })), { tier: 2, P: { n: 2 } });
+assert.deepEqual(paramsFor(T, 4, p => ({ ...p, n: p.n + 0.5 })), { tier: 2, P: { n: 2.5 } }, "level genap lebih sulit sedikit");
+assert.equal(T[1].n, 2, "tabel asli tidak berubah");
+const mig = sanitize({ stars: 1, tiers: { nyamuk: 2 } });
+assert.equal(unlockedLevel(mig.levels.nyamuk), 3, "simpanan lama tingkat 2 membuka level 3");
+assert.equal(unlockedLevel(mig.levels.bola), 1);
+const keep = sanitize({ levels: { nyamuk: [3, 2, 9, -1, "x"] } });
+assert.deepEqual(keep.levels.nyamuk, [3, 2, 3, 0, 0, 0, 0, 0, 0, 0]);
 console.log("logic ok");

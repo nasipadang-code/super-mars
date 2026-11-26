@@ -2,7 +2,7 @@
 // Tidak ada kalah: kalau sudah banyak lemparan, Mars datang membantu.
 import { unit, sky, fit, COLOR, iconButton, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
-import { data, finishRound } from "../core/progress.js";
+import { data, finishRound, setupLevel } from "../core/progress.js";
 import { rig, goTo, wipeIn, ring, dust, popNumber, grass, drifting, breathe } from "../core/anim.js";
 
 // preview: panjang garis bantuan bidikan (makin tinggi tingkat, makin pendek). help: lemparan sebelum Mars membantu.
@@ -13,6 +13,8 @@ export const TIERS = [
   { layout: "dua",      preview: 15, help: 9 },
   { layout: "tembok",   preview: 9,  help: 10 }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const LEVEL_STEP = P => ({ ...P, preview: Math.round(P.preview * 0.7), help: P.help + 1 });
 const CRATES = ["crateBlue", "crateGreen", "cratePink", "crateYellow"];
 const STEP = 1000 / 60;
 
@@ -26,7 +28,7 @@ export class Bola extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.bola; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "bola", TIERS, LEVEL_STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.bola === 0;
     this.shots = 0; this.knocked = 0; this.done = false; this.assisted = false; this.frozen = true;
@@ -391,12 +393,12 @@ export class Bola extends Phaser.Scene {
     this.mars.rest("happy");
     this.time.delayedCall(200, () => this.mars.jump(unit(this).U * 8, { face: "happy", back: false }));
     this.time.delayedCall(1100, () => goTo(this, "celebrate", {
-      mission: "bola", stars, changed: r.changed, count: this.total, gaveUp: false, assisted: this.assisted
+      mission: "bola", stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, count: this.total, gaveUp: false, assisted: this.assisted
     }));
   }
 
   leave(){
     this.done = true;
-    goTo(this, "city");
+    goTo(this, "levels", { mission: "bola" });
   }
 }

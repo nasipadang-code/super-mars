@@ -2,7 +2,7 @@
 // Bisa diseret, atau diketuk buahnya lalu diketuk gerbongnya (lebih mudah untuk jari balita).
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
-import { data } from "../core/progress.js";
+import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, ring, popNumber, drifting, grass, dust } from "../core/anim.js";
 import { COLORS, FRUITS, SHAPES, SHAPES_EN } from "../core/art2.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
@@ -15,6 +15,8 @@ export const TIERS = [
   { wagons: 4, each: 2, time: 70 },
   { wagons: 4, each: 2, time: 80, shapes: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = (P, tier) => tier <= 2 ? { ...P, each: 3 } : { ...P, time: Math.round(P.time * 0.85) };
 const colorOf = k => COLORS.find(c => c.key === k);
 const hex = s => Phaser.Display.Color.HexStringToColor(s).color;
 
@@ -24,7 +26,7 @@ export class Kereta extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.kereta; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "kereta", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.kereta === 0;
     this.loaded = 0; this.mistakes = 0; this.done = false; this.ready = false; this.hand = null; this.assisted = false;
@@ -365,7 +367,7 @@ export class Kereta extends Phaser.Scene {
     endRound(this, "kereta", stars, result, { count: this.loaded, assisted: this.assisted, shapes: !!this.P.shapes }, 2600);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "kereta" }); }
 
   ujiStatus(){ return `kereta t${this.tier} muat=${this.loaded}/${this.total} salah=${this.mistakes} bantu=${this.assisted} siap=${this.ready}`; }
   ujiBot(){

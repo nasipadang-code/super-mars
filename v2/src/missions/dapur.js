@@ -2,7 +2,7 @@
 // Anak mengetuk keranjang untuk menaruh buah di piring. Melatih berhitung, mendengar, dan (tingkat 5) mengingat.
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush, angka } from "../core/audio.js";
-import { data } from "../core/progress.js";
+import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, ring, popNumber } from "../core/anim.js";
 import { FRUITS } from "../core/art2.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
@@ -16,6 +16,8 @@ export const TIERS = [
   { orders: 4, kinds: 3, max: 3, total: 5, baskets: 4 },
   { orders: 4, kinds: 3, max: 3, total: 6, baskets: 5, memory: true }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, orders: P.orders + 1 });
 const CATS = ["catOrange", "catWhite", "catBlack"];
 const NUM_EN = ["zero", "one", "two", "three", "four", "five", "six"];
 
@@ -25,7 +27,7 @@ export class Dapur extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.dapur; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "dapur", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.dapur === 0;
     this.served = 0; this.mistakes = 0; this.done = false; this.hand = null; this.busy = true;
@@ -325,7 +327,7 @@ export class Dapur extends Phaser.Scene {
     endRound(this, "dapur", stars, result, { count: this.served }, 1500);
   }
 
-  leave(){ this.done = true; goTo(this, "city"); }
+  leave(){ this.done = true; goTo(this, "levels", { mission: "dapur" }); }
 
   ujiStatus(){ return `dapur t${this.tier} dilayani=${this.served}/${this.P.orders} salah=${this.mistakes} pesanan=${this.order ? this.order.map(o => o.n + o.key).join("+") : "-"} piring=${this.plate.length}`; }
   ujiBot(){

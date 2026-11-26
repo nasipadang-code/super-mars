@@ -1,8 +1,8 @@
-// Misi Balon Lepas: balon pesta terbang ke langit. Ketuk balon yang diminta supaya kembali ke tangan Si Kecil.
+// Misi Balon Lepas: balon pesta terbang ke langit. Ketuk balon yang diminta supaya kembali ke tangan Super L.
 // Mengajarkan warna (tingkat 1-3) dan urutan angka (tingkat 4-5). Balon yang salah hanya menggeleng lucu.
 import { unit, sky, fit, text, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush, angka } from "../core/audio.js";
-import { data } from "../core/progress.js";
+import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, ring, popNumber, grass, drifting, breathe } from "../core/anim.js";
 import { COLORS } from "../core/art2.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
@@ -15,6 +15,8 @@ export const TIERS = [
   { mode: "number", need: 5,  colors: 4, speed: 10, max: 4, size: 20, spawn: 1300 },
   { mode: "number", need: 10, colors: 5, speed: 12, max: 4, size: 18, spawn: 1100 }
 ];
+// Level genap: versi sedikit lebih menantang dari level ganjil sebelumnya.
+const STEP = P => ({ ...P, need: Math.min(10, P.need + (P.mode === "number" ? 2 : 1)), speed: P.speed * 1.12, spawn: P.spawn * 0.9 });
 const BASE = ["oranye", "biru", "hijau", "merah", "kuning"];
 const colorOf = k => COLORS.find(c => c.key === k);
 
@@ -24,7 +26,7 @@ export class Balon extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
-    this.tier = d.tiers.balon; this.P = TIERS[this.tier - 1];
+    setupLevel(this, "balon", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.balon === 0;
     this.caught = 0; this.missed = 0; this.mistakes = 0; this.spawned = 0;
@@ -60,7 +62,7 @@ export class Balon extends Phaser.Scene {
       this.tweens.add({ targets: f, angle: { from: -6, to: 6 }, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
 
-    // Si Kecil di tengah memegang untaian balon yang sudah tertangkap. Mars di sampingnya bersorak.
+    // Super L di tengah memegang untaian balon yang sudah tertangkap. Mars di sampingnya bersorak.
     const kh = landscape ? H * 0.26 : H * 0.17;
     const kx = W * 0.5;
     this.kid = rig(this, "kid", kx, this.groundY + U * 5, kh).setDepth(25);
@@ -205,7 +207,7 @@ export class Balon extends Phaser.Scene {
     }
     this.balloons = this.balloons.filter(b => b.state !== "gone");
     if (near){ this.mars.lookAt(near.c.x); this.kid.lookAt(near.c.x); }
-    // Tali untaian balon dari tangan Si Kecil.
+    // Tali untaian balon dari tangan Super L.
     this.strings.clear(); this.strings.lineStyle(U * 0.45, COLOR.garis, 0.8);
     for (const k of this.bunch) if (k.active) this.strings.lineBetween(this.handPt.x, this.handPt.y, k.x, k.y + k.displayHeight * 0.45);
   }
@@ -233,7 +235,7 @@ export class Balon extends Phaser.Scene {
     burst(this, b.c.x, b.c.y, U, COLOR.kuning, 10);
     this.caught++;
     popNumber(this, b.c.x, b.c.y - b.size * 0.5, this.P.mode === "number" ? b.num : this.caught, U);
-    // Balon tertarik turun ke tangan Si Kecil dan ikut diuntai.
+    // Balon tertarik turun ke tangan Super L dan ikut diuntai.
     const i = this.bunch.length;
     const ang = (i % 5 - 2) * 0.32, row = Math.floor(i / 5);
     const tx = this.bunchPt.x + Math.sin(ang) * U * (10 + row * 6), ty = this.bunchPt.y - Math.cos(ang) * U * (4 + row * 6) - row * U * 4;
@@ -304,7 +306,7 @@ export class Balon extends Phaser.Scene {
     const e = this.missed + Math.floor(this.mistakes / 2);
     const stars = gaveUp ? 1 : e <= 1 ? 3 : e <= 3 ? 2 : 1;
     const result = gaveUp || this.missed >= 5 || this.mistakes >= 5 ? "fail" : (this.missed <= 2 && this.mistakes <= 1 ? "win" : "ok");
-    // Untaian balon bergoyang gembira, Si Kecil dan Mars melompat.
+    // Untaian balon bergoyang gembira, Super L dan Mars melompat.
     this.tweens.add({ targets: this.bunch, y: "-=" + U * 3, duration: 300, yoyo: true, repeat: 2 });
     this.kid.rest("happy"); this.mars.rest("happy");
     this.time.delayedCall(500, () => { this.kid.jump(U * 8, { face: "happy", back: false }); this.mars.jump(U * 10, { face: "happy", back: false }); });
@@ -313,7 +315,7 @@ export class Balon extends Phaser.Scene {
   }
 
   leave(){ this.done = true; this.goHome(); }
-  goHome(){ goTo(this, "city"); }
+  goHome(){ goTo(this, "levels", { mission: "balon" }); }
 
   // Untuk mode uji otomatis.
   ujiStatus(){ return `balon t${this.tier} ${this.P.mode} dapat=${this.caught}/${this.P.need} lolos=${this.missed} salah=${this.mistakes} sasaran=${this.P.mode === "number" ? this.next : this.target}`; }
