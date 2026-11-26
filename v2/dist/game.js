@@ -6732,8 +6732,21 @@ class Umpet extends Phaser.Scene {
 
     // Taman: langit, matahari, awan berjalan, bukit, rumput, pagar.
     sky(this, 0x8ED8FF, 0xE6F7FF);
-    const sun = this.add.circle(W * 0.9, H * 0.13, U * 7, 0xFFD23F).setStrokeStyle(U * 0.6, LINE);
-    this.tweens.add({ targets: sun, scale: 1.08, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const sun = this.add.container(W * 0.9, H * 0.13);
+    const rays = this.add.graphics();
+    rays.fillStyle(0xFFE27A, 1);
+    for (let i = 0; i < 10; i++){ const a = i * Math.PI / 5; rays.fillTriangle(Math.cos(a - 0.15) * U * 7.5, Math.sin(a - 0.15) * U * 7.5, Math.cos(a + 0.15) * U * 7.5, Math.sin(a + 0.15) * U * 7.5, Math.cos(a) * U * 11, Math.sin(a) * U * 11); }
+    const face = this.add.graphics();
+    face.fillStyle(0xFFD23F, 1); face.fillCircle(0, 0, U * 7); face.lineStyle(U * 0.6, LINE, 1); face.strokeCircle(0, 0, U * 7);
+    face.fillStyle(LINE, 1); face.fillCircle(-U * 2.2, -U * 1, U * 0.8); face.fillCircle(U * 2.2, -U * 1, U * 0.8);
+    face.lineStyle(U * 0.6, LINE, 1); face.beginPath(); face.arc(0, U * 0.8, U * 2.4, 0.3, Math.PI - 0.3); face.strokePath();
+    face.fillStyle(0xFF8FB1, 0.7); face.fillCircle(-U * 4, U * 1.5, U * 1.1); face.fillCircle(U * 4, U * 1.5, U * 1.1);
+    sun.add([rays, face]);
+    this.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
+    this.tweens.add({ targets: face, scale: 1.06, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    // Matahari bisa disentuh: berputar dan tertawa.
+    sun.setSize(U * 22, U * 22).setInteractive(new Phaser.Geom.Rectangle(0, 0, U * 22, U * 22), Phaser.Geom.Rectangle.Contains);
+    sun.on("pointerdown", () => { sfx.giggle(); this.tweens.add({ targets: sun, angle: { from: -15, to: 15 }, duration: 120, yoyo: true, repeat: 2, onComplete: () => sun.setAngle(0) }); });
     const clouds = [0.2, 0.55, 0.8].map((f, i) => { const c = fit(this.add.image(W * f, H * (0.12 + i * 0.07), "cloud"), U * (9 + i * 2)); c.speed = 1.2 + i * 0.6; return c; });
     drifting(this, clouds, U);
     const groundY = landscape ? H * 0.5 : H * 0.3;
@@ -6753,8 +6766,8 @@ class Umpet extends Phaser.Scene {
     const n = this.P.spots;
     let pos, s;
     if (landscape){
-      s = Math.min(W * 0.62 / n * 0.95, H * 0.3);
-      pos = Array.from({ length: n }, (_, i) => ({ x: W * (0.3 + 0.62 * (n === 1 ? 0.5 : i / (n - 1))), y: H * (i % 2 ? 0.84 : 0.88) }));
+      s = Math.min(W * 0.56 / n * 0.85, H * 0.28);
+      pos = Array.from({ length: n }, (_, i) => ({ x: W * (0.3 + 0.56 * (n === 1 ? 0.5 : i / (n - 1))), y: H * (i % 2 ? 0.85 : 0.89) }));
       this.lineY = H * 0.55; this.lineX = [W * 0.35, W * 0.85];
     } else if (n <= 3){
       s = Math.min(W * 0.27, H * 0.18);
