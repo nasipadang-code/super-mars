@@ -25,7 +25,7 @@ export class Album extends Phaser.Scene {
     sky(this, COLOR.biruMuda, 0xFFF4E0);
     const trayH = Math.max(U * 24, landscape ? H * 0.25 : H * 0.17);
     const trayTop = H - trayH;
-    this.trayTop = trayTop; this.boardH = trayTop;
+    this.trayTop = trayTop; this.boardH = trayTop; this.boardW = W; // ukuran saat dibuat: dipakai saat menyimpan, juga ketika layar diputar
     const sun = fit(this.add.image(W - U * 14, U * 15, "sun"), U * 18).setInteractive();
     breathe(this, sun, 0.05, 1400); sway(this, sun, 6, 2600);
     sun.on("pointerdown", () => { sfx.giggle(); this.tweens.add({ targets: sun, angle: sun.angle + 360, duration: 700, ease: "Back.easeOut" }); });
@@ -126,7 +126,7 @@ export class Album extends Phaser.Scene {
   }
 
   saveAlbum(){
-    const { W } = unit(this);
+    const W = this.boardW || unit(this).W;
     const d = data(this.game);
     d.album = this.placed.filter(c => c.active).map(c => ({ i: c.si, x: +(c.x / W).toFixed(4), y: +(c.y / this.boardH).toFixed(4), s: c.ss, r: Math.round(Phaser.Math.Clamp(c.angle, -30, 30)) }));
     saveNow(this.game);
