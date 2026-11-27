@@ -3925,8 +3925,10 @@ class Album extends Phaser.Scene {
       this.tweens.add({ targets: b, scale: 1.1, duration: 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       return;
     }
-    const slot = Math.min(h * 0.74, U * 20), arrow = U * 11;
-    const per = Math.max(1, Math.floor((W - U * 6 - arrow * 2) / (slot * 1.08)));
+    const arrow = U * 11, room = W - U * 6 - arrow * 2;
+    // Paling sedikit empat stiker per halaman, supaya di HP tegak tidak terlalu banyak halaman.
+    const slot = Math.min(h * 0.74, U * 20, room / (4 * 1.08));
+    const per = Math.max(1, Math.floor(room / (slot * 1.08)));
     this.per = per; this.slot = slot; this.trayY = top + U * 0.5 + h * 0.52;
     const pages = Math.ceil(this.count / per);
     if (pages > 1){
