@@ -6,7 +6,10 @@ import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti } from "../c
 import { sfx, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo } from "../core/anim.js";
-import { ART, svgUrl } from "../core/art.js";
+import { ART } from "../core/art.js";
+
+// Phaser membaca data URI sebagai base64.
+const svg64 = k => "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(ART[k].svg)));
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 
 // cols x rows: potongan. extra: potongan pengecoh dari gambar lain. ghost: bayangan gambar di bingkai (petunjuk).
@@ -54,7 +57,7 @@ export class Puzzle extends Phaser.Scene {
     for (const p of PICS) for (const k of [p.key, p.happy]){
       if (!k || !ART[k] || this.textures.exists("pz_" + k)) continue;
       const r = ART[k].h / ART[k].w;
-      this.load.svg("pz_" + k, svgUrl(k), r > 1 ? { width: Math.ceil(S / r), height: S } : { width: S, height: Math.ceil(S * r) });
+      this.load.svg("pz_" + k, svg64(k), r > 1 ? { width: Math.ceil(S / r), height: S } : { width: S, height: Math.ceil(S * r) });
     }
   }
   big(k){ return this.textures.exists("pz_" + k) ? "pz_" + k : k; }

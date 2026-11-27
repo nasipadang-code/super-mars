@@ -9654,7 +9654,10 @@ const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti } = __req("sr
 const { sfx, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo } = __req("src/core/anim.js");
-const { ART, svgUrl } = __req("src/core/art.js");
+const { ART } = __req("src/core/art.js");
+
+// Phaser membaca data URI sebagai base64.
+const svg64 = k => "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(ART[k].svg)));
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
 // cols x rows: potongan. extra: potongan pengecoh dari gambar lain. ghost: bayangan gambar di bingkai (petunjuk).
@@ -9702,7 +9705,7 @@ class Puzzle extends Phaser.Scene {
     for (const p of PICS) for (const k of [p.key, p.happy]){
       if (!k || !ART[k] || this.textures.exists("pz_" + k)) continue;
       const r = ART[k].h / ART[k].w;
-      this.load.svg("pz_" + k, svgUrl(k), r > 1 ? { width: Math.ceil(S / r), height: S } : { width: S, height: Math.ceil(S * r) });
+      this.load.svg("pz_" + k, svg64(k), r > 1 ? { width: Math.ceil(S / r), height: S } : { width: S, height: Math.ceil(S * r) });
     }
   }
   big(k){ return this.textures.exists("pz_" + k) ? "pz_" + k : k; }
