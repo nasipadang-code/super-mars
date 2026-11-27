@@ -4022,7 +4022,7 @@ class Album extends Phaser.Scene {
     lively(this, () => this.placed.filter(c => !c.busy && !(this.drag && this.drag.c === c)), { every: 1500, height: 2.5 });
 
     this.drawTray(trayTop, trayH);
-    this.pd = 0; this.over = "-"; this.input.on("pointerdown", (p, over) => { this.pd++; this.over = over.map(o => (o.si ?? o.type) + "@" + o.depth).join(",") || "kosong"; const t = this.trayItems && this.trayItems[0]; this.over += ` p=${Math.round(p.x)},${Math.round(p.y)}` + (t ? ` t0=${Math.round(t.x)},${Math.round(t.y)},${Math.round(t.w)}x${Math.round(t.h)},s${t.scaleX.toFixed(2)},in${t.input ? (t.input.enabled ? 1 : 0) : "x"},n${this.input._list ? this.input._list.length : "?"}` : ""); });
+    this.pd = 0; this.over = "-"; this.input.on("pointerdown", (p, over) => { this.pd++; this.over = over.map(o => (o.si ?? o.type) + "@" + o.depth).join(",") || "kosong"; });
     this.input.on("pointermove", p => this.moveDrag(p));
     this.input.on("pointerup", p => this.endDrag(p));
     this.input.on("pointerupoutside", p => this.endDrag(p));
@@ -4050,7 +4050,8 @@ class Album extends Phaser.Scene {
     g.fillStyle(0xffffff, 1); g.fillRoundedRect(-w / 2, -hh / 2, w, hh, r);
     g.lineStyle(Math.max(1.5, h * 0.015), 0xD8E6F0, 1); g.strokeRoundedRect(-w / 2, -hh / 2, w, hh, r);
     c.add([g, img]);
-    c.img = img; c.si = i; c.w = w; c.h = hh;
+    // Jangan pakai c.w: setPosition() milik Phaser mengisi ulang c.w dengan 0, sehingga stiker tak bisa disentuh.
+    c.img = img; c.si = i; c.bw = w; c.bh = hh;
     c.setSize(w, hh);
     return c;
   }
@@ -4061,7 +4062,7 @@ class Album extends Phaser.Scene {
     const c = this.sticker(i, base).setPosition(x, y).setAngle(r).setDepth(40);
     c.ss = s; c.setScale(s);
     if (this.trayTop) this.keepIn(c);
-    c.setInteractive(new Phaser.Geom.Rectangle(0, 0, c.w, c.h), Phaser.Geom.Rectangle.Contains);
+    c.setInteractive(new Phaser.Geom.Rectangle(0, 0, c.bw, c.bh), Phaser.Geom.Rectangle.Contains);
     c.on("pointerdown", p => this.startDrag(c, p, false));
     this.placed.push(c);
     if (fx){
@@ -4077,7 +4078,7 @@ class Album extends Phaser.Scene {
   // Stiker utuh di dalam papan: tidak terpotong tepi layar dan tidak masuk ke laci.
   keepIn(c){
     const { W, U } = unit(this);
-    const hw = c.w * (c.ss || 1) / 2, hh = c.h * (c.ss || 1) / 2;
+    const hw = c.bw * (c.ss || 1) / 2, hh = c.bh * (c.ss || 1) / 2;
     c.x = Phaser.Math.Clamp(c.x, hw + U, W - hw - U);
     c.y = Phaser.Math.Clamp(c.y, hh + U, Math.max(hh + U, this.trayTop - hh * 0.6));
   }
@@ -4141,7 +4142,7 @@ class Album extends Phaser.Scene {
       const i = start + k;
       const c = this.sticker(i, this.slot).setDepth(61);
       c.setPosition(W / 2 - span / 2 + (k + 0.5) * this.slot * 1.08, this.trayY).setAngle((k % 2 ? 1 : -1) * 4);
-      c.setInteractive(new Phaser.Geom.Rectangle(0, 0, c.w, c.h), Phaser.Geom.Rectangle.Contains);
+      c.setInteractive(new Phaser.Geom.Rectangle(0, 0, c.bw, c.bh), Phaser.Geom.Rectangle.Contains);
       c.on("pointerdown", p => this.fromTray(i, c, p));
       c.setScale(0);
       this.tweens.add({ targets: c, scale: 1, duration: 300, delay: k * 50, ease: "Back.easeOut" });
