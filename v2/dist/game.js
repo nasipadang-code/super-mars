@@ -3885,6 +3885,7 @@ class Album extends Phaser.Scene {
     c.on("pointerdown", p => this.startDrag(c, p, false));
     this.placed.push(c);
     if (fx){
+      if (this.hint){ this.hint.destroy(); this.hint = null; }
       c.setScale(s * 1.35);
       this.tweens.add({ targets: c, scale: s, duration: 320, ease: "Bounce.easeOut" });
       sfx.pop(); burst(this, x, y, U, PARTY[i % PARTY.length], 8);
@@ -4159,6 +4160,24 @@ class Album extends Phaser.Scene {
       this.cheer(c); this.saveAlbum();
     });
     for (let k = 0; k < n; k++) this.time.delayedCall(400 + n * 500 + k * 900, () => { const c = this.placed[this.placed.length - n + k]; c && this.play(c); });
+    // Jalur sentuhan yang sama dengan jari: tarik stiker dari laci ke papan, lalu tarik satu stiker kembali ke laci.
+    const t0 = 400 + n * 1400 + 600;
+    const path = (pts, k0) => pts.forEach((p, j) => this.time.delayedCall(k0 + j * 60, () => {
+      const q = { x: p[0], y: p[1], isDown: j < pts.length - 1 };
+      if (j === 0) p[2](q); else if (j < pts.length - 1) this.moveDrag(q); else this.endDrag(q);
+    }));
+    this.time.delayedCall(t0, () => {
+      const slot = this.trayItems[0]; if (!slot) return;
+      const pts = [[slot.x, slot.y, q => this.fromTray(slot.si, slot, q)]];
+      for (let j = 1; j <= 10; j++) pts.push([Phaser.Math.Linear(slot.x, W * 0.5, j / 10), Phaser.Math.Linear(slot.y, this.trayTop * 0.45, j / 10)]);
+      path(pts, 0);
+    });
+    this.time.delayedCall(t0 + 1500, () => {
+      const c = this.placed[0]; if (!c) return;
+      const pts = [[c.x, c.y, q => this.startDrag(c, q)]];
+      for (let j = 1; j <= 10; j++) pts.push([c.x, Phaser.Math.Linear(c.y, this.trayY, j / 10)]);
+      path(pts, 0);
+    });
   }
 }
 
