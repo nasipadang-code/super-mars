@@ -117,6 +117,11 @@ export const sfx = {
   // petir kecil (lucu, tidak menakutkan)
   zap(){ if (!ok()) return; noise(0.18, 0.25, "bandpass", 2600, 2, 0, sfxBus, 900); tone("square", 300, 120, 0.15, 0.05); },
   // menggambar jejak: nada naik mengikuti kemajuan (0 sampai 1)
+  // Cat menempel: "slup" lembut. Krayon digores: gesekan pendek.
+  paint(){ if (!ok()) return; noise(0.14, 0.28, "lowpass", 1400, 1, 0, sfxBus, 500); tone("sine", 260, 620, 0.13, 0.16); },
+  scribble(){ if (!ok()) return; noise(0.07, 0.12, "bandpass", 2600, 1.2, 0, sfxBus, 3400); },
+  pick(){ if (!ok()) return; tone("triangle", 660, 990, 0.09, 0.16); tone("sine", 1320, 0, 0.12, 0.06, 0.06); },
+  mix(){ if (!ok()) return; [0, 0.08, 0.16, 0.24].forEach((w, i) => tone("sine", 400 + i * 180, 700 + i * 220, 0.12, 0.12, w)); noise(0.3, 0.12, "bandpass", 1200, 1, 0, sfxBus, 3000); },
   trace(p){ if (!ok()) return; tone("sine", 400 + p * 800, 0, 0.05, 0.07); }
 };
 for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek", "quack", "bubble", "chug", "yum"]){

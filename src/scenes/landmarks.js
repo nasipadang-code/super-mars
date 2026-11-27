@@ -362,6 +362,73 @@ const BUILD = {
         scene.tweens.add({ targets: st, scale: { from: 0.2, to: 1.3 }, alpha: 0, angle: 90, duration: 600, delay: k * 60, onComplete: () => st.destroy() });
       }
     } };
+  },
+  warna(scene, c, s){
+    pad(scene, c, s, 0xFF5A5A);
+    // Kuda-kuda dengan kanvas; bercak cat muncul bergantian, kuas menari di depannya.
+    const g = scene.add.graphics(), lw = Math.max(2, s * 0.018);
+    g.lineStyle(s * 0.03, 0xA0673A, 1); g.lineBetween(-s * 0.2, -s * 0.05, -s * 0.08, -s * 0.72); g.lineBetween(s * 0.2, -s * 0.05, s * 0.08, -s * 0.72); g.lineBetween(0, -s * 0.05, 0, -s * 0.3);
+    g.fillStyle(0xffffff, 1); g.fillRoundedRect(-s * 0.24, -s * 0.74, s * 0.48, s * 0.42, s * 0.03);
+    g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.24, -s * 0.74, s * 0.48, s * 0.42, s * 0.03);
+    c.add(g);
+    const cols = [0xFF5A5A, 0xFFD23F, 0x3D8BFF, 0x5CCB5F, 0xA879F0, 0xFF9F1C];
+    const spots = [[-0.12, -0.62, 0.07], [0.1, -0.6, 0.06], [-0.02, -0.46, 0.08], [0.13, -0.42, 0.05], [-0.14, -0.42, 0.05]];
+    const blobs = spots.map(([x, y, r], i) => { const b = scene.add.circle(x * s, y * s, r * s, cols[i % cols.length]).setStrokeStyle(lw * 0.6, LINE); c.add(b); return b; });
+    let turn = 0;
+    const ev = scene.time.addEvent({ delay: 700, loop: true, callback: () => {
+      const b = blobs[turn % blobs.length]; turn++;
+      if (!b.active) return;
+      b.setFillStyle(cols[(turn * 2) % cols.length]);
+      scene.tweens.add({ targets: b, scale: { from: 0.3, to: 1 }, duration: 260, ease: "Back.easeOut" });
+    }});
+    c.once("destroy", () => ev.remove());
+    const brush = scene.add.graphics();
+    brush.fillStyle(0xA0673A, 1); brush.fillRoundedRect(-s * 0.015, -s * 0.18, s * 0.03, s * 0.18, s * 0.01);
+    brush.fillStyle(0xC9CED6, 1); brush.fillRect(-s * 0.02, -s * 0.22, s * 0.04, s * 0.05);
+    brush.fillStyle(0xFF5A5A, 1); brush.fillTriangle(-s * 0.02, -s * 0.22, s * 0.02, -s * 0.22, 0, -s * 0.3);
+    brush.setPosition(s * 0.3, -s * 0.2).setAngle(20);
+    c.add(brush);
+    scene.tweens.add({ targets: brush, angle: { from: 5, to: 35 }, y: -s * 0.26, duration: 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    return { poke(){
+      sfx.paint();
+      blobs.forEach((b, i) => scene.time.delayedCall(i * 60, () => { if (!b.active) return; b.setFillStyle(cols[(i + turn) % cols.length]); scene.tweens.add({ targets: b, scale: { from: 1.6, to: 1 }, duration: 300, ease: "Back.easeOut" }); }));
+      burst(scene, c.x, c.y - s * 0.5, s * 0.08, 0xFF8FB1, 10);
+    } };
+  },
+  gambar(scene, c, s){
+    pad(scene, c, s, 0x3D8BFF);
+    // Kertas di papan; pensil menyambung titik menjadi bintang, lalu bintangnya berwarna.
+    const g = scene.add.graphics(), lw = Math.max(2, s * 0.018);
+    g.fillStyle(0xA0673A, 1); g.fillRoundedRect(-s * 0.28, -s * 0.78, s * 0.56, s * 0.56, s * 0.04);
+    g.fillStyle(0xFFFDF6, 1); g.fillRoundedRect(-s * 0.24, -s * 0.74, s * 0.48, s * 0.48, s * 0.03);
+    g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.28, -s * 0.78, s * 0.56, s * 0.56, s * 0.04);
+    c.add(g);
+    const pts = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.08 : s * 0.19; return [Math.cos(a) * r, -s * 0.5 + Math.sin(a) * r]; });
+    const fill = scene.add.graphics(), ink = scene.add.graphics();
+    c.add([fill, ink]);
+    const dotsG = scene.add.graphics(); dotsG.fillStyle(LINE, 1); for (const [x, y] of pts) dotsG.fillCircle(x, y, s * 0.012); c.add(dotsG);
+    const pen = scene.add.graphics();
+    pen.fillStyle(0xFFD23F, 1); pen.fillRect(-s * 0.018, -s * 0.2, s * 0.036, s * 0.16);
+    pen.fillStyle(0xF3C9A0, 1); pen.fillTriangle(-s * 0.018, -s * 0.04, s * 0.018, -s * 0.04, 0, 0);
+    pen.fillStyle(0xFF8FB1, 1); pen.fillRect(-s * 0.018, -s * 0.23, s * 0.036, s * 0.035);
+    pen.setAngle(25); c.add(pen);
+    let u = 0, rate = 1;
+    const tick = (time, dt) => {
+      if (!c.active) return;
+      u += dt / 3200 * rate;
+      if (u > 1.5){ u = 0; rate = 1; fill.clear(); }
+      const t = Math.min(1, u), seg = t * pts.length, n = Math.floor(seg);
+      ink.clear(); ink.lineStyle(s * 0.022, 0x3D8BFF, 1); ink.beginPath(); ink.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i <= Math.min(n, pts.length); i++){ const p = pts[i % pts.length]; ink.lineTo(p[0], p[1]); }
+      let px = pts[0][0], py = pts[0][1];
+      if (n < pts.length){ const a = pts[n], b = pts[(n + 1) % pts.length], f = seg - n; px = a[0] + (b[0] - a[0]) * f; py = a[1] + (b[1] - a[1]) * f; ink.lineTo(px, py); }
+      ink.strokePath();
+      if (t >= 1 && !fill.done){ fill.done = true; fill.fillStyle(0xFFD23F, 1); fill.fillPoints(pts.map(([x, y]) => ({ x, y })), true); }
+      if (t < 1) fill.done = false;
+      pen.setPosition(px + s * 0.02, py);
+    };
+    scene.events.on("update", tick); scene.events.once("shutdown", () => scene.events.off("update", tick));
+    return { poke(){ sfx.scribble(); rate = 4; burst(scene, c.x, c.y - s * 0.5, s * 0.08, 0x3D8BFF, 8); } };
   }
 };
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createTracker, record } from "../src/core/difficulty.js";
-import { sanitize, load, save, reset, unlockedDecor, DEFAULTS } from "../src/core/save.js";
+import { sanitize, load, save, reset, unlockedDecor, DEFAULTS, MISSIONS } from "../src/core/save.js";
 import { LEVELS, unlockedLevel, levelsFromTier, paramsFor, recordLevel, tierOfLevel } from "../src/core/levels.js";
 
 // Adaptif
@@ -30,7 +30,7 @@ assert.equal(unlockedDecor(0), 0); assert.equal(unlockedDecor(12), 2); assert.eq
 const old = sanitize({ stars: 7, tiers: { nyamuk: 3, bola: 2 }, wins: { nyamuk: 4 } });
 assert.equal(old.tiers.nyamuk, 3); assert.equal(old.tiers.balon, 1); assert.equal(old.tiers.jejak, 1);
 assert.equal(old.wins.bebek, 0); assert.deepEqual(old.track.dapur, { wins: 0, fails: 0 });
-assert.equal(Object.keys(DEFAULTS().tiers).length, 10);
+assert.equal(Object.keys(DEFAULTS().tiers).length, MISSIONS.length);
 
 // Level per permainan
 assert.equal(LEVELS, 10);

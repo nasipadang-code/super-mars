@@ -20,8 +20,26 @@ import { stickerCount } from "../core/stickers.js";
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
-const SPOTS_WIDE = [[0.1, 0.86], [0.3, 0.88], [0.5, 0.86], [0.7, 0.88], [0.9, 0.86], [0.88, 0.57], [0.69, 0.55], [0.5, 0.57], [0.31, 0.55], [0.12, 0.57]];
-const SPOTS_TALL = [[0.27, 0.4], [0.73, 0.4], [0.73, 0.525], [0.27, 0.525], [0.27, 0.65], [0.73, 0.65], [0.73, 0.775], [0.27, 0.775], [0.27, 0.9], [0.73, 0.9]];
+// Titik pulau dibuat otomatis untuk berapa pun misinya: jalan berkelok (ular) dari depan ke belakang.
+function citySpots(n, landscape){
+  const out = [];
+  if (landscape){
+    const per = Math.ceil(n / 2), rows = [0.86, 0.57];
+    for (let i = 0; i < n; i++){
+      const r = Math.floor(i / per), k = i % per, cnt = r ? n - per : per;
+      const t = cnt > 1 ? k / (cnt - 1) : 0.5, x = 0.08 + 0.84 * (r ? 1 - t : t);
+      out.push([x, rows[r] + (k % 2 ? 0.02 : 0) * (r ? -1 : 1)]);
+    }
+    return out;
+  }
+  const cols = n > 10 ? 3 : 2, xs = cols === 3 ? [0.18, 0.5, 0.82] : [0.27, 0.73], rows = Math.ceil(n / cols);
+  const step = rows > 1 ? Math.min(0.16, 0.5 / (rows - 1)) : 0, y0 = 0.9 - (rows - 1) * step;
+  for (let i = 0; i < n; i++){
+    const r = Math.floor(i / cols), k = i % cols;
+    out.push([xs[r % 2 ? cols - 1 - k : k], y0 + r * step]);
+  }
+  return out;
+}
 
 export class City extends Phaser.Scene {
   constructor(){ super("city"); }
@@ -75,9 +93,11 @@ export class City extends Phaser.Scene {
     }
 
     // Ukuran pulau tempat bermain dan titik-titiknya.
-    const s = landscape ? Math.min(W * 0.105, H * 0.19) : Math.min(W * 0.22, H * 0.105);
+    const N = MISSIONS.length, per = Math.ceil(N / 2);
+    const s = landscape ? Math.min(W * Math.min(0.105, 0.62 / per), H * 0.19)
+      : Math.min(W * (N > 10 ? 0.19 : 0.22), H * (N > 12 ? 0.1 : 0.105));
     this.s = s;
-    const spots = (landscape ? SPOTS_WIDE : SPOTS_TALL).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
+    const spots = citySpots(N, landscape).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
     this.spots = spots;
     // Jalan lewat di depan setiap pulau; tokoh berdiri di jalan, di kiri dan kanan tempat bermain.
     const roadOff = s * 0.32;
@@ -90,7 +110,7 @@ export class City extends Phaser.Scene {
     this.roadLen = this.road.getLength();
     this.drawRoad(s, U);
 
-    // Delapan tempat bermain.
+    // Semua tempat bermain.
     this.recIdx = this.recommend(d);
     this.marks = MISSIONS.map((m, i) => {
       const p = spots[i];
