@@ -128,8 +128,10 @@ export function runQA(game, MISSIONS){
     cur = { st, t0: performance.now(), fps: [], objs: [], e0: errs.length, done: false }; tU = tR = 0; nF = 0;
     const d = game.registry.get("save");
     if (st.L){ d.levels[st.k] = d.levels[st.k].map((_, j) => j < st.L - 1 ? 2 : 0); game.registry.set("play", { mission: st.k, level: st.L }); }
-    for (const s of game.scene.getScenes(true)) s.scene.stop();
-    game.scene.start(st.k);
+    const act = game.scene.getScenes(true);
+    for (const s of act) if (s.scene.key !== st.k) s.scene.stop();
+    const same = act.find(s => s.scene.key === st.k);
+    if (same) same.scene.restart(); else game.scene.start(st.k);
   };
   const finish = (res) => {
     if (!cur || cur.done) return; cur.done = true;
