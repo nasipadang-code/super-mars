@@ -5,6 +5,8 @@ import { data } from "../core/progress.js";
 import { rig, goTo, wipeIn } from "../core/anim.js";
 import { praise } from "../core/missions.js";
 import { firework } from "../core/juice.js";
+import { STICKERS } from "../core/stickers.js";
+import { sunburst, bloom } from "../core/party.js";
 
 export class Celebrate extends Phaser.Scene {
   constructor(){ super("celebrate"); }
@@ -96,7 +98,37 @@ export class Celebrate extends Phaser.Scene {
       if (next) this.time.delayedCall(400, () => burst(this, btns[0].x, btns[0].y, U, COLOR.kuning, 8));
     });
 
+    // Stiker baru (level ini baru pertama kali lulus): muncul besar di tengah, berputar, lalu terbang ke album.
+    if (info.newSticker >= 0 && STICKERS[info.newSticker]) this.time.delayedCall(3100, () => this.newSticker(info.newSticker));
+
     onResize(this, () => this.go("levels", { mission: info.mission }));
+  }
+
+  newSticker(i){
+    const { W, H, U } = unit(this);
+    const S = STICKERS[i];
+    const box = this.add.container(W / 2, H * 0.45).setDepth(800);
+    const rays = sunburst(this, 0, 0, U * 30, { depth: 800, color: 0xffffff, alpha: 0.6, n: 16, dur: 6000 });
+    box.add(rays);
+    const sz = U * 30;
+    const img = fit(this.add.image(0, 0, S.k), sz * 0.72);
+    if (img.displayWidth > sz * 0.9) fit(img, sz * 0.72 * sz * 0.9 / img.displayWidth);
+    const w = img.displayWidth + sz * 0.16, h = img.displayHeight + sz * 0.16;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.2); g.fillRoundedRect(-w / 2 + U, -h / 2 + U * 1.4, w, h, Math.min(w, h) * 0.3);
+    g.fillStyle(0xffffff, 1); g.fillRoundedRect(-w / 2, -h / 2, w, h, Math.min(w, h) * 0.3);
+    const lab = text(this, 0, h / 2 + U * 6, "Stiker baru!", U * 7, "#FF8A1F");
+    box.add([g, img, lab]);
+    box.setScale(0).setAngle(-30);
+    sfx.star(); sfx.giggle();
+    this.tweens.add({ targets: box, scale: 1, angle: 0, duration: 600, ease: "Back.easeOut", onComplete: () => {
+      bloom(this, W / 2, H * 0.45, COLOR.kuning, { depth: 799, big: true, quiet: true });
+      if (S.h) img.setTexture(S.h);
+      this.tweens.add({ targets: img, scaleX: img.scaleX * 1.1, scaleY: img.scaleY * 0.9, duration: 160, yoyo: true, repeat: 3 });
+    }});
+    this.time.delayedCall(700, () => speak("Stiker baru! " + S.n + "!"));
+    this.tweens.add({ targets: box, scale: 0.15, x: U * 6, y: H - U * 6, angle: 360, alpha: 0.2, duration: 650, delay: 2600, ease: "Back.easeIn",
+      onComplete: () => { sfx.pop(); burst(this, U * 6, H - U * 6, U, COLOR.merahMuda, 8); box.destroy(); } });
   }
 
   go(key, data){

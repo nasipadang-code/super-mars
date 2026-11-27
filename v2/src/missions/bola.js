@@ -394,7 +394,7 @@ export class Bola extends Phaser.Scene {
     this.mars.rest("happy");
     this.time.delayedCall(200, () => this.mars.jump(unit(this).U * 8, { face: "happy", back: false }));
     this.time.delayedCall(1100, () => goTo(this, "celebrate", {
-      mission: "bola", stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, count: this.total, gaveUp: false, assisted: this.assisted
+      mission: "bola", stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, newSticker: r.newSticker, count: this.total, gaveUp: false, assisted: this.assisted
     }));
   }
 

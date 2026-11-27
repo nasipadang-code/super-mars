@@ -1,6 +1,7 @@
 // Simpanan progres di perangkat (localStorage). Tidak ada data anak yang dikirim ke mana pun.
 import { clamp } from "./difficulty.js";
 import { LEVELS, emptyLevels, levelsFromTier } from "./levels.js";
+import { cleanAlbum } from "./stickers.js";
 
 const KEY = "sm2";
 // Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
@@ -13,6 +14,8 @@ export const DEFAULTS = () => ({
   wins: each(() => 0),
   track: each(() => ({ wins: 0, fails: 0 })),
   levels: each(() => emptyLevels()),
+  album: [],
+  albumSeen: 0,
   settings: { sfx: true, music: true, voice: true, english: false }
 });
 
@@ -33,6 +36,8 @@ export function sanitize(raw){
       d.track[m].fails = Math.min(n(raw.track[m].fails), 1);
     }
   }
+  d.album = cleanAlbum(raw.album);
+  d.albumSeen = Math.min(n(raw.albumSeen), 999);
   if (raw.settings) for (const k of ["sfx", "music", "voice", "english"]) if (typeof raw.settings[k] === "boolean") d.settings[k] = raw.settings[k];
   return d;
 }

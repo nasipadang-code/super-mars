@@ -4,6 +4,7 @@ import { Title } from "./scenes/title.js";
 import { City } from "./scenes/city.js";
 import { Levels } from "./scenes/levels.js";
 import { Celebrate } from "./scenes/celebrate.js";
+import { Album } from "./scenes/album.js";
 import { Nyamuk } from "./missions/nyamuk.js";
 import { Bola } from "./missions/bola.js";
 import { Balon } from "./missions/balon.js";
@@ -38,7 +39,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Celebrate]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Celebrate, Album]
 });
 
 let t = null;

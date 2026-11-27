@@ -3,7 +3,7 @@
 // kereta berjalan, balon melayang), jadi anak yang belum bisa membaca langsung tahu isinya.
 // Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Super L berjalan ke sana, dan muncul gelembung main.
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
-import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand } from "../core/ui.js";
+import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text } from "../core/ui.js";
 import { sfx, speak, setPrefs, startMusic, pick, hush } from "../core/audio.js";
 import { data, saveNow } from "../core/progress.js";
 import { DECOR, unlockedDecor, reset, MISSIONS } from "../core/save.js";
@@ -15,6 +15,7 @@ import { params } from "../core/testbot.js";
 import { surpriseBalloons } from "../core/juice.js";
 import { confettiRain, popper, rocket, skyShow, bunting, twinkles, flyIn, dance } from "../core/party.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
+import { stickerCount } from "../core/stickers.js";
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
@@ -145,6 +146,19 @@ export class City extends Phaser.Scene {
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
     this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
     holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
+    // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
+    const nSt = stickerCount(d.levels);
+    const ab = iconButton(this, U * 37, U * 9, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
+      if (this.entering) return; this.entering = true; goTo(this, "album", null, ab.x, ab.y);
+    }).setDepth(70);
+    if (nSt){
+      const bd = this.add.circle(U * 5.2, U * 4.2, U * 3, COLOR.oranye).setStrokeStyle(U * 0.5, COLOR.garis);
+      ab.add([bd, text(this, U * 5.2, U * 4.2, String(nSt), U * 3.4)]);
+    }
+    if (nSt > (d.albumSeen || 0)){
+      this.tweens.add({ targets: ab, scale: { from: 1, to: 1.18 }, angle: { from: -8, to: 8 }, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 1500 });
+      this.time.addEvent({ delay: 1800, loop: true, startAt: 600, callback: () => burst(this, ab.x, ab.y, U, COLOR.merahMuda, 6) });
+    } else this.time.addEvent({ delay: 6000, loop: true, callback: () => this.tweens.add({ targets: ab, angle: { from: -10, to: 10 }, duration: 120, yoyo: true, repeat: 2, onComplete: () => { ab.angle = 0; } }) });
 
     this.party(U, horizon, s, sp);
 
@@ -174,7 +188,7 @@ export class City extends Phaser.Scene {
     const { W, H } = unit(this);
     const parade = this.game.registry.get("cityParade") || !this.game.registry.get("cityVisited");
     this.game.registry.set("cityParade", false);
-    bunting(this, U * 30, W - U * 18, -U * 0.5, { sag: U * 6, depth: 40, gap: U * 7 });
+    bunting(this, U * 47, W - U * 18, -U * 0.5, { sag: U * 6, depth: 40, gap: U * 7 });
     twinkles(this, { x: 0, y: 0, w: W, h: horizon }, { every: 650, depth: 1 });
     confettiRain(this, { every: 480, max: 14, depth: 6 });
     skyShow(this, { every: 4800, startAt: 1500, top: U * 6, bottom: Math.max(U * 10, horizon - U * 6), depth: 3 });

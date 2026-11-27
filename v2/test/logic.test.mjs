@@ -53,4 +53,17 @@ assert.equal(unlockedLevel(mig.levels.nyamuk), 3, "simpanan lama tingkat 2 membu
 assert.equal(unlockedLevel(mig.levels.bola), 1);
 const keep = sanitize({ levels: { nyamuk: [3, 2, 9, -1, "x"] } });
 assert.deepEqual(keep.levels.nyamuk, [3, 2, 3, 0, 0, 0, 0, 0, 0, 0]);
-console.log("logic ok");
+// Album stiker
+import("../src/core/stickers.js").then(({ STICKERS, stickerCount, cleanAlbum, MAX_PLACED }) => {
+  assert.equal(stickerCount(DEFAULTS().levels), 0);
+  const lv = DEFAULTS().levels; lv.nyamuk[0] = 2; lv.bola[0] = 1; lv.bola[1] = 3;
+  assert.equal(stickerCount(lv), 3);
+  for (const m in lv) lv[m] = lv[m].map(() => 1);
+  assert.equal(stickerCount(lv), STICKERS.length, "tidak lebih dari jumlah stiker");
+  assert.deepEqual(cleanAlbum("x"), []);
+  assert.deepEqual(cleanAlbum([{ i: 1, x: 2, y: -1, s: 9, r: 99 }, { i: 999 }, null, { i: "1" }]), [{ i: 1, x: 1, y: 0, s: 1.6, r: 30 }]);
+  assert.equal(cleanAlbum(Array.from({ length: 60 }, () => ({ i: 0 }))).length, MAX_PLACED);
+  assert.deepEqual(sanitize({ album: [{ i: 2, x: 0.3, y: 0.4, s: 1, r: 0 }] }).album, [{ i: 2, x: 0.3, y: 0.4, s: 1, r: 0 }]);
+  assert.deepEqual(DEFAULTS().album, []);
+  console.log("logic ok");
+});

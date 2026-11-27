@@ -1,6 +1,7 @@
 // Menyimpan hasil satu ronde: bintang, tingkat kesulitan adaptif, dan jumlah kemenangan.
 import { save, unlockedDecor } from "./save.js";
 import { createTracker, record } from "./difficulty.js";
+import { stickerCount } from "./stickers.js";
 import { recordLevel, unlockedLevel, tierOfLevel, paramsFor } from "./levels.js";
 
 export function data(game){ return game.registry.get("save"); }
@@ -9,7 +10,7 @@ export function data(game){ return game.registry.get("save"); }
 export function finishRound(game, mission, stars, result){
   const d = data(game);
   const L = playLevel(game, mission);
-  const before = unlockedDecor(d.stars);
+  const before = unlockedDecor(d.stars), stickersBefore = stickerCount(d.levels);
   // Anak kecil tidak boleh terjebak: kalau level yang sama belum berhasil dua kali berturut-turut, yang kedua dihitung lulus.
   const fails = game.registry.get("fails") || {}, key = mission + L;
   let res = result;
@@ -22,7 +23,8 @@ export function finishRound(game, mission, stars, result){
   d.stars += stars;
   d.wins[mission] += 1;
   save(d);
-  return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before };
+  return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before,
+    newSticker: stickerCount(d.levels) > stickersBefore ? stickersBefore : -1 };
 }
 
 // Level yang sedang dimainkan: yang dipilih di peta level, atau level terbaru yang terbuka.
