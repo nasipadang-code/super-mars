@@ -8595,6 +8595,31 @@ function inner(s){
   for (const p of s.pts || []) { const q = { x: p.x * 0.7 + c.x * 0.3, y: p.y * 0.7 + c.y * 0.3 }; if (shapeHit(s, q.x, q.y)) return q; }
   return c;
 }
+function bbox(s){
+  if (s.t === "c") return { x0: s.x - s.r, y0: s.y - s.r, x1: s.x + s.r, y1: s.y + s.r };
+  if (s.t === "e") return { x0: s.x - s.rx, y0: s.y - s.ry, x1: s.x + s.rx, y1: s.y + s.ry };
+  if (s.t === "r") return { x0: s.x, y0: s.y, x1: s.x + s.w, y1: s.y + s.h };
+  const xs = s.pts.map(p => p.x), ys = s.pts.map(p => p.y);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+// Titik bentuk s yang benar-benar terlihat (tidak tertutup bagian lain di atasnya), sedekat mungkin ke tengah.
+// Contoh: tengah dinding rumah tertutup pintu, jadi titiknya digeser ke samping pintu.
+function visibleSpot(regions, s){
+  const owner = regions.find(r => r.s.includes(s));
+  const top = (x, y) => { for (let i = regions.length - 1; i >= 0; i--) if (regions[i].s.some(o => shapeHit(o, x, y))) return regions[i]; return null; };
+  const c = inner(s);
+  if (top(c.x, c.y) === owner) return c;
+  const b = bbox(s), out = [];
+  for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++){
+    const x = b.x0 + (b.x1 - b.x0) * i / 12, y = b.y0 + (b.y1 - b.y0) * j / 12;
+    if (!shapeHit(s, x, y) || top(x, y) !== owner) continue;
+    // Jauhi tepi: titik yang tetangganya juga milik bagian ini lebih aman diketuk.
+    const d = 3, safe = [[d, 0], [-d, 0], [0, d], [0, -d]].every(([u, v]) => top(x + u, y + v) === owner);
+    out.push({ x, y, cost: (x - c.x) ** 2 + (y - c.y) ** 2 + (safe ? 0 : 1e6) });
+  }
+  out.sort((a, b2) => a.cost - b2.cost);
+  return out[0] || c;
+}
 
 // Pilih gambar untuk satu level: jumlah bagian sesuai tingkat; tingkat campur butuh warna campuran.
 function choosePictures(P, n = ROUND){
@@ -8802,7 +8827,7 @@ class Warna extends Phaser.Scene {
       if (r.ok) continue;
       for (const s of r.s){
         const c = center(s);
-        const q = inner(s), rad = Math.max(4, Math.min(9, c.r * 0.45));
+        const q = visibleSpot(this.regions, s), rad = Math.max(4, Math.min(9, c.r * 0.45));
         const dot = this.add.circle(q.x, q.y, rad, PAINT[r.want]).setStrokeStyle(2.4, COLOR.garis);
         dot.region = r.idx;
         this.marks.add(dot);
@@ -9001,7 +9026,7 @@ class Warna extends Phaser.Scene {
     this.hand = hintHand(this, U);
     const ci = this.P.pal.indexOf(colKey);
     const cr = this.crayons[ci >= 0 ? ci : 0];
-    const q = inner(r.s[0]);
+    const q = visibleSpot(this.regions, r.s[0]);
     const tx = this.pic.x + q.x * this.k, ty = this.pic.y + q.y * this.k;
     const pts = m === "bebas" || this.color === colKey ? [[tx, ty]] : [[cr.x, cr.y], [tx, ty]];
     let i = 0;
@@ -9044,12 +9069,12 @@ class Warna extends Phaser.Scene {
     if (m !== "bebas" && Math.random() < 0.12) colKey = pick(this.P.pal);
     const ci = this.P.pal.indexOf(colKey);
     if (ci >= 0 && this.sel !== ci){ this.choose(ci); return; }
-    const q = inner(r.s[Math.floor(Math.random() * r.s.length)]);
+    const q = visibleSpot(this.regions, r.s[Math.floor(Math.random() * r.s.length)]);
     this.paintAt(this.pic.x + q.x * this.k, this.pic.y + q.y * this.k, true);
   }
 }
 
-Object.defineProperties(__exp, { PAINT: { get: () => PAINT, enumerable: true }, PAINT_NAME: { get: () => PAINT_NAME, enumerable: true }, MIX: { get: () => MIX, enumerable: true }, mixOf: { get: () => mixOf, enumerable: true }, TIERS: { get: () => TIERS, enumerable: true }, PICTURES: { get: () => PICTURES, enumerable: true }, fillShape: { get: () => fillShape, enumerable: true }, strokeShape: { get: () => strokeShape, enumerable: true }, shapeHit: { get: () => shapeHit, enumerable: true }, choosePictures: { get: () => choosePictures, enumerable: true }, Warna: { get: () => Warna, enumerable: true } });
+Object.defineProperties(__exp, { PAINT: { get: () => PAINT, enumerable: true }, PAINT_NAME: { get: () => PAINT_NAME, enumerable: true }, MIX: { get: () => MIX, enumerable: true }, mixOf: { get: () => mixOf, enumerable: true }, TIERS: { get: () => TIERS, enumerable: true }, PICTURES: { get: () => PICTURES, enumerable: true }, fillShape: { get: () => fillShape, enumerable: true }, strokeShape: { get: () => strokeShape, enumerable: true }, shapeHit: { get: () => shapeHit, enumerable: true }, visibleSpot: { get: () => visibleSpot, enumerable: true }, choosePictures: { get: () => choosePictures, enumerable: true }, Warna: { get: () => Warna, enumerable: true } });
 },
 "src/core/alive.js": function(__exp, __req){
 // Gambar yang selesai "hidup": berputar, berenang, terbang, mengepak, melompat, berjalan, berlayar, berkilau atau bergoyang.
