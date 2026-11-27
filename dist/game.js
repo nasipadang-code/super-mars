@@ -21,6 +21,9 @@ const { Gigi } = __req("src/missions/gigi.js");
 const { Umpet } = __req("src/missions/umpet.js");
 const { Warna } = __req("src/missions/warna.js");
 const { Gambar } = __req("src/missions/gambar.js");
+const { Puzzle } = __req("src/missions/puzzle.js");
+const { Pola } = __req("src/missions/pola.js");
+const { Kartu } = __req("src/missions/kartu.js");
 const { setup: setupUji } = __req("src/core/testbot.js");
 const { installJuice } = __req("src/core/juice.js");
 const { missionFlair } = __req("src/core/cheer.js");
@@ -47,7 +50,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Celebrate, Album]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Celebrate, Album]
 });
 
 let t = null;
@@ -696,7 +699,7 @@ const { cleanAlbum } = __req("src/core/stickers.js");
 
 const KEY = "sm2";
 // Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
-const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "jejak", "gigi", "umpet", "warna", "gambar"];
+const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "jejak", "gigi", "umpet", "warna", "gambar", "puzzle", "pola", "kartu"];
 const each = f => Object.fromEntries(MISSIONS.map(m => [m, f(m)]));
 const DEFAULTS = () => ({
   v: 1,
@@ -1180,6 +1183,10 @@ const sfx = {
   // Cat menempel: "slup" lembut. Krayon digores: gesekan pendek.
   paint(){ if (!ok()) return; noise(0.14, 0.28, "lowpass", 1400, 1, 0, sfxBus, 500); tone("sine", 260, 620, 0.13, 0.16); },
   scribble(){ if (!ok()) return; noise(0.07, 0.12, "bandpass", 2600, 1.2, 0, sfxBus, 3400); },
+  // Klik puas saat potongan puzzle menempel.
+  snap(){ if (!ok()) return; tone("square", 1400, 700, 0.04, 0.08); tone("triangle", 520, 880, 0.12, 0.2, 0.03); tone("sine", 1320, 0, 0.14, 0.08, 0.1); },
+  // Bunyi lembut saat potongan mendekati tempatnya.
+  tick(){ if (!ok()) return; tone("sine", 1800, 0, 0.05, 0.06); },
   pick(){ if (!ok()) return; tone("triangle", 660, 990, 0.09, 0.16); tone("sine", 1320, 0, 0.12, 0.06, 0.06); },
   mix(){ if (!ok()) return; [0, 0.08, 0.16, 0.24].forEach((w, i) => tone("sine", 400 + i * 180, 700 + i * 220, 0.12, 0.12, w)); noise(0.3, 0.12, "bandpass", 1200, 1, 0, sfxBus, 3000); },
   trace(p){ if (!ok()) return; tone("sine", 400 + p * 800, 0, 0.05, 0.07); }
@@ -3010,7 +3017,10 @@ const MISSION_INFO = {
   gigi:    { house: "houseJejak",   name: "Sikat Gigi Super!" },
   umpet:   { house: "houseJejak",   name: "Petak Umpet Kucing!" },
   warna:   { house: "houseJejak",   name: "Mewarnai Ajaib!" },
-  gambar:  { house: "houseJejak",   name: "Gambar Titik Ajaib!" }
+  gambar:  { house: "houseJejak",   name: "Gambar Titik Ajaib!" },
+  puzzle:  { house: "houseJejak",   name: "Puzzle Ajaib!" },
+  pola:    { house: "houseJejak",   name: "Parade Pola!" },
+  kartu:   { house: "houseJejak",   name: "Kartu Ingat!" }
 };
 
 // Pujian yang menyebut apa yang baru saja dilakukan anak (bukan sekadar "bagus").
@@ -3038,6 +3048,9 @@ function praise(info){
     case "warna": return info.mode === "campur" || info.mode === "pesancampur" ? `Hebat! Kamu bisa mencampur warna! ${n} gambar jadi hidup!`
       : info.mode === "pesan" ? `Pintar! Kamu mendengarkan Mars dan mewarnai ${n} gambar!` : `Cantik sekali! ${n} gambar jadi berwarna dan hidup!`;
     case "gambar": return info.by === 2 ? "Wah! Kamu menghitung loncat dua sambil menggambar!" : `Keren! Kamu menyambung titik dan menggambar ${n} gambar!`;
+    case "puzzle": return info.pieces >= 6 ? `Wah! Puzzle ${angka(info.pieces)} potong pun bisa kamu susun!` : `Hebat! ${n} gambar tersusun lagi dan jadi hidup!`;
+    case "pola": return `Pintar! Kamu melanjutkan ${n} pola, paradenya bernyanyi!`;
+    case "kartu": return `Ingatanmu hebat! ${n} pasang kartu ketemu semua!`;
     case "gigi": return `Hebat! ${n} kuman kabur, gigi ${info.patient || "kucing"} bersih berkilau!`;
   }
   return "Hebat sekali!";
@@ -3477,6 +3490,71 @@ const BUILD = {
     };
     scene.events.on("update", tick); scene.events.once("shutdown", () => scene.events.off("update", tick));
     return { poke(){ sfx.scribble(); rate = 4; burst(scene, c.x, c.y - s * 0.5, s * 0.08, 0x3D8BFF, 8); } };
+  },
+  puzzle(scene, c, s){
+    pad(scene, c, s, 0x6CCB5F);
+    // Empat keping puzzle besar yang saling mengunci; satu keping melayang lepas lalu kembali ke tempatnya.
+    const lw = Math.max(2, s * 0.018), q = s * 0.2, ox = -q, oy = -s * 0.62;
+    const cols = [0xFF8A1F, 0x3D8BFF, 0xFFD23F, 0xFF8FB1];
+    const piece = (col) => { const g = scene.add.graphics(); g.fillStyle(col, 1); g.fillRoundedRect(-q / 2, -q / 2, q, q, q * 0.12); g.fillCircle(q / 2, 0, q * 0.17); g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-q / 2, -q / 2, q, q, q * 0.12); return g; };
+    const ps = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b], i) => { const g = piece(cols[i]); g.setPosition(ox + q / 2 + a * q, oy + q / 2 + b * q); g.hx = g.x; g.hy = g.y; c.add(g); return g; });
+    const face = scene.add.graphics(); face.fillStyle(LINE, 1); face.fillCircle(-q * 0.35, oy + q * 0.95, s * 0.015); face.fillCircle(q * 0.35, oy + q * 0.95, s * 0.015);
+    face.lineStyle(lw, LINE, 1); face.beginPath(); face.arc(0, oy + q * 1.1, q * 0.25, 0.3, Math.PI - 0.3); face.strokePath(); c.add(face);
+    const loose = ps[3];
+    const ev = scene.time.addEvent({ delay: 2400, loop: true, callback: () => {
+      if (!loose.active) return;
+      scene.tweens.chain({ targets: loose, tweens: [
+        { x: loose.hx + q * 0.9, y: loose.hy - q * 0.8, angle: 25, duration: 500, ease: "Sine.easeOut" },
+        { x: loose.hx, y: loose.hy, angle: 0, duration: 400, delay: 500, ease: "Back.easeIn" }
+      ] });
+    } });
+    c.once("destroy", () => ev.remove());
+    return { poke(){
+      sfx.snap();
+      ps.forEach((g, i) => scene.tweens.add({ targets: g, x: g.hx + (i % 2 ? 1 : -1) * q * 0.5, y: g.hy + (i < 2 ? -1 : 1) * q * 0.5, duration: 180, yoyo: true, hold: 120, ease: "Quad.easeOut" }));
+      burst(scene, c.x, c.y - s * 0.45, s * 0.08, 0x6CCB5F, 8);
+    } };
+  },
+  pola(scene, c, s){
+    pad(scene, c, s, 0xA879F0);
+    // Barisan kecil berpola (merah, kuning, merah, kuning) berbaris naik turun di atas panggung.
+    const lw = Math.max(2, s * 0.018), cols = [0xFF5A5A, 0xFFD23F, 0xFF5A5A, 0xFFD23F, 0x3D8BFF];
+    const g = scene.add.graphics(); g.fillStyle(0xA879F0, 1); g.fillRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); c.add(g);
+    const beads = cols.map((col, i) => {
+      const b = scene.add.container(-s * 0.32 + i * s * 0.16, -s * 0.3);
+      const shape = i === 4 ? scene.add.text(0, 0, "?", { fontFamily: "sans-serif", fontSize: Math.round(s * 0.16) + "px", fontStyle: "bold", color: "#3D8BFF", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5)
+        : scene.add.circle(0, 0, s * 0.065, col).setStrokeStyle(lw, LINE);
+      b.add(shape); c.add(b); return b;
+    });
+    let beat = 0;
+    const ev = scene.time.addEvent({ delay: 380, loop: true, callback: () => {
+      beat++;
+      beads.forEach((b, i) => { if (b.active) scene.tweens.add({ targets: b, y: -s * 0.3 - ((beat + i) % 2 ? s * 0.06 : 0), duration: 170, ease: "Sine.easeOut" }); });
+    } });
+    c.once("destroy", () => ev.remove());
+    return { poke(){
+      beads.forEach((b, i) => scene.time.delayedCall(i * 110, () => { if (!b.active) return; sfx.count([1, 3, 1, 3, 5][i]); scene.tweens.add({ targets: b, y: -s * 0.5, duration: 140, yoyo: true, ease: "Quad.easeOut" }); }));
+    } };
+  },
+  kartu(scene, c, s){
+    pad(scene, c, s, 0xFF8A1F);
+    // Tiga kartu berdiri; kartu tengah berbalik bergantian memperlihatkan jeruk.
+    const lw = Math.max(2, s * 0.018), w = s * 0.2, h = s * 0.27;
+    const card = (x, ang) => {
+      const k = scene.add.container(x, -s * 0.38).setAngle(ang);
+      const back = scene.add.graphics(); back.fillStyle(0xFF8A1F, 1); back.fillRoundedRect(-w / 2, -h / 2, w, h, w * 0.12); back.lineStyle(lw, LINE, 1); back.strokeRoundedRect(-w / 2, -h / 2, w, h, w * 0.12);
+      back.fillStyle(0xFFD23F, 1); back.fillCircle(0, 0, w * 0.18);
+      const face = scene.add.container(0, 0).setVisible(false);
+      const fg = scene.add.graphics(); fg.fillStyle(0xFFFFFF, 1); fg.fillRoundedRect(-w / 2, -h / 2, w, h, w * 0.12); fg.lineStyle(lw, LINE, 1); fg.strokeRoundedRect(-w / 2, -h / 2, w, h, w * 0.12);
+      face.add([fg, fit(scene.add.image(0, 0, "fruit_jeruk"), w * 0.75)]);
+      k.add([back, face]); k.back = back; k.face = face; c.add(k); return k;
+    };
+    const cards = [card(-s * 0.22, -12), card(s * 0.22, 12), card(0, 0)];
+    const flip = k => { if (!k.active) return; scene.tweens.add({ targets: k, scaleX: 0, duration: 140, yoyo: true, onYoyo: () => { const up = !k.face.visible; k.face.setVisible(up); k.back.setVisible(!up); } }); };
+    let n = 0;
+    const ev = scene.time.addEvent({ delay: 1500, loop: true, callback: () => flip(cards[n++ % 3]) });
+    c.once("destroy", () => ev.remove());
+    return { poke(){ sfx.pick(); cards.forEach((k, i) => scene.time.delayedCall(i * 120, () => flip(k))); } };
   }
 };
 
@@ -9566,6 +9644,1047 @@ class Gambar extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, SHAPES: { get: () => SHAPES, enumerable: true }, chooseShapes: { get: () => chooseShapes, enumerable: true }, Gambar: { get: () => Gambar, enumerable: true } });
+},
+"src/missions/puzzle.js": function(__exp, __req){
+// Misi Puzzle Ajaib: gambar terpotong-potong melayang di nampan. Anak menyeret potongan ke bingkai.
+// Potongan yang pas berbunyi "klik" dan menempel; kalau semua sudah terpasang, gambarnya hidup (melompat, tersenyum).
+// Dari game lama Puzzle Belahan (pasangkan belahan kiri-kanan), dibuat bertingkat sampai 9 potong.
+// Tidak ada gagal: potongan yang tidak cocok melayang pulang ke nampan, hanya bintang yang berkurang.
+const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti } = __req("src/core/ui.js");
+const { sfx, speak, pick, hush } = __req("src/core/audio.js");
+const { data, setupLevel } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo } = __req("src/core/anim.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// cols x rows: potongan. extra: potongan pengecoh dari gambar lain. ghost: bayangan gambar di bingkai (petunjuk).
+// rounds: jumlah gambar per level. snap: seberapa dekat potongan harus dilepas (dibanding ukuran potongan).
+const TIERS = [
+  { cols: 2, rows: 1, extra: 0, ghost: 0.28, rounds: 3, snap: 0.75 },
+  { cols: 2, rows: 1, extra: 1, ghost: 0.22, rounds: 3, snap: 0.65, mixSplit: true },
+  { cols: 2, rows: 2, extra: 0, ghost: 0.2, rounds: 2, snap: 0.55 },
+  { cols: 3, rows: 2, extra: 1, ghost: 0.12, rounds: 2, snap: 0.5 },
+  { cols: 3, rows: 3, extra: 1, ghost: 0, rounds: 2, snap: 0.45 }
+];
+const STEP = P => P.extra === 0 && P.rows === 1 ? { ...P, rounds: P.rounds + 1 } : { ...P, extra: P.extra + 1 };
+// Gambar puzzle: tekstur yang sudah ada di game, warna kartu latar, dan wajah gembira bila ada.
+const PICS = [
+  { key: "fruit_jeruk", name: "jeruk", bg: 0xFFE2B8 },
+  { key: "fruit_apel", name: "apel", bg: 0xFFD3D3 },
+  { key: "fruit_pisang", name: "pisang", bg: 0xFFF3B0 },
+  { key: "fruit_anggur", name: "anggur", bg: 0xE6D8FF },
+  { key: "fruit_pir", name: "pir", bg: 0xDDF5C2 },
+  { key: "catOrange", happy: "catOrangeHappy", name: "kucing oranye", bg: 0xCFEAFF, meow: true },
+  { key: "catWhite", happy: "catWhiteHappy", name: "kucing putih", bg: 0xFFD9E6, meow: true },
+  { key: "catBlack", happy: "catBlackHappy", name: "kucing hitam", bg: 0xFFF0C2, meow: true },
+  { key: "duck", happy: "duckHappy", name: "bebek", bg: 0xC9F0F2 },
+  { key: "butterfly", name: "kupu-kupu", bg: 0xE2F7D4 },
+  { key: "marsHappy", name: "Super Mars", bg: 0xFFE7C2 },
+  { key: "engine", name: "kereta", bg: 0xD8ECFF },
+  { key: "sun", name: "matahari", bg: 0xCDEBFF },
+  { key: "tree", name: "pohon jeruk", bg: 0xE4F6D2 }
+];
+const LINE = COLOR.garis;
+
+// Bagi bingkai F x F menjadi potongan; tiap potongan tahu baris, kolom dan kotaknya.
+function cutPieces(cols, rows, F){
+  const pw = F / cols, ph = F / rows, out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ c, r, x: c * pw, y: r * ph, w: pw, h: ph });
+  return out;
+}
+
+class Puzzle extends Phaser.Scene {
+  constructor(){ super("puzzle"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    setupLevel(this, "puzzle", TIERS, STEP);
+    this.firstTime = d.wins.puzzle === 0;
+    this.round = 0; this.mistakes = 0; this.done = false; this.busy = true; this.hand = null; this.pieces = [];
+    this.talk = talker(this, 3500);
+    wipeIn(this);
+
+    // Ruang bermain: dinding pastel berbintik, karpet bundar, rak mainan.
+    sky(this, 0xFFF1DC, 0xFFE2C2);
+    const g = this.add.graphics();
+    g.fillStyle(0xFFFFFF, 0.35); for (let i = 0; i < 30; i++) g.fillCircle(((i * 0.37) % 1) * W, ((i * 0.61) % 1) * H * 0.7, U * (0.6 + (i % 3) * 0.3));
+    g.fillStyle(0xF4C9A0, 1); g.fillRect(0, H * 0.86, W, H * 0.14);
+    g.fillStyle(0xA8D8F0, 1); g.fillEllipse(W / 2, H * 0.95, W * 0.9, H * 0.12);
+    g.fillStyle(0xC9E9F8, 1); g.fillEllipse(W / 2, H * 0.95, W * 0.7, H * 0.08);
+
+    // Bingkai dan nampan.
+    let F, fx, fy, tray;
+    if (landscape){
+      F = Math.min(H * 0.66, W * 0.36); fx = W * 0.42; fy = H * 0.54;
+      tray = { x0: W * 0.65, y0: H * 0.18, x1: W - U * 4, y1: H * 0.92 };
+    } else {
+      F = Math.min(W * 0.78, H * 0.42); fx = W / 2; fy = U * 20 + F / 2;
+      tray = { x0: U * 4, y0: fy + F / 2 + U * 5, x1: W - U * 4, y1: H - U * 3 };
+    }
+    this.F = F; this.fx = fx; this.fy = fy; this.tray = tray;
+    this.frame0 = { x: fx - F / 2, y: fy - F / 2 };
+    const fr = this.add.graphics().setDepth(2);
+    fr.fillStyle(LINE, 0.15); fr.fillRoundedRect(fx - F / 2 - U * 2 + U, fy - F / 2 - U * 2 + U * 1.5, F + U * 4, F + U * 4, U * 4);
+    fr.fillStyle(0xC98A4B, 1); fr.fillRoundedRect(fx - F / 2 - U * 2, fy - F / 2 - U * 2, F + U * 4, F + U * 4, U * 4);
+    fr.fillStyle(0xFFFDF6, 1); fr.fillRect(fx - F / 2, fy - F / 2, F, F);
+    fr.lineStyle(U * 0.6, LINE, 1); fr.strokeRoundedRect(fx - F / 2 - U * 2, fy - F / 2 - U * 2, F + U * 4, F + U * 4, U * 4);
+    // Paku hias di sudut bingkai.
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) fr.fillStyle(0xFFD23F, 1).fillCircle(fx + sx * (F / 2 + U), fy + sy * (F / 2 + U), U * 0.9);
+    this.slotG = this.add.graphics().setDepth(3);
+    this.ghost = this.add.container(fx - F / 2, fy - F / 2).setDepth(3);
+
+    const mh = U * (landscape ? 24 : 17), footY = landscape ? H * 0.95 : fy + F / 2 + U * 2;
+    this.mars = rig(this, "mars", landscape ? U * 12 : U * 9, footY, mh).setDepth(4);
+    this.kid = rig(this, "kid", landscape ? U * 25 : W - U * 9, footY, mh * 0.8).setDepth(4);
+    if (!landscape){ this.mars.setVisible(false); this.kid.setVisible(false); }
+    this.mh = mh;
+    this.mars.hitArea(); this.mars.on("pointerdown", () => { this.mars.react("happy"); this.talk("Ayo pasang potongannya!", { force: true }); });
+
+    this.dots = progressDots(this, this.P.rounds, "iconStar");
+    homeButton(this, () => this.leave());
+    this.idle = idleHint(this, () => this.hint(), 5000);
+
+    // Seret potongan.
+    this.input.on("dragstart", (p, o) => this.lift(o));
+    this.input.on("drag", (p, o, x, y) => { if (o.held){ o.x = x; o.y = y; this.moved(o, p); } });
+    this.input.on("dragend", (p, o) => this.drop(o, p));
+
+    this.order = Phaser.Utils.Array.Shuffle(PICS.slice());
+    if (this.firstTime) this.order.sort((a, b) => (a.key === "fruit_jeruk" ? -1 : 0) - (b.key === "fruit_jeruk" ? -1 : 0));
+    this.time.delayedCall(600, () => this.startPicture());
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  // ---------- satu gambar ----------
+  startPicture(){
+    const { U } = unit(this);
+    const P = this.P, F = this.F;
+    const pic = this.order[this.round % this.order.length];
+    this.pic = pic;
+    let cols = P.cols, rows = P.rows;
+    if (P.mixSplit && Math.random() < 0.5){ cols = 1; rows = 2; }
+    this.cols = cols; this.rows = rows;
+    const cuts = cutPieces(cols, rows, F);
+    // Gambar di dalam kartu: diperkecil supaya muat dengan sedikit pinggir.
+    this.layout = this.fitPic(pic.key, F);
+
+    // Petak sasaran: garis putus-putus, bayangan gambar samar sebagai petunjuk.
+    this.ghost.removeAll(true);
+    if (P.ghost > 0){
+      const gb = this.add.graphics(); gb.fillStyle(pic.bg, P.ghost * 1.6); gb.fillRect(0, 0, F, F);
+      const gi = this.picImage(pic.key, this.layout).setAlpha(P.ghost);
+      this.ghost.add([gb, gi]);
+      this.ghost.setAlpha(0); this.tweens.add({ targets: this.ghost, alpha: 1, duration: 400 });
+    }
+    this.drawSlots(cuts, null);
+
+    // Potongan asli dan pengecoh dari gambar lain.
+    const others = PICS.filter(o => o !== pic);
+    const parts = cuts.map(cut => this.makePiece(pic, this.layout, cut, true));
+    for (let i = 0; i < P.extra; i++){
+      const o = pick(others), cut = pick(cuts);
+      parts.push(this.makePiece(o, this.fitPic(o.key, F), cut, false));
+    }
+    this.pieces = parts;
+    this.placed = 0; this.need = cuts.length;
+    this.scatter(parts);
+    this.busy = false;
+    const first = this.round === 0;
+    if (first) this.talk(this.firstTime ? "Gambarnya terpotong! Seret potongannya ke bingkai, ya." : pick(["Ayo susun puzzlenya!", "Potongannya ke mana, ya?"]), { force: true });
+    else this.talk(pick(["Gambar baru! Ayo susun!", "Ini gambar apa, ya? Ayo pasang!"]), { force: true });
+    if (this.firstTime && first) this.time.delayedCall(1400, () => this.hint());
+  }
+
+  fitPic(key, F){
+    const tex = this.textures.get(key).getSourceImage();
+    const k = Math.min(F * 0.86 / tex.width, F * 0.86 / tex.height);
+    return { sc: k, x0: (F - tex.width * k) / 2, y0: (F - tex.height * k) / 2, tw: tex.width, th: tex.height };
+  }
+  picImage(key, L){ return this.add.image(L.x0, L.y0, key).setOrigin(0).setScale(L.sc); }
+
+  drawSlots(cuts, filled){
+    const U = unit(this).U, g = this.slotG, x0 = this.frame0.x, y0 = this.frame0.y;
+    g.clear();
+    g.lineStyle(U * 0.45, LINE, 0.35);
+    for (const c of cuts){
+      // Garis putus-putus di tepi tiap petak.
+      const pts = [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h], [c.x, c.y]];
+      for (let i = 0; i < 4; i++){
+        const [ax, ay] = pts[i], [bx, by] = pts[i + 1], len = Math.hypot(bx - ax, by - ay), n = Math.max(2, Math.floor(len / (U * 2.4)));
+        for (let j = 0; j < n; j += 2) g.lineBetween(x0 + ax + (bx - ax) * j / n, y0 + ay + (by - ay) * j / n, x0 + ax + (bx - ax) * (j + 1) / n, y0 + ay + (by - ay) * (j + 1) / n);
+      }
+    }
+  }
+
+  // Potongan: kartu latar berwarna + bagian gambar yang dipotong, dengan bingkai tebal supaya mudah dilihat.
+  makePiece(pic, L, cut, real){
+    const U = unit(this).U;
+    const c = this.add.container(0, 0).setDepth(20);
+    const shadow = this.add.graphics(); shadow.fillStyle(LINE, 0.18); shadow.fillRoundedRect(-cut.w / 2 + U * 0.8, -cut.h / 2 + U * 1.2, cut.w, cut.h, U * 1.5);
+    const bg = this.add.graphics(); bg.fillStyle(pic.bg, 1); bg.fillRect(-cut.w / 2, -cut.h / 2, cut.w, cut.h);
+    c.add([shadow, bg]);
+    // Bagian gambar: gambar utuh digeser lalu dipotong sesuai petak.
+    const ix0 = Math.max(cut.x, L.x0), iy0 = Math.max(cut.y, L.y0);
+    const ix1 = Math.min(cut.x + cut.w, L.x0 + L.tw * L.sc), iy1 = Math.min(cut.y + cut.h, L.y0 + L.th * L.sc);
+    if (ix1 > ix0 && iy1 > iy0){
+      const img = this.add.image(L.x0 - cut.x - cut.w / 2, L.y0 - cut.y - cut.h / 2, pic.key).setOrigin(0).setScale(L.sc);
+      img.setCrop((ix0 - L.x0) / L.sc, (iy0 - L.y0) / L.sc, (ix1 - ix0) / L.sc, (iy1 - iy0) / L.sc);
+      c.add(img);
+    }
+    const edge = this.add.graphics(); edge.lineStyle(U * 0.55, LINE, 1); edge.strokeRect(-cut.w / 2, -cut.h / 2, cut.w, cut.h);
+    c.add(edge);
+    c.cut = cut; c.real = real; c.pic = pic; c.shadow = shadow; c.edge = edge;
+    c.target = { x: this.frame0.x + cut.x + cut.w / 2, y: this.frame0.y + cut.y + cut.h / 2 };
+    c.setSize(cut.w, cut.h);
+    c.setInteractive({ useHandCursor: true, draggable: true });
+    c.on("pointerdown", () => { c.downAt = this.time.now; });
+    c.on("pointerup", () => { if (!c.wasDragged && !c.done && this.time.now - (c.downAt || 0) < 400) this.tapPiece(c); c.wasDragged = false; });
+    return c;
+  }
+
+  // Potongan diacak di nampan, sedikit miring, lalu bergoyang pelan supaya terasa hidup.
+  scatter(parts){
+    const { U } = unit(this), t = this.tray;
+    const n = parts.length, tw = t.x1 - t.x0, th = t.y1 - t.y0;
+    const big = Math.max(parts[0].cut.w, parts[0].cut.h);
+    let cols = 1, rows = n, sc = 1;
+    for (let c = 1; c <= n; c++){
+      const r = Math.ceil(n / c), s = Math.min(1, tw / c / (big * 1.15), th / r / (big * 1.15));
+      if (s > sc * 1.001 || c === 1){ sc = s; cols = c; rows = r; }
+    }
+    this.trayScale = sc;
+    const spots = [];
+    for (let i = 0; i < n; i++){
+      const r = Math.floor(i / cols), k = i % cols, inRow = Math.min(cols, n - r * cols);
+      spots.push({ x: t.x0 + tw / 2 + (k - (inRow - 1) / 2) * tw / cols, y: t.y0 + th / 2 + (r - (rows - 1) / 2) * th / rows });
+    }
+    Phaser.Utils.Array.Shuffle(spots);
+    parts.forEach((c, i) => {
+      const s = spots[i];
+      c.home = { x: s.x + (Math.random() - 0.5) * U * 2, y: s.y + (Math.random() - 0.5) * U * 2, a: (Math.random() - 0.5) * 16 };
+      c.setPosition(c.home.x, -c.cut.h).setScale(sc).setAngle(c.home.a);
+      // Potongan jatuh ke nampan satu per satu.
+      this.tweens.add({ targets: c, y: c.home.y, duration: 500, delay: 80 * i, ease: "Bounce.easeOut", onStart: () => { if (i % 2 === 0) sfx.pop(); } });
+      this.bob(c, 600 + 80 * i);
+    });
+  }
+  bob(c, delay = 0){
+    if (c.bobT) c.bobT.stop();
+    const U = unit(this).U;
+    c.bobT = this.tweens.add({ targets: c, angle: c.home.a + (Math.random() < 0.5 ? 4 : -4), y: c.home.y - U * 0.8, duration: 1100 + Math.random() * 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay });
+  }
+
+  // ---------- seret ----------
+  lift(c){
+    if (this.done || this.busy || c.done){ c.held = false; return; }
+    this.idle.poke();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    c.held = true; c.wasDragged = true;
+    if (c.bobT){ c.bobT.stop(); c.bobT = null; }
+    this.tweens.killTweensOf(c);
+    c.setDepth(40);
+    this.tweens.add({ targets: c, scale: 1.06, angle: 0, duration: 140, ease: "Back.easeOut" });
+    c.shadow.setPosition(U2(this) * 1.2, U2(this) * 1.6);
+    sfx.pick();
+  }
+  moved(c){
+    // Petak sasaran berkilau saat potongan yang benar sudah dekat.
+    const near = c.real && Phaser.Math.Distance.Between(c.x, c.y, c.target.x, c.target.y) < c.cut.w * this.P.snap;
+    if (near !== c.near){ c.near = near; if (near) sfx.tick(); }
+  }
+  drop(c){
+    if (!c.held) return;
+    c.held = false;
+    c.shadow.setPosition(0, 0);
+    const P = this.P;
+    const d = Phaser.Math.Distance.Between(c.x, c.y, c.target.x, c.target.y);
+    const inFrame = Math.abs(c.x - this.fx) < this.F / 2 && Math.abs(c.y - this.fy) < this.F / 2;
+    if (c.real && d < Math.max(c.cut.w, c.cut.h) * P.snap) return this.place(c);
+    if (inFrame){
+      // Salah tempat atau bukan potongan gambar ini: potongannya menggeleng lalu pulang.
+      this.mistakes++;
+      sfx.boing();
+      this.mars.react("no");
+      this.talk(c.real ? pick(["Hmm, bukan di situ. Coba tempat lain!", "Hampir! Cari tempat yang pas."]) : pick([`Ups, itu potongan ${c.pic.name}!`, "Itu dari gambar lain, lho!"]), { force: true });
+      this.tweens.add({ targets: c, angle: { from: -10, to: 10 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => this.goHome(c) });
+      return;
+    }
+    this.goHome(c);
+  }
+  goHome(c){
+    this.tweens.add({ targets: c, x: c.home.x, y: c.home.y, angle: c.home.a, scale: this.trayScale, duration: 380, ease: "Back.easeOut", onComplete: () => { c.setDepth(20); this.bob(c); } });
+  }
+
+  // Ketuk saja (tanpa menyeret): potongan melompat dan petak tujuannya berkedip.
+  tapPiece(c){
+    if (this.done || this.busy) return;
+    this.idle.poke();
+    sfx.pop();
+    this.tweens.add({ targets: c, y: c.y - unit(this).U * 3, duration: 140, yoyo: true, ease: "Quad.easeOut" });
+    if (!c.real){ this.talk(`Ini potongan ${c.pic.name}. Bukan gambar ini!`, { force: true }); return; }
+    this.flashSlot(c);
+    this.talk("Seret ke bingkai, ya!", { interrupt: false });
+  }
+  flashSlot(c){
+    const U = unit(this).U, f = this.add.graphics().setDepth(5);
+    f.fillStyle(0xFFD23F, 0.55); f.fillRect(c.target.x - c.cut.w / 2, c.target.y - c.cut.h / 2, c.cut.w, c.cut.h);
+    f.lineStyle(U * 0.8, 0xFF8A1F, 1); f.strokeRect(c.target.x - c.cut.w / 2, c.target.y - c.cut.h / 2, c.cut.w, c.cut.h);
+    this.tweens.add({ targets: f, alpha: 0, duration: 300, yoyo: true, repeat: 1, onComplete: () => f.destroy() });
+  }
+
+  place(c){
+    const U = unit(this).U;
+    c.done = true; c.disableInteractive();
+    if (c.bobT){ c.bobT.stop(); c.bobT = null; }
+    this.tweens.killTweensOf(c);
+    c.setDepth(6);
+    c.shadow.setVisible(false);
+    this.tweens.add({ targets: c, x: c.target.x, y: c.target.y, angle: 0, scale: 1, duration: 160, ease: "Quad.easeOut", onComplete: () => {
+      // Klik! Potongan memantul kecil dan memercikkan bintang.
+      this.tweens.add({ targets: c, scale: 1.06, duration: 90, yoyo: true });
+      burst(this, c.x, c.y, U, COLOR.kuning, 6);
+    } });
+    sfx.snap();
+    this.placed++;
+    this.kid.react("happy");
+    if (this.placed >= this.need) return this.time.delayedCall(300, () => this.completePicture());
+    if (Math.random() < 0.45) this.talk(pick(["Klik! Pas!", "Pintar!", "Cocok!", "Hore, pas sekali!"]));
+  }
+
+  // ---------- gambar jadi dan hidup ----------
+  completePicture(){
+    const { U } = unit(this);
+    this.busy = true;
+    this.idle.poke();
+    const pic = this.pic, F = this.F;
+    // Potongan pengecoh terbang pergi.
+    for (const c of this.pieces) if (!c.done) this.tweens.add({ targets: c, y: c.y + unit(this).H, angle: 90, duration: 500, ease: "Quad.easeIn", onComplete: () => c.destroy() });
+    // Garis potongan menghilang: gambar utuh muncul di atasnya.
+    const full = this.add.container(this.fx, this.fy).setDepth(8);
+    const bg = this.add.graphics(); bg.fillStyle(pic.bg, 1); bg.fillRect(-F / 2, -F / 2, F, F);
+    const img = this.add.image(this.layout.x0 - F / 2 + this.layout.tw * this.layout.sc / 2, this.layout.y0 - F / 2 + this.layout.th * this.layout.sc, pic.key)
+      .setOrigin(0.5, 1).setScale(this.layout.sc);
+    full.add([bg, img]); full.setAlpha(0);
+    this.slotG.clear();
+    this.tweens.add({ targets: full, alpha: 1, duration: 250, onComplete: () => {
+      for (const c of this.pieces) if (c.done) c.destroy();
+      this.ghost.removeAll(true);
+    } });
+    const flash = this.add.rectangle(this.fx, this.fy, F, F, 0xffffff, 0.9).setDepth(9);
+    this.tweens.add({ targets: flash, alpha: 0, duration: 450, onComplete: () => flash.destroy() });
+    sfx.cheer(); confetti(this, U, 30);
+    this.dots.fill(this.round);
+    this.time.delayedCall(250, () => {
+      if (pic.happy) img.setTexture(pic.happy);
+      // Gambarnya hidup: melompat, memantul, berputar sedikit.
+      const by = img.y;
+      this.tweens.chain({ targets: img, tweens: [
+        { scaleY: this.layout.sc * 0.8, scaleX: this.layout.sc * 1.15, duration: 140, ease: "Quad.easeOut" },
+        { y: by - F * 0.18, scaleY: this.layout.sc * 1.1, scaleX: this.layout.sc * 0.92, duration: 260, ease: "Quad.easeOut" },
+        { y: by, scaleX: this.layout.sc, scaleY: this.layout.sc, duration: 240, ease: "Bounce.easeOut" },
+        { angle: -8, duration: 140, yoyo: true, repeat: 1 }
+      ] });
+      if (pic.meow) sfx.meow(); else sfx.pop();
+      speak(pick([`${cap(pic.name)}! Puzzlenya jadi!`, `Hore! Itu ${pic.name}!`, `Wah, ${pic.name}! Kamu hebat menyusun!`]), { interrupt: true });
+      this.mars.jump(this.mh * 0.3, { face: "happy" });
+      this.time.delayedCall(250, () => this.kid.jump(this.mh * 0.25, { face: "happy" }));
+    });
+    this.time.delayedCall(2300, () => {
+      this.round++;
+      if (this.round >= this.P.rounds) return this.finish(full);
+      this.tweens.add({ targets: full, x: full.x - unit(this).W, angle: -20, duration: 500, ease: "Back.easeIn", onComplete: () => full.destroy() });
+      this.time.delayedCall(400, () => this.startPicture());
+    });
+  }
+
+  finish(full){
+    if (this.done) return;
+    this.done = true;
+    this.idle.stop();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const stars = this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1;
+    this.tweens.add({ targets: full, scale: 1.08, angle: 4, duration: 300, yoyo: true, repeat: 1 });
+    endRound(this, "puzzle", stars, stars >= 2 ? "win" : "ok", { count: this.P.rounds, pieces: this.cols * this.rows }, 1300);
+  }
+
+  // ---------- petunjuk ----------
+  hint(){
+    if (this.done || this.busy) return;
+    const { U } = unit(this);
+    const c = this.pieces.find(o => o.real && !o.done && !o.held);
+    if (!c) return;
+    this.flashSlot(c);
+    this.talk(pick(["Seret potongan ini ke bingkai!", "Coba yang ini. Taruh di tempat yang berkedip!"]));
+    if (this.hand) this.hand.destroy();
+    const h = hintHand(this, U); this.hand = h;
+    h.setPosition(c.x, c.y);
+    this.tweens.add({ targets: h, x: c.target.x, y: c.target.y, duration: 1100, delay: 300, ease: "Sine.easeInOut", repeat: 1, repeatDelay: 400,
+      onRepeat: () => h.setPosition(c.x, c.y), onComplete: () => { if (this.hand === h){ h.destroy(); this.hand = null; } } });
+  }
+
+  leave(){ this.done = true; goTo(this, "levels", { mission: "puzzle" }); }
+
+  ujiStatus(){ return `puzzle t${this.tier} L${this.level} ${this.cols}x${this.rows} gambar=${this.pic ? this.pic.name : "-"} ronde=${this.round}/${this.P.rounds} pasang=${this.placed}/${this.need} sisa=${this.pieces.filter(o => !o.done).length} salah=${this.mistakes}`; }
+  ujiBot(){
+    if (this.done || this.busy) return;
+    const left = this.pieces.filter(o => !o.done);
+    // Sesekali menaruh pengecoh di bingkai, seperti anak sungguhan.
+    const fake = left.find(o => !o.real);
+    const c = fake && Math.random() < 0.15 ? fake : left.find(o => o.real);
+    if (!c) return;
+    this.lift(c);
+    c.setPosition(c.real ? c.target.x + 3 : this.fx, c.real ? c.target.y - 2 : this.fy);
+    this.drop(c);
+  }
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const U2 = scene => unit(scene).U;
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, PICS: { get: () => PICS, enumerable: true }, cutPieces: { get: () => cutPieces, enumerable: true }, Puzzle: { get: () => Puzzle, enumerable: true } });
+},
+"src/missions/pola.js": function(__exp, __req){
+// Misi Parade Pola: barisan buah, balon, kucing atau bentuk berbaris berpola dan berjalan masuk. Ada tempat kosong "?".
+// Anak mengetuk gelembung berisi benda yang tepat, benda itu melompat masuk ke barisan, lalu parade bernyanyi:
+// tiap benda melompat bergiliran dengan nadanya sendiri, jadi polanya terdengar seperti lagu.
+// Dari game lama Lanjutkan Pola, dibuat jadi parade yang hidup. Tidak ada gagal: salah pilih hanya mengurangi bintang.
+const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } = __req("src/core/ui.js");
+const { sfx, speak, pick, hush } = __req("src/core/audio.js");
+const { data, setupLevel } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo, drifting } = __req("src/core/anim.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// kinds: pola yang dipakai. choices: jumlah gelembung pilihan. gaps: tempat kosong. mid: kosong boleh di tengah.
+const TIERS = [
+  { kinds: ["ab"], choices: 2, gaps: 1, mid: false, rounds: 3, sets: ["balon", "buah"] },
+  { kinds: ["ab"], choices: 3, gaps: 1, mid: false, rounds: 4, sets: ["buah", "kucing", "balon"] },
+  { kinds: ["aab", "abb"], choices: 3, gaps: 1, mid: false, rounds: 4, sets: ["buah", "kucing", "balon", "bentuk"] },
+  { kinds: ["abc", "aabb"], choices: 3, gaps: 1, mid: true, rounds: 4, sets: ["buah", "balon", "bentuk"] },
+  { kinds: ["abc", "aab", "abb", "aabb"], choices: 4, gaps: 2, mid: true, rounds: 4, sets: ["buah", "balon", "bentuk", "kucing"] }
+];
+const STEP = P => P.choices < 4 ? { ...P, choices: P.choices + 1 } : { ...P, rounds: P.rounds + 1 };
+const UNITS = { ab: [0, 1], aab: [0, 0, 1], abb: [0, 1, 1], abc: [0, 1, 2], aabb: [0, 0, 1, 1] };
+// Kumpulan benda: tekstur dan nama yang diucapkan.
+const SETS = {
+  buah: [["fruit_jeruk", "jeruk"], ["fruit_apel", "apel"], ["fruit_pisang", "pisang"], ["fruit_anggur", "anggur"], ["fruit_pir", "pir"]],
+  balon: [["balloonN_merah", "balon merah"], ["balloonN_biru", "balon biru"], ["balloonN_kuning", "balon kuning"], ["balloonN_hijau", "balon hijau"], ["balloonN_ungu", "balon ungu"], ["balloonN_oranye", "balon oranye"]],
+  kucing: [["catOrange", "kucing oranye"], ["catWhite", "kucing putih"], ["catBlack", "kucing hitam"]],
+  bentuk: [["shapeC_bintang_kuning", "bintang kuning"], ["shapeC_hati_merah", "hati merah"], ["shapeC_lingkaran_biru", "lingkaran biru"], ["shapeC_kotak_hijau", "kotak hijau"], ["shapeC_bintang_ungu", "bintang ungu"]]
+};
+// Nada tiap jenis benda di barisan: A, B, C (do, mi, sol).
+const NOTE = [1, 3, 5];
+const LINE = COLOR.garis;
+
+// Susun satu soal: barisan berpola, letak tempat kosong, dan pilihan jawaban.
+function makePattern(P, rnd = Math.random){
+  const kind = P.kinds[Math.floor(rnd() * P.kinds.length)];
+  const unitArr = UNITS[kind], types = Math.max(...unitArr) + 1;
+  const len = Math.max(6, unitArr.length * 2 + (unitArr.length > 2 ? 1 : 0));
+  const seq = Array.from({ length: len }, (_, i) => unitArr[i % unitArr.length]);
+  const gaps = [];
+  if (P.mid && P.gaps > 1){
+    gaps.push(len - 1);
+    // Satu lagi di tengah, tidak di awal (anak perlu melihat polanya dulu).
+    const lo = unitArr.length, hi = len - 2;
+    gaps.unshift(lo + Math.floor(rnd() * (hi - lo + 1)));
+  } else if (P.mid && rnd() < 0.5){
+    const lo = unitArr.length;
+    gaps.push(lo + Math.floor(rnd() * (len - lo)));
+  } else gaps.push(len - 1);
+  return { kind, seq, gaps, types };
+}
+
+class Pola extends Phaser.Scene {
+  constructor(){ super("pola"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    setupLevel(this, "pola", TIERS, STEP);
+    this.firstTime = d.wins.pola === 0;
+    this.round = 0; this.mistakes = 0; this.done = false; this.busy = true; this.hand = null;
+    this.talk = talker(this, 3500);
+    wipeIn(this);
+
+    // Jalan parade: langit, awan, gedung warna-warni, bendera segitiga, jalan bergaris.
+    sky(this, 0x8ED8FF, 0xE6F7FF);
+    const clouds = [0.15, 0.5, 0.85].map((f, i) => { const c = fit(this.add.image(W * f, H * (0.1 + i * 0.05), "cloud"), U * (8 + i * 2)); c.speed = 1 + i * 0.5; return c; });
+    drifting(this, clouds, U);
+    const trackY = landscape ? H * 0.5 : H * 0.42;
+    this.trackY = trackY;
+    const g = this.add.graphics();
+    const cols = [0xFFB5CB, 0xFFE58A, 0xA6E38F, 0xBFE9FF, 0xD9C2FF, 0xFFC99A];
+    for (let i = 0, x = -U * 2; x < W; i++){
+      const bw = U * (12 + (i * 7) % 8), bh = U * (14 + (i * 11) % 14);
+      g.fillStyle(cols[i % cols.length], 1); g.fillRoundedRect(x, trackY - U * 4 - bh, bw, bh + U * 4, { tl: U * 2, tr: U * 2, bl: 0, br: 0 });
+      g.lineStyle(U * 0.45, LINE, 1); g.strokeRoundedRect(x, trackY - U * 4 - bh, bw, bh + U * 4, { tl: U * 2, tr: U * 2, bl: 0, br: 0 });
+      g.fillStyle(0xFFFFFF, 0.85);
+      for (let wy = trackY - bh + U * 1; wy < trackY - U * 8; wy += U * 6) for (let wx = x + U * 2.5; wx < x + bw - U * 3; wx += U * 5) g.fillRoundedRect(wx, wy, U * 2.6, U * 3, U * 0.6);
+      x += bw + U * 1.5;
+    }
+    g.fillStyle(0x8C93A8, 1); g.fillRect(0, trackY - U * 2, W, U * 14);
+    g.fillStyle(0xFFFFFF, 0.9); for (let x = U * 2; x < W; x += U * 10) g.fillRect(x, trackY + U * 4.5, U * 5, U * 1);
+    g.fillStyle(0xD7DCE6, 1); g.fillRect(0, trackY + U * 12, W, U * 2);
+    g.fillStyle(0x7ACB5F, 1); g.fillRect(0, trackY + U * 14, W, H);
+    // Bendera segitiga berayun di atas jalan.
+    const flags = this.add.container(0, 0).setDepth(2);
+    const fy = trackY - U * (landscape ? 26 : 30), fl = this.add.graphics();
+    fl.lineStyle(U * 0.4, LINE, 1); fl.beginPath(); fl.moveTo(0, fy);
+    for (let x = 0; x <= W; x += U * 4) fl.lineTo(x, fy + Math.sin(x / W * Math.PI) * U * 4); fl.strokePath();
+    flags.add(fl);
+    for (let x = U * 3, i = 0; x < W; x += U * 7, i++){
+      const y = fy + Math.sin(x / W * Math.PI) * U * 4, f = this.add.triangle(x, y, -U * 2.2, 0, U * 2.2, 0, 0, U * 4.5, [0xFF5A5A, 0xFFD23F, 0x3D8BFF, 0x6CCB5F, 0xA879F0][i % 5]).setOrigin(0.5, 0).setStrokeStyle(U * 0.3, LINE);
+      flags.add(f);
+      this.tweens.add({ targets: f, angle: { from: -8, to: 8 }, duration: 900 + i * 37, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
+
+    // Gelembung pilihan di bawah jalan.
+    this.choiceY = landscape ? H * 0.8 : H * 0.68;
+    this.landscape = landscape;
+    const mh = U * (landscape ? 22 : 17), footY = H * 0.97;
+    this.mars = rig(this, "mars", landscape ? U * 11 : U * 11, footY, mh).setDepth(10);
+    this.kid = rig(this, "kid", landscape ? W - U * 11 : W - U * 11, footY, mh * 0.8).setDepth(10);
+    this.mh = mh;
+    this.mars.hitArea(); this.mars.on("pointerdown", () => { this.mars.react("happy"); this.sayPattern(); });
+
+    this.dots = progressDots(this, this.P.rounds, "iconStar");
+    homeButton(this, () => this.leave());
+    this.idle = idleHint(this, () => this.hint(), 6000);
+    this.time.delayedCall(500, () => this.startRound());
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  // ---------- satu parade ----------
+  startRound(){
+    const { W, U } = unit(this);
+    const P = this.P;
+    const pat = makePattern(P);
+    // Pilih benda: satu kumpulan, beberapa jenis untuk pola, sisanya untuk pengecoh.
+    const setName = this.round === 0 && this.firstTime ? "buah" : pick(P.sets);
+    const pool = Phaser.Utils.Array.Shuffle(SETS[setName].slice());
+    if (setName === "buah" && this.firstTime && this.round === 0){ const j = pool.findIndex(x => x[1] === "jeruk"); if (j > 0) [pool[0], pool[j]] = [pool[j], pool[0]]; }
+    this.items = pool.slice(0, pat.types);
+    const outsiders = pool.slice(pat.types);
+    this.pat = pat; this.setName = setName;
+    this.gapsLeft = pat.gaps.slice();
+
+    const len = pat.seq.length, trackW = W - U * 10;
+    const s = Math.min(trackW / len * 0.9, U * 15);
+    this.s = s;
+    const parade = this.add.container(0, 0).setDepth(5);
+    this.parade = parade;
+    const x0 = W / 2 - (len - 1) * trackW / len / 2, step = trackW / len;
+    this.slots = pat.seq.map((t, i) => {
+      const x = x0 + i * step, y = this.trackY + U * 2;
+      const c = this.add.container(x, y);
+      if (pat.gaps.includes(i)){
+        // Tempat kosong: lingkaran putus-putus dan tanda tanya yang berdenyut.
+        const ring = this.add.graphics();
+        ring.fillStyle(0xFFFFFF, 0.65); ring.fillCircle(0, -s * 0.45, s * 0.46);
+        ring.lineStyle(U * 0.5, LINE, 1);
+        for (let k = 0; k < 16; k += 2){ ring.beginPath(); ring.arc(0, -s * 0.45, s * 0.46, k / 16 * Math.PI * 2, (k + 1) / 16 * Math.PI * 2); ring.strokePath(); }
+        const q = text(this, 0, -s * 0.45, "?", s * 0.55, "#FF8A1F", "#2B2350").setOrigin(0.5);
+        c.add([ring, q]); c.q = q; c.gap = true;
+        this.tweens.add({ targets: q, scale: 1.2, duration: 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      } else c.add(this.makeItem(t, s));
+      c.t = t; c.i = i;
+      parade.add(c);
+      return c;
+    });
+    // Barisan berjalan masuk dari kiri sambil melangkah.
+    parade.x = -W;
+    sfx.whoosh();
+    this.tweens.add({ targets: parade, x: 0, duration: 1300, ease: "Cubic.easeOut", onComplete: () => this.ready() });
+    this.marching = true;
+    this.march();
+
+    // Pilihan: semua jenis di pola, ditambah pengecoh dari kumpulan yang sama.
+    const opts = this.items.map((_, t) => t);
+    for (let k = 0; opts.length < P.choices && k < outsiders.length; k++) opts.push(-(k + 1));
+    this.outsiders = outsiders;
+    Phaser.Utils.Array.Shuffle(opts);
+    this.makeChoices(opts);
+  }
+
+  makeItem(t, s){
+    const [key] = t >= 0 ? this.items[t] : this.outsiders[-t - 1];
+    const img = fit(this.add.image(0, 0, key).setOrigin(0.5, 1), s * 0.9);
+    if (img.displayWidth > s * 0.95) img.setScale(img.scale * s * 0.95 / img.displayWidth);
+    return img;
+  }
+  nameOf(t){ return t >= 0 ? this.items[t][1] : this.outsiders[-t - 1][1]; }
+
+  // Langkah parade: tiap benda naik turun bergantian, seperti berbaris.
+  march(){
+    const U = unit(this).U;
+    if (this.marchT) this.marchT.remove();
+    let beat = 0;
+    this.marchT = this.time.addEvent({ delay: 330, loop: true, callback: () => {
+      beat++;
+      for (const c of this.slots || []){
+        if (c.gap || !c.list[0] || c.jumping) continue;
+        const up = (beat + c.i) % 2 === 0;
+        this.tweens.add({ targets: c.list[0], y: up ? -U * 1.2 : 0, angle: up ? -4 : 4, duration: 160, ease: "Sine.easeOut" });
+      }
+    } });
+  }
+
+  ready(){
+    if (this.done) return;
+    this.busy = false;
+    this.idle.poke();
+    if (this.round === 0) this.talk(this.firstTime ? "Paradenya datang! Ada yang hilang. Apa yang cocok di tanda tanya?" : "Ayo lanjutkan polanya!", { force: true });
+    this.time.delayedCall(this.round === 0 ? 2600 : 200, () => this.sayPattern());
+    if (this.firstTime && this.round === 0) this.time.delayedCall(5200, () => this.hint());
+  }
+
+  // Ucapkan barisan sampai tempat kosong pertama, sambil benda yang disebut melompat kecil.
+  sayPattern(){
+    if (this.done || !this.pat) return;
+    const gap = this.gapsLeft[0];
+    if (gap === undefined) return;
+    const names = [];
+    for (let i = 0; i < gap && names.length < 6; i++) names.push(this.nameOf(this.pat.seq[i]));
+    const start = Math.max(0, gap - names.length);
+    this.talk(names.join(", ") + ", ... apa berikutnya?", { force: true });
+    names.forEach((_, k) => this.time.delayedCall(k * 520, () => this.hop(this.slots[start + k])));
+  }
+  hop(c){
+    if (!c || c.gap || !c.list[0]) return;
+    const U = unit(this).U, img = c.list[0];
+    c.jumping = true;
+    this.tweens.add({ targets: img, y: -U * 4, duration: 150, yoyo: true, ease: "Quad.easeOut", onComplete: () => { c.jumping = false; } });
+  }
+
+  makeChoices(opts){
+    const { W, U } = unit(this);
+    if (this.choices) this.choices.forEach(b => b.destroy());
+    const n = opts.length, r = Math.min(U * 10, (W - U * 30) / n / 2.3);
+    const gapX = r * 2.5;
+    this.choices = opts.map((t, i) => {
+      const x = W / 2 + (i - (n - 1) / 2) * gapX, y = this.choiceY;
+      const b = this.add.container(x, y + U * 30).setDepth(12);
+      const bub = this.add.graphics();
+      bub.fillStyle(0xFFFFFF, 0.92); bub.fillCircle(0, 0, r);
+      bub.lineStyle(U * 0.6, LINE, 1); bub.strokeCircle(0, 0, r);
+      bub.fillStyle(0xFFFFFF, 1); bub.fillEllipse(-r * 0.42, -r * 0.5, r * 0.35, r * 0.2);
+      const img = this.makeItem(t, r * 1.3); img.y = r * 0.62;
+      b.add([bub, img]); b.t = t; b.img = img; b.r = r; b.hx = x; b.hy = y;
+      b.setSize(r * 2.2, r * 2.2).setInteractive({ useHandCursor: true });
+      b.on("pointerdown", () => this.choose(b));
+      this.tweens.add({ targets: b, y, duration: 500, delay: 900 + i * 110, ease: "Back.easeOut", onComplete: () => {
+        this.tweens.add({ targets: b, y: y - U * 1.4, duration: 1000 + i * 130, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      } });
+      return b;
+    });
+  }
+
+  choose(b){
+    if (this.done || this.busy || b.used) return;
+    this.idle.poke();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const gi = this.gapsLeft[0];
+    if (gi === undefined) return;
+    const want = this.pat.seq[gi];
+    if (b.t !== want){
+      // Salah: gelembung bergoyang, bendanya menggeleng.
+      this.mistakes++;
+      sfx.boing();
+      this.mars.react("no");
+      this.tweens.add({ targets: b, angle: { from: -12, to: 12 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => b.setAngle(0) });
+      this.tweens.add({ targets: b.img, scaleX: -b.img.scaleX, duration: 120, yoyo: true, repeat: 1 });
+      this.talk(pick([`Hmm, bukan ${this.nameOf(b.t)}. Dengarkan polanya lagi!`, "Coba lagi! Lihat urutannya, ya."]), { force: true });
+      this.time.delayedCall(1300, () => this.sayPattern());
+      return;
+    }
+    this.busy = true;
+    const U = unit(this).U, slot = this.slots[gi];
+    // Gelembung pecah, benda melompat melengkung ke tempat kosong.
+    sfx.pop();
+    burst(this, b.x, b.y, U, COLOR.kuning, 6);
+    const fly = this.makeItem(want, this.s);
+    fly.setPosition(b.x, b.y + b.r * 0.6).setDepth(30);
+    b.img.setVisible(false);
+    this.tweens.add({ targets: b, scale: 0, duration: 200, onComplete: () => { b.setScale(1); b.img.setVisible(true); } });
+    const tx = this.parade.x + slot.x, ty = this.parade.y + slot.y;
+    const mid = { x: (fly.x + tx) / 2, y: Math.min(fly.y, ty) - U * 18 };
+    const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(fly.x, fly.y), new Phaser.Math.Vector2(mid.x, mid.y), new Phaser.Math.Vector2(tx, ty));
+    const o = { t: 0 };
+    this.tweens.add({ targets: o, t: 1, duration: 550, ease: "Sine.easeInOut", onUpdate: () => { const p = curve.getPoint(o.t); fly.setPosition(p.x, p.y); fly.angle = o.t * 360; }, onComplete: () => {
+      fly.destroy();
+      this.tweens.killTweensOf(slot.q);
+      slot.removeAll(true);
+      const img = this.makeItem(want, this.s);
+      slot.add(img); slot.gap = false;
+      img.setScale(img.scale * 1.4);
+      this.tweens.add({ targets: img, scale: img.scale / 1.4, duration: 260, ease: "Back.easeOut" });
+      sfx.snap();
+      burst(this, tx, ty - this.s * 0.4, U, COLOR.oranye, 8);
+      this.kid.react("happy");
+      this.gapsLeft.shift();
+      if (this.gapsLeft.length){ this.busy = false; this.talk("Pintar! Masih ada satu lagi!", { force: true }); this.time.delayedCall(1200, () => this.sayPattern()); return; }
+      this.sing();
+    } });
+  }
+
+  // Polanya lengkap: parade bernyanyi. Tiap benda melompat bergiliran dengan nadanya.
+  sing(){
+    const { U, W } = unit(this);
+    this.talk(pick(["Hore! Polanya lengkap! Dengarkan lagunya!", "Pas sekali! Paradenya bernyanyi!"]), { force: true });
+    this.dots.fill(this.round);
+    const order = this.slots;
+    order.forEach((c, k) => this.time.delayedCall(900 + k * 260, () => {
+      sfx.count(NOTE[c.t] || 1);
+      this.hop(c);
+      if (c.list[0]) this.tweens.add({ targets: c.list[0], angle: { from: -15, to: 15 }, duration: 120, yoyo: true });
+    }));
+    const end = 900 + order.length * 260 + 300;
+    this.time.delayedCall(end, () => {
+      sfx.cheer(); confetti(this, U, 34);
+      this.mars.jump(this.mh * 0.3, { face: "happy" });
+      this.time.delayedCall(200, () => this.kid.jump(this.mh * 0.25, { face: "happy" }));
+    });
+    this.time.delayedCall(end + 900, () => {
+      // Parade berjalan keluar ke kanan.
+      this.choices.forEach((b, i) => this.tweens.add({ targets: b, y: b.y + U * 40, duration: 400, delay: i * 60, ease: "Back.easeIn" }));
+      const old = this.parade;
+      this.tweens.add({ targets: old, x: W * 1.1, duration: 1200, ease: "Cubic.easeIn", onComplete: () => old.destroy() });
+      sfx.whoosh();
+      this.round++;
+      if (this.round >= this.P.rounds) return this.time.delayedCall(700, () => this.finish());
+      this.time.delayedCall(900, () => this.startRound());
+    });
+  }
+
+  finish(){
+    if (this.done) return;
+    this.done = true;
+    this.idle.stop();
+    if (this.marchT) this.marchT.remove();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const stars = this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1;
+    speak(pick(["Semua parade lengkap! Kamu jago pola!", "Hebat! Kamu menemukan semua polanya!"]), { interrupt: true });
+    endRound(this, "pola", stars, stars >= 2 ? "win" : "ok", { count: this.P.rounds, kind: this.P.kinds[0] }, 1500);
+  }
+
+  hint(){
+    if (this.done || this.busy || !this.choices) return;
+    const U = unit(this).U;
+    const want = this.pat.seq[this.gapsLeft[0]];
+    const b = this.choices.find(o => o.t === want);
+    if (!b) return;
+    this.sayPattern();
+    if (this.hand) this.hand.destroy();
+    const h = hintHand(this, U); this.hand = h;
+    h.setPosition(b.x, b.y);
+    this.time.delayedCall(2600, () => { if (this.hand === h){ h.destroy(); this.hand = null; } });
+  }
+
+  leave(){ this.done = true; goTo(this, "levels", { mission: "pola" }); }
+
+  ujiStatus(){
+    const p = this.pat;
+    return `pola t${this.tier} L${this.level} ${p ? p.kind : "-"} ${this.setName || "-"} pola=${p ? p.seq.join("") : "-"} kosong=${this.gapsLeft ? this.gapsLeft.join(",") : "-"} pilihan=${this.choices ? this.choices.length : 0} ronde=${this.round}/${this.P.rounds} salah=${this.mistakes}`;
+  }
+  ujiBot(){
+    if (this.done || this.busy || !this.choices) return;
+    const want = this.pat.seq[this.gapsLeft[0]];
+    const wrong = this.choices.find(o => o.t !== want);
+    const b = wrong && Math.random() < 0.12 ? wrong : this.choices.find(o => o.t === want);
+    if (b) this.choose(b);
+  }
+}
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, UNITS: { get: () => UNITS, enumerable: true }, SETS: { get: () => SETS, enumerable: true }, makePattern: { get: () => makePattern, enumerable: true }, Pola: { get: () => Pola, enumerable: true } });
+},
+"src/missions/kartu.js": function(__exp, __req){
+// Misi Kartu Ingat: kartu dibagikan di meja, gambarnya dibuka sebentar, lalu ditutup. Anak membalik dua kartu.
+// Gambar yang sama: kedua kartu melompat, gambarnya hidup dan namanya diucapkan. Beda: kartu menggeleng lalu tertutup lagi.
+// Dari game lama Ingat Kartu (4 sampai 12 kartu), dibuat dengan kartu yang berbalik sungguhan dan gambar yang hidup.
+// Tidak ada gagal: kartu yang tidak cocok hanya mengurangi bintang.
+const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti } = __req("src/core/ui.js");
+const { sfx, speak, pick, hush, angka } = __req("src/core/audio.js");
+const { data, setupLevel } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo } = __req("src/core/anim.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+
+// pairs: pasangan kartu. preview: lama semua kartu dibuka di awal (ms). rounds: jumlah meja per level.
+const TIERS = [
+  { pairs: 2, preview: 2600, rounds: 2 },
+  { pairs: 3, preview: 2200, rounds: 2 },
+  { pairs: 4, preview: 1800, rounds: 2 },
+  { pairs: 5, preview: 1200, rounds: 1 },
+  { pairs: 6, preview: 0, rounds: 1 }
+];
+const STEP = P => P.preview > 0 ? { ...P, preview: Math.max(0, P.preview - 800) } : { ...P, pairs: P.pairs + 1 };
+const CARDS = [
+  { key: "fruit_jeruk", name: "jeruk" }, { key: "fruit_apel", name: "apel" }, { key: "fruit_pisang", name: "pisang" },
+  { key: "fruit_anggur", name: "anggur" }, { key: "fruit_pir", name: "pir" },
+  { key: "catOrange", happy: "catOrangeHappy", name: "kucing oranye", meow: true },
+  { key: "catWhite", happy: "catWhiteHappy", name: "kucing putih", meow: true },
+  { key: "catBlack", happy: "catBlackHappy", name: "kucing hitam", meow: true },
+  { key: "duck", happy: "duckHappy", name: "bebek" }, { key: "butterfly", name: "kupu-kupu" },
+  { key: "ball", name: "bola" }, { key: "balloonN_merah", name: "balon merah" }, { key: "balloonN_biru", name: "balon biru" },
+  { key: "sun", name: "matahari" }, { key: "tree", name: "pohon" }, { key: "marsHappy", name: "Super Mars" }
+];
+const LINE = COLOR.garis;
+
+// Kisi meja: jumlah kolom yang membuat kartu paling besar di area itu.
+function bestGrid(n, aw, ah, ratio = 1.3){
+  let best = null;
+  for (let cols = 1; cols <= n; cols++){
+    const rows = Math.ceil(n / cols), w = Math.min(aw / cols * 0.86, ah / rows * 0.86 / ratio);
+    if (!best || w > best.w) best = { cols, rows, w, h: w * ratio };
+  }
+  return best;
+}
+
+class Kartu extends Phaser.Scene {
+  constructor(){ super("kartu"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    setupLevel(this, "kartu", TIERS, STEP);
+    this.firstTime = d.wins.kartu === 0;
+    this.round = 0; this.misses = 0; this.done = false; this.busy = true; this.hand = null; this.cards = []; this.open = [];
+    this.talk = talker(this, 3500);
+    wipeIn(this);
+
+    // Ruang keluarga: dinding hangat, jendela bulan, meja kayu dengan taplak.
+    sky(this, 0xFFE9C9, 0xFFD9A8);
+    const g = this.add.graphics();
+    g.fillStyle(0xFFFFFF, 0.25); for (let x = 0; x < W; x += U * 8) g.fillRect(x, 0, U * 4, H);
+    const wx = landscape ? W * 0.88 : W * 0.85, wy = landscape ? H * 0.2 : U * 26;
+    g.fillStyle(0x2B3A7A, 1); g.fillRoundedRect(wx - U * 8, wy - U * 8, U * 16, U * 16, U * 2);
+    g.fillStyle(0xFFF2B0, 1); g.fillCircle(wx + U * 2, wy - U * 2, U * 3.5);
+    g.fillStyle(0x2B3A7A, 1); g.fillCircle(wx + U * 3.5, wy - U * 3, U * 3);
+    g.fillStyle(0xFFFFFF, 1); for (const [sx, sy] of [[-5, -4], [-2, 4], [4, 5]]) g.fillCircle(wx + U * sx, wy + U * sy, U * 0.5);
+    g.lineStyle(U * 0.8, 0xFFFFFF, 1); g.strokeRoundedRect(wx - U * 8, wy - U * 8, U * 16, U * 16, U * 2); g.lineBetween(wx, wy - U * 8, wx, wy + U * 8); g.lineBetween(wx - U * 8, wy, wx + U * 8, wy);
+    g.lineStyle(U * 0.5, LINE, 1); g.strokeRoundedRect(wx - U * 8.4, wy - U * 8.4, U * 16.8, U * 16.8, U * 2);
+
+    let area;
+    if (landscape) area = { x0: W * 0.2, y0: H * 0.17, x1: W * 0.84, y1: H * 0.96 };
+    else area = { x0: U * 4, y0: U * 19, x1: W - U * 4, y1: H * 0.8 };
+    this.area = area;
+    // Meja: taplak kotak-kotak di bawah kartu.
+    const t = this.add.graphics();
+    t.fillStyle(0xC98A4B, 1); t.fillRoundedRect(area.x0 - U * 2, area.y0 - U * 1, area.x1 - area.x0 + U * 4, area.y1 - area.y0 + U * 1, U * 3);
+    t.fillStyle(0xFFF4E0, 1); t.fillRoundedRect(area.x0, area.y0 + U, area.x1 - area.x0, area.y1 - area.y0 - U * 2, U * 2);
+    t.fillStyle(0xFFB5B5, 0.45);
+    for (let x = area.x0, i = 0; x < area.x1; x += U * 5, i++) t.fillRect(x, area.y0 + U, U * 2.5, area.y1 - area.y0 - U * 2);
+    for (let y = area.y0 + U, i = 0; y < area.y1 - U; y += U * 5, i++) t.fillRect(area.x0, y, area.x1 - area.x0, U * 2.5);
+    t.lineStyle(U * 0.5, LINE, 1); t.strokeRoundedRect(area.x0 - U * 2, area.y0 - U * 1, area.x1 - area.x0 + U * 4, area.y1 - area.y0 + U * 1, U * 3);
+
+    const mh = U * (landscape ? 24 : 15), footY = landscape ? H * 0.97 : H * 0.985;
+    this.mars = rig(this, "mars", landscape ? U * 11 : W * 0.2, footY, mh).setDepth(10);
+    this.kid = rig(this, "kid", landscape ? W - U * 10 : W * 0.8, footY, mh * 0.8).setDepth(10);
+    this.mh = mh;
+    this.mars.hitArea(); this.mars.on("pointerdown", () => { this.mars.react("happy"); this.talk("Cari dua gambar yang sama!", { force: true }); });
+
+    this.dots = progressDots(this, this.P.rounds, "iconStar");
+    homeButton(this, () => this.leave());
+    this.idle = idleHint(this, () => this.hint(), 7000);
+    this.time.delayedCall(500, () => this.deal());
+    onResize(this, () => this.scene.restart());
+    this.events.once("shutdown", () => hush());
+  }
+
+  // ---------- membagikan kartu ----------
+  deal(){
+    const { U } = unit(this);
+    const P = this.P, a = this.area;
+    let pool = Phaser.Utils.Array.Shuffle(CARDS.slice());
+    if (this.firstTime && this.round === 0){ pool = [CARDS[0], ...pool.filter(o => o !== CARDS[0])]; }
+    const pics = pool.slice(0, P.pairs);
+    const deck = Phaser.Utils.Array.Shuffle([...pics, ...pics]);
+    const grid = bestGrid(deck.length, a.x1 - a.x0, a.y1 - a.y0);
+    this.cw = grid.w; this.ch = grid.h;
+    const cellW = (a.x1 - a.x0) / grid.cols, cellH = (a.y1 - a.y0) / grid.rows;
+    this.found = 0; this.open = [];
+    this.cards = deck.map((pic, i) => {
+      const r = Math.floor(i / grid.cols), k = i % grid.cols, inRow = Math.min(grid.cols, deck.length - r * grid.cols);
+      const x = (a.x0 + a.x1) / 2 + (k - (inRow - 1) / 2) * cellW, y = a.y0 + cellH * (r + 0.5);
+      const c = this.makeCard(pic, x, y);
+      // Kartu meluncur dari tumpukan di tangan Mars ke meja.
+      c.setPosition(this.mars.x, this.mars.y - this.mh * 0.5).setScale(0.3).setAngle(-30);
+      this.tweens.add({ targets: c, x, y, scale: 1, angle: (Math.random() - 0.5) * 6, duration: 420, delay: 120 * i, ease: "Cubic.easeOut", onStart: () => sfx.whoosh() });
+      return c;
+    });
+    const dealt = 120 * deck.length + 450;
+    if (this.round === 0) this.talk(this.firstTime ? "Ayo main kartu ingat! Cari dua gambar yang sama." : pick(["Kartunya dibagikan! Siap mengingat?", "Ayo cari pasangannya!"]), { force: true });
+    if (P.preview > 0){
+      // Semua kartu dibuka sebentar: anak mengingat letaknya.
+      this.time.delayedCall(dealt, () => {
+        this.cards.forEach((c, i) => this.time.delayedCall(i * 40, () => this.flip(c, true, true)));
+        this.talk("Ingat-ingat, ya!", { force: true });
+      });
+      this.time.delayedCall(dealt + 400 + P.preview, () => {
+        this.cards.forEach((c, i) => this.time.delayedCall(i * 40, () => this.flip(c, false, true)));
+        this.time.delayedCall(450, () => this.start());
+      });
+    } else this.time.delayedCall(dealt, () => this.start());
+  }
+  start(){
+    this.busy = false;
+    this.idle.poke();
+    if (this.firstTime && this.round === 0) this.time.delayedCall(800, () => this.hint());
+  }
+
+  makeCard(pic, x, y){
+    const U = unit(this).U, w = this.cw, h = this.ch;
+    const c = this.add.container(x, y).setDepth(5);
+    const shadow = this.add.graphics(); shadow.fillStyle(LINE, 0.18); shadow.fillRoundedRect(-w / 2 + U * 0.6, -h / 2 + U, w, h, U * 2);
+    // Punggung kartu: oranye dengan bintang dan titik.
+    const back = this.add.container(0, 0);
+    const bg = this.add.graphics();
+    bg.fillStyle(0xFF8A1F, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, U * 2);
+    bg.fillStyle(0xFFB347, 1); for (let yy = -h / 2 + w * 0.15; yy < h / 2; yy += w * 0.3) for (let xx = -w / 2 + w * 0.15; xx < w / 2; xx += w * 0.3) bg.fillCircle(xx, yy, w * 0.05);
+    bg.lineStyle(U * 0.5, 0xFFFFFF, 1); bg.strokeRoundedRect(-w / 2 + U * 1.2, -h / 2 + U * 1.2, w - U * 2.4, h - U * 2.4, U * 1.4);
+    bg.lineStyle(U * 0.55, LINE, 1); bg.strokeRoundedRect(-w / 2, -h / 2, w, h, U * 2);
+    const st = this.add.star(0, 0, 5, w * 0.13, w * 0.28, 0xFFD23F).setStrokeStyle(U * 0.45, LINE);
+    back.add([bg, st]);
+    this.tweens.add({ targets: st, angle: 360, duration: 6000 + Math.random() * 2000, repeat: -1 });
+    // Muka kartu: putih dengan gambar.
+    const face = this.add.container(0, 0).setVisible(false);
+    const fg = this.add.graphics();
+    fg.fillStyle(0xFFFFFF, 1); fg.fillRoundedRect(-w / 2, -h / 2, w, h, U * 2);
+    fg.lineStyle(U * 0.55, LINE, 1); fg.strokeRoundedRect(-w / 2, -h / 2, w, h, U * 2);
+    const img = fit(this.add.image(0, 0, pic.key), Math.min(h * 0.62, w * 0.9));
+    if (img.displayWidth > w * 0.85) img.setScale(img.scale * w * 0.85 / img.displayWidth);
+    face.add([fg, img]);
+    c.add([shadow, back, face]);
+    c.back = back; c.face = face; c.img = img; c.pic = pic; c.up = false; c.matched = false;
+    c.setSize(w, h).setInteractive({ useHandCursor: true });
+    c.on("pointerdown", () => this.tap(c));
+    // Kartu tertutup bernapas pelan supaya meja terasa hidup.
+    c.breath = this.tweens.add({ targets: back, scale: 1.025, duration: 1100 + Math.random() * 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: Math.random() * 900 });
+    return c;
+  }
+
+  // Membalik kartu: menyempit, ganti sisi, melebar lagi.
+  flip(c, up, quiet){
+    if (!c.active || c.up === up) return;
+    c.up = up;
+    if (!quiet) sfx.pick();
+    const lift = unit(this).U * 2;
+    this.tweens.add({ targets: c, scaleX: 0, y: c.y - lift, duration: 120, ease: "Quad.easeIn", onComplete: () => {
+      c.back.setVisible(!up); c.face.setVisible(up);
+      this.tweens.add({ targets: c, scaleX: 1, y: c.y + lift, duration: 140, ease: "Quad.easeOut" });
+    } });
+  }
+
+  tap(c){
+    if (this.done || this.busy || c.up || c.matched || this.open.length >= 2) return;
+    this.idle.poke();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    c.seen = true;
+    this.flip(c, true);
+    this.open.push(c);
+    if (this.open.length === 1){ if (this.firstTime && Math.random() < 0.5) this.talk(`${cap(c.pic.name)}! Mana yang sama?`); return; }
+    const [a, b] = this.open;
+    this.busy = true;
+    if (a.pic === b.pic) this.time.delayedCall(350, () => this.match(a, b));
+    else this.time.delayedCall(950, () => this.miss(a, b));
+  }
+
+  match(a, b){
+    const U = unit(this).U;
+    this.open = []; this.found++;
+    for (const c of [a, b]){
+      c.matched = true; c.disableInteractive(); c.setDepth(8);
+      this.tweens.add({ targets: c, y: c.y - U * 4, scale: 1.12, duration: 200, yoyo: true, ease: "Quad.easeOut" });
+      burst(this, c.x, c.y, U, COLOR.kuning, 7);
+      // Gambarnya hidup: wajah gembira, bergoyang.
+      if (c.pic.happy) c.img.setTexture(c.pic.happy);
+      this.tweens.add({ targets: c.img, angle: { from: -10, to: 10 }, duration: 260, yoyo: true, repeat: 3, ease: "Sine.easeInOut", onComplete: () => c.img.setAngle(0) });
+      // Bingkai emas tanda sudah ketemu.
+      const gl = this.add.graphics(); gl.lineStyle(U * 0.9, 0xFFD23F, 1); gl.strokeRoundedRect(-this.cw / 2 - U * 0.6, -this.ch / 2 - U * 0.6, this.cw + U * 1.2, this.ch + U * 1.2, U * 2.4);
+      c.addAt(gl, 1);
+    }
+    sfx.snap();
+    if (a.pic.meow) this.time.delayedCall(200, () => sfx.meow());
+    this.kid.react("happy");
+    const pairs = this.P.pairs;
+    if (this.found >= pairs) return this.time.delayedCall(600, () => this.boardDone());
+    this.talk(pick([`Dua ${a.pic.name}! Cocok!`, `Hore, ${a.pic.name} ketemu temannya!`, "Sama! Pintar!"]), { force: true });
+    this.time.delayedCall(450, () => { this.busy = false; });
+  }
+
+  miss(a, b){
+    this.misses++;
+    this.open = [];
+    sfx.boing();
+    for (const c of [a, b]) this.tweens.add({ targets: c, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
+    if (Math.random() < 0.35) this.mars.react("no");
+    if (this.misses % 3 === 1) this.talk(pick(["Belum sama. Ingat letaknya, ya!", "Hmm, beda. Coba lagi!"]), { force: true });
+    this.time.delayedCall(320, () => { this.flip(a, false, true); this.flip(b, false, true); });
+    this.time.delayedCall(650, () => { this.busy = false; });
+  }
+
+  // Semua pasangan ketemu: kartu melompat bergelombang, lalu terbang dari meja.
+  boardDone(){
+    const { U, H } = unit(this);
+    this.dots.fill(this.round);
+    sfx.cheer(); confetti(this, U, 36);
+    speak(pick(["Semua kartu ketemu pasangannya!", `Hore! ${cap(angka(this.P.pairs))} pasang ketemu semua!`]), { interrupt: true });
+    this.mars.jump(this.mh * 0.3, { face: "happy" });
+    this.time.delayedCall(200, () => this.kid.jump(this.mh * 0.25, { face: "happy" }));
+    this.cards.forEach((c, i) => this.time.delayedCall(i * 70, () => { sfx.count(Math.min(10, i + 1)); this.tweens.add({ targets: c, y: c.y - U * 5, duration: 160, yoyo: true, ease: "Quad.easeOut" }); }));
+    const wait = this.cards.length * 70 + 1300;
+    this.time.delayedCall(wait, () => {
+      this.round++;
+      this.cards.forEach((c, i) => this.tweens.add({ targets: c, y: H + this.ch, angle: (i % 2 ? 1 : -1) * 40, duration: 500, delay: i * 40, ease: "Back.easeIn", onComplete: () => c.destroy() }));
+      if (this.round >= this.P.rounds) return this.time.delayedCall(500, () => this.finish());
+      this.time.delayedCall(700, () => this.deal());
+    });
+  }
+
+  finish(){
+    if (this.done) return;
+    this.done = true;
+    this.idle.stop();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const per = this.P.pairs * this.P.rounds;
+    const stars = this.misses <= per ? 3 : this.misses <= per * 2 ? 2 : 1;
+    endRound(this, "kartu", stars, stars >= 2 ? "win" : "ok", { count: per, pairs: this.P.pairs }, 1200);
+  }
+
+  // Petunjuk: satu kartu dari pasangan yang belum ketemu berkilau dan sedikit mengintip.
+  hint(){
+    if (this.done || this.busy) return;
+    const U = unit(this).U;
+    const first = this.open[0];
+    const c = first ? this.cards.find(o => o !== first && o.pic === first.pic) : this.cards.find(o => !o.matched);
+    if (!c) return;
+    this.talk(first ? `Di mana ${first.pic.name} yang satu lagi?` : "Ketuk satu kartu!", { force: true });
+    if (first){
+      // Kartu pasangannya mengintip sebentar (terbuka sedikit lalu tertutup).
+      this.tweens.add({ targets: c, scaleX: 0.15, duration: 150, yoyo: true, hold: 300, onYoyo: () => { c.face.setVisible(true); c.back.setVisible(false); }, onComplete: () => { if (!c.up){ c.face.setVisible(false); c.back.setVisible(true); } } });
+    }
+    if (this.hand) this.hand.destroy();
+    const h = hintHand(this, U); this.hand = h; h.setPosition(c.x, c.y);
+    this.time.delayedCall(2400, () => { if (this.hand === h){ h.destroy(); this.hand = null; } });
+  }
+
+  leave(){ this.done = true; goTo(this, "levels", { mission: "kartu" }); }
+
+  ujiStatus(){ return `kartu t${this.tier} L${this.level} pasang=${this.found || 0}/${this.P.pairs} kartu=${this.cards.length} ronde=${this.round}/${this.P.rounds} salah=${this.misses} buka=${this.open.length}`; }
+  ujiBot(){
+    if (this.done || this.busy) return;
+    const left = this.cards.filter(c => !c.matched && !c.up);
+    if (!left.length) return;
+    if (this.open.length === 0) return this.tap(left[0]);
+    const a = this.open[0];
+    const mate = left.find(c => c.pic === a.pic);
+    const other = left.find(c => c.pic !== a.pic);
+    this.tap(other && Math.random() < 0.25 ? other : mate);
+  }
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, CARDS: { get: () => CARDS, enumerable: true }, bestGrid: { get: () => bestGrid, enumerable: true }, Kartu: { get: () => Kartu, enumerable: true } });
 }
 };
 const __cache = {};

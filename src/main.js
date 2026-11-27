@@ -17,6 +17,9 @@ import { Gigi } from "./missions/gigi.js";
 import { Umpet } from "./missions/umpet.js";
 import { Warna } from "./missions/warna.js";
 import { Gambar } from "./missions/gambar.js";
+import { Puzzle } from "./missions/puzzle.js";
+import { Pola } from "./missions/pola.js";
+import { Kartu } from "./missions/kartu.js";
 import { setup as setupUji } from "./core/testbot.js";
 import { installJuice } from "./core/juice.js";
 import { missionFlair } from "./core/cheer.js";
@@ -43,7 +46,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Celebrate, Album]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Celebrate, Album]
 });
 
 let t = null;

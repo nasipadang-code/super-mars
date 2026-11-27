@@ -429,6 +429,71 @@ const BUILD = {
     };
     scene.events.on("update", tick); scene.events.once("shutdown", () => scene.events.off("update", tick));
     return { poke(){ sfx.scribble(); rate = 4; burst(scene, c.x, c.y - s * 0.5, s * 0.08, 0x3D8BFF, 8); } };
+  },
+  puzzle(scene, c, s){
+    pad(scene, c, s, 0x6CCB5F);
+    // Empat keping puzzle besar yang saling mengunci; satu keping melayang lepas lalu kembali ke tempatnya.
+    const lw = Math.max(2, s * 0.018), q = s * 0.2, ox = -q, oy = -s * 0.62;
+    const cols = [0xFF8A1F, 0x3D8BFF, 0xFFD23F, 0xFF8FB1];
+    const piece = (col) => { const g = scene.add.graphics(); g.fillStyle(col, 1); g.fillRoundedRect(-q / 2, -q / 2, q, q, q * 0.12); g.fillCircle(q / 2, 0, q * 0.17); g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-q / 2, -q / 2, q, q, q * 0.12); return g; };
+    const ps = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b], i) => { const g = piece(cols[i]); g.setPosition(ox + q / 2 + a * q, oy + q / 2 + b * q); g.hx = g.x; g.hy = g.y; c.add(g); return g; });
+    const face = scene.add.graphics(); face.fillStyle(LINE, 1); face.fillCircle(-q * 0.35, oy + q * 0.95, s * 0.015); face.fillCircle(q * 0.35, oy + q * 0.95, s * 0.015);
+    face.lineStyle(lw, LINE, 1); face.beginPath(); face.arc(0, oy + q * 1.1, q * 0.25, 0.3, Math.PI - 0.3); face.strokePath(); c.add(face);
+    const loose = ps[3];
+    const ev = scene.time.addEvent({ delay: 2400, loop: true, callback: () => {
+      if (!loose.active) return;
+      scene.tweens.chain({ targets: loose, tweens: [
+        { x: loose.hx + q * 0.9, y: loose.hy - q * 0.8, angle: 25, duration: 500, ease: "Sine.easeOut" },
+        { x: loose.hx, y: loose.hy, angle: 0, duration: 400, delay: 500, ease: "Back.easeIn" }
+      ] });
+    } });
+    c.once("destroy", () => ev.remove());
+    return { poke(){
+      sfx.snap();
+      ps.forEach((g, i) => scene.tweens.add({ targets: g, x: g.hx + (i % 2 ? 1 : -1) * q * 0.5, y: g.hy + (i < 2 ? -1 : 1) * q * 0.5, duration: 180, yoyo: true, hold: 120, ease: "Quad.easeOut" }));
+      burst(scene, c.x, c.y - s * 0.45, s * 0.08, 0x6CCB5F, 8);
+    } };
+  },
+  pola(scene, c, s){
+    pad(scene, c, s, 0xA879F0);
+    // Barisan kecil berpola (merah, kuning, merah, kuning) berbaris naik turun di atas panggung.
+    const lw = Math.max(2, s * 0.018), cols = [0xFF5A5A, 0xFFD23F, 0xFF5A5A, 0xFFD23F, 0x3D8BFF];
+    const g = scene.add.graphics(); g.fillStyle(0xA879F0, 1); g.fillRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); c.add(g);
+    const beads = cols.map((col, i) => {
+      const b = scene.add.container(-s * 0.32 + i * s * 0.16, -s * 0.3);
+      const shape = i === 4 ? scene.add.text(0, 0, "?", { fontFamily: "sans-serif", fontSize: Math.round(s * 0.16) + "px", fontStyle: "bold", color: "#3D8BFF", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5)
+        : scene.add.circle(0, 0, s * 0.065, col).setStrokeStyle(lw, LINE);
+      b.add(shape); c.add(b); return b;
+    });
+    let beat = 0;
+    const ev = scene.time.addEvent({ delay: 380, loop: true, callback: () => {
+      beat++;
+      beads.forEach((b, i) => { if (b.active) scene.tweens.add({ targets: b, y: -s * 0.3 - ((beat + i) % 2 ? s * 0.06 : 0), duration: 170, ease: "Sine.easeOut" }); });
+    } });
+    c.once("destroy", () => ev.remove());
+    return { poke(){
+      beads.forEach((b, i) => scene.time.delayedCall(i * 110, () => { if (!b.active) return; sfx.count([1, 3, 1, 3, 5][i]); scene.tweens.add({ targets: b, y: -s * 0.5, duration: 140, yoyo: true, ease: "Quad.easeOut" }); }));
+    } };
+  },
+  kartu(scene, c, s){
+    pad(scene, c, s, 0xFF8A1F);
+    // Tiga kartu berdiri; kartu tengah berbalik bergantian memperlihatkan jeruk.
+    const lw = Math.max(2, s * 0.018), w = s * 0.2, h = s * 0.27;
+    const card = (x, ang) => {
+      const k = scene.add.container(x, -s * 0.38).setAngle(ang);
+      const back = scene.add.graphics(); back.fillStyle(0xFF8A1F, 1); back.fillRoundedRect(-w / 2, -h / 2, w, h, w * 0.12); back.lineStyle(lw, LINE, 1); back.strokeRoundedRect(-w / 2, -h / 2, w, h, w * 0.12);
+      back.fillStyle(0xFFD23F, 1); back.fillCircle(0, 0, w * 0.18);
+      const face = scene.add.container(0, 0).setVisible(false);
+      const fg = scene.add.graphics(); fg.fillStyle(0xFFFFFF, 1); fg.fillRoundedRect(-w / 2, -h / 2, w, h, w * 0.12); fg.lineStyle(lw, LINE, 1); fg.strokeRoundedRect(-w / 2, -h / 2, w, h, w * 0.12);
+      face.add([fg, fit(scene.add.image(0, 0, "fruit_jeruk"), w * 0.75)]);
+      k.add([back, face]); k.back = back; k.face = face; c.add(k); return k;
+    };
+    const cards = [card(-s * 0.22, -12), card(s * 0.22, 12), card(0, 0)];
+    const flip = k => { if (!k.active) return; scene.tweens.add({ targets: k, scaleX: 0, duration: 140, yoyo: true, onYoyo: () => { const up = !k.face.visible; k.face.setVisible(up); k.back.setVisible(!up); } }); };
+    let n = 0;
+    const ev = scene.time.addEvent({ delay: 1500, loop: true, callback: () => flip(cards[n++ % 3]) });
+    c.once("destroy", () => ev.remove());
+    return { poke(){ sfx.pick(); cards.forEach((k, i) => scene.time.delayedCall(i * 120, () => flip(k))); } };
   }
 };
 
