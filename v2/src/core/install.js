@@ -14,6 +14,7 @@ export function registerSW(){
 export function installState(){
   const standalone = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
   if (installed || standalone) return "terpasang";
+  if (new URLSearchParams(location.search).get("pasang") === "manual") return "manual"; // uji
   return deferred ? "siap" : "manual";
 }
 

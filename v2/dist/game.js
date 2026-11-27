@@ -2873,7 +2873,10 @@ class City extends Phaser.Scene {
     };
     const inst = this.pill(W / 2, iy, bw, rowH, installLabel, () => installState() === "terpasang" ? COLOR.hijau : COLOR.kuning, () => {
       const st = installState();
-      if (st === "siap") promptInstall().then(() => { tip = ""; if (inst.active) inst.redraw(); });
+      if (st === "siap"){
+        tip = "Ikuti jendela pemasangan yang muncul";
+        promptInstall().then(ok => { tip = ok ? "Terpasang! Cari ikon Super Mars di layar HP" : ""; if (inst.active) inst.redraw(); });
+      }
       else if (st === "manual") tip = isIOS() ? "Ketuk tombol Bagikan, lalu Tambah ke Layar Utama" : "Buka menu browser (titik tiga), lalu Instal aplikasi";
     });
     layer.add(inst);
@@ -3382,6 +3385,7 @@ function registerSW(){
 function installState(){
   const standalone = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
   if (installed || standalone) return "terpasang";
+  if (new URLSearchParams(location.search).get("pasang") === "manual") return "manual"; // uji
   return deferred ? "siap" : "manual";
 }
 
