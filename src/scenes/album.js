@@ -53,7 +53,7 @@ export class Album extends Phaser.Scene {
 
     // Stiker yang sudah ditempel sebelumnya.
     for (const p of d.album) this.place(p.i, p.x * W, p.y * trayTop, p.s, p.r, false);
-    lively(this, () => this.placed, { every: 1500, height: 2.5 });
+    lively(this, () => this.placed.filter(c => !c.busy && !(this.drag && this.drag.c === c)), { every: 1500, height: 2.5 });
 
     this.drawTray(trayTop, trayH);
     this.input.on("pointermove", p => this.moveDrag(p));
@@ -93,6 +93,7 @@ export class Album extends Phaser.Scene {
     const base = U * 17;
     const c = this.sticker(i, base).setPosition(x, y).setAngle(r).setDepth(40);
     c.ss = s; c.setScale(s);
+    if (this.trayTop) this.keepIn(c);
     c.setInteractive(new Phaser.Geom.Rectangle(0, 0, c.w, c.h), Phaser.Geom.Rectangle.Contains);
     c.on("pointerdown", p => this.startDrag(c, p, false));
     this.placed.push(c);
@@ -104,6 +105,14 @@ export class Album extends Phaser.Scene {
       if (this.placed.length > MAX_PLACED) this.unstick(this.placed[0]);
     }
     return c;
+  }
+
+  // Stiker utuh di dalam papan: tidak terpotong tepi layar dan tidak masuk ke laci.
+  keepIn(c){
+    const { W, U } = unit(this);
+    const hw = c.w * (c.ss || 1) / 2, hh = c.h * (c.ss || 1) / 2;
+    c.x = Phaser.Math.Clamp(c.x, hw + U, W - hw - U);
+    c.y = Phaser.Math.Clamp(c.y, hh + U, Math.max(hh + U, this.trayTop - hh * 0.6));
   }
 
   unstick(c){
@@ -140,7 +149,7 @@ export class Album extends Phaser.Scene {
     const arrow = U * 11, room = W - U * 6 - arrow * 2;
     // Paling sedikit empat stiker per halaman, supaya di HP tegak tidak terlalu banyak halaman.
     const slot = Math.min(h * 0.74, U * 20, room / (4 * 1.08));
-    const per = Math.max(1, Math.floor(room / (slot * 1.08)));
+    const per = Math.max(1, Math.floor(room / (slot * 1.08) + 0.01));
     this.per = per; this.slot = slot; this.trayY = top + U * 0.5 + h * 0.52;
     const pages = Math.ceil(this.count / per);
     if (pages > 1){
@@ -195,6 +204,13 @@ export class Album extends Phaser.Scene {
   startDrag(c, p){
     if (this.drag) return;
     this.tweens.killTweensOf(c);
+    if (c.busy){
+      // Stiker sedang beraksi: hentikan aksinya dan kembalikan ke tempatnya dulu, baru ditarik.
+      c.playId = (c.playId || 0) + 1; c.busy = false;
+      if (c.proxy){ c.proxy.stop(); c.proxy = null; }
+      const S = STICKERS[c.si]; if (S.h) c.img.setTexture(S.k);
+      if (c.home){ c.setPosition(c.home.x, c.home.y); c.angle = c.home.a; }
+    }
     c.__hop = false; c.setScale(c.ss);
     c.setDepth(500);
     this.drag = { c, dx: c.x - p.x, dy: c.y - p.y, fromTray: false, x0: p.x, y0: p.y, t0: this.time.now };
@@ -225,15 +241,19 @@ export class Album extends Phaser.Scene {
       this.play(c);
       return;
     }
+    if (dr.fromTray && !dr.moved && this.time.now - dr.t0 < 450){
+      // Anak hanya mengetuk stiker di laci: stiker terbang sendiri ke tempat kosong di papan.
+      this.flyToBoard(c);
+      return;
+    }
     if (c.y > this.trayTop - U * 3){
       // Kembali ke laci.
       if (dr.fromTray){ this.tweens.add({ targets: c, scale: 0, alpha: 0, duration: 200, onComplete: () => c.destroy() }); sfx.soft(); }
       else { this.unstick(c); this.saveAlbum(); }
       return;
     }
-    c.x = Phaser.Math.Clamp(c.x, U * 4, W - U * 4);
-    c.y = Phaser.Math.Clamp(c.y, U * 4, this.trayTop - U * 4);
     c.ss = c.ss || 1;
+    this.keepIn(c);
     if (dr.fromTray){
       this.placed.push(c);
       c.setScale(c.ss * 1.35);
@@ -246,6 +266,46 @@ export class Album extends Phaser.Scene {
       sfx.tap();
     }
     this.saveAlbum();
+  }
+
+  // Cari tempat paling lapang di papan (jauh dari stiker lain, Mars dan Super L), lalu terbangkan stiker ke sana.
+  freeSpot(){
+    const { W, U } = unit(this);
+    const others = this.placed.filter(o => o.active).map(o => [o.x, o.y]).concat([[this.mars.x, this.mars.y - this.mars.rigH * 0.5], [this.kid.x, this.kid.y - this.kid.rigH * 0.5]]);
+    let best = null, bestD = -1;
+    for (let k = 0; k < 24; k++){
+      const x = Phaser.Math.Between(U * 12, W - U * 12), y = Phaser.Math.Between(U * 24, Math.max(U * 26, this.trayTop - U * 12));
+      const d = others.length ? Math.min(...others.map(([ox, oy]) => Math.hypot(ox - x, oy - y))) : 1e9;
+      if (d > bestD){ bestD = d; best = { x, y }; }
+    }
+    return best;
+  }
+  flyToBoard(c){
+    const { U } = unit(this);
+    const to = this.freeSpot();
+    const x0 = c.x, y0 = c.y, top = Math.min(y0, to.y) - U * 18, t = { k: 0 }, spin = Phaser.Math.Between(-12, 12);
+    this.tweens.killTweensOf(c);
+    this.placed.push(c);
+    c.busy = true; c.setDepth(500); c.home = null;
+    sfx.whoosh();
+    this.mars.lookAt(to.x); this.kid.lookAt(to.x);
+    c.proxy = this.tweens.add({ targets: t, k: 1, duration: 560, ease: "Sine.easeInOut",
+      onUpdate: () => {
+        const k = t.k, q = 1 - k;
+        c.x = q * q * x0 + 2 * q * k * ((x0 + to.x) / 2) + k * k * to.x;
+        c.y = q * q * y0 + 2 * q * k * top + k * k * to.y;
+        c.angle = spin + Math.sin(k * Math.PI) * 25;
+        c.setScale(c.ss * (1 + Math.sin(k * Math.PI) * 0.3));
+      },
+      onComplete: () => {
+        c.proxy = null; c.busy = false; c.setDepth(40); c.angle = spin;
+        if (!c.active) return;
+        c.setScale(c.ss * 1.35);
+        this.tweens.add({ targets: c, scale: c.ss, duration: 320, ease: "Bounce.easeOut" });
+        sfx.pop(); burst(this, c.x, c.y, U, PARTY[c.si % PARTY.length], 10);
+        if (this.placed.length > MAX_PLACED) this.unstick(this.placed[0]);
+        this.cheer(c); this.saveAlbum();
+      } });
   }
 
   cheer(c){
@@ -263,7 +323,10 @@ export class Album extends Phaser.Scene {
     c.busy = true;
     const { U } = unit(this);
     const S = STICKERS[c.si], s = c.ss, x = c.x, y = c.y, a = c.angle;
-    const done = () => { c.busy = false; if (!c.active) return; c.setScale(s); c.setPosition(x, y); c.angle = a; if (S.h) c.img.setTexture(S.k); };
+    // Nomor putaran: kalau anak keburu menarik stiker yang sedang beraksi, sisa aksinya tidak boleh menariknya kembali.
+    const id = c.playId = (c.playId || 0) + 1;
+    c.home = { x, y, a };
+    const done = () => { if (c.playId !== id) return; c.busy = false; if (!c.active) return; c.setScale(s); c.setPosition(x, y); c.angle = a; if (S.h) c.img.setTexture(S.k); };
     speak(S.n);
     const sq = [{ scaleX: s * 1.15, scaleY: s * 0.85, duration: 90 }, { scaleX: s, scaleY: s, duration: 260, ease: "Back.easeOut" }];
     switch (S.a){
@@ -299,7 +362,7 @@ export class Album extends Phaser.Scene {
       case "fly": {
         sfx.chirp();
         const t = { k: 0 };
-        this.tweens.add({ targets: t, k: 1, duration: 1100, ease: "Sine.easeInOut", onUpdate: () => {
+        c.proxy = this.tweens.add({ targets: t, k: 1, duration: 1100, ease: "Sine.easeInOut", onUpdate: () => {
           const q = t.k * Math.PI * 2;
           c.setPosition(x + Math.sin(q) * U * 9, y + Math.sin(q * 2) * U * 4);
           c.angle = a + Math.cos(q) * 15;

@@ -30,6 +30,24 @@ export const STICKERS = [
   { k: "shape_kotak", a: "spin", n: "Kotak" },
   { k: "balloon_oranye", a: "balloon", n: "Balon oranye" }
 ];
+// Stiker tambahan supaya hadiah tidak berhenti setelah 27 level. Urutan dicampur supaya tiap stiker baru terasa berbeda.
+const BENTUK = { lingkaran: "Lingkaran", bintang: "Bintang", hati: "Hati", kotak: "Kotak" };
+const WARNA = [["biru", "biru"], ["hijau", "hijau"], ["merah", "merah"], ["kuning", "kuning"], ["ungu", "ungu"]];
+const extra = [
+  [{ k: "mosquito", h: "mosquitoDizzy", a: "fly", n: "Nyamuk lucu" }, { k: "houseNyamuk", a: "spin", n: "Rumah Nyamuk" }, { k: "crateBlue", a: "ball", n: "Peti biru" }, { k: "storm", h: "stormDizzy", a: "cloud", n: "Awan petir" }],
+  [{ k: "marsWow", h: "marsHappy", a: "cat", n: "Mars kaget" }, { k: "houseBola", a: "spin", n: "Rumah Bola" }, { k: "crateGreen", a: "ball", n: "Peti hijau" }, { k: "duckWow", h: "duckHappy", a: "duck", n: "Bebek kaget" }],
+  [{ k: "houseBalon", a: "spin", n: "Rumah Balon" }, { k: "cratePink", a: "ball", n: "Peti merah muda" }, { k: "houseBebek", a: "spin", n: "Rumah Bebek" }, { k: "crateYellow", a: "ball", n: "Peti kuning" }],
+  [{ k: "houseKereta", a: "spin", n: "Rumah Kereta" }, { k: "houseTerbang", a: "spin", n: "Rumah Terbang" }, { k: "houseDapur", a: "spin", n: "Rumah Dapur" }, { k: "houseJejak", a: "spin", n: "Rumah Jejak" }]
+];
+const shapes = [];
+for (const [w, wn] of WARNA) for (const b of Object.keys(BENTUK)) shapes.push({ k: `shapeC_${b}_${w}`, a: "spin", n: `${BENTUK[b]} ${wn}` });
+// Satu barang istimewa, lalu beberapa bentuk warna, bergantian.
+for (let i = 0; i < 16 || shapes.length; i++){
+  const row = extra[(i / 4) | 0];
+  if (row && row[i % 4]) STICKERS.push(row[i % 4]);
+  STICKERS.push(...shapes.splice(0, row && row[i % 4] ? 1 : 2));
+  if (!row && !shapes.length) break;
+}
 export const MAX_PLACED = 40;
 
 // Jumlah stiker yang sudah didapat = jumlah level yang sudah lulus di semua permainan (paling banyak sebanyak stiker).

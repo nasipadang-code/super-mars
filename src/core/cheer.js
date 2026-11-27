@@ -142,6 +142,7 @@ export function hop(scene, o, h){
       { scaleX: sx, scaleY: sy, duration: 170, ease: "Back.easeOut", onComplete: end }
     ]});
   } else {
-    scene.tweens.add({ targets: o, angle: { from: -9, to: 9 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => { o.setAngle(0); end(); } });
+    const a0 = o.angle;
+    scene.tweens.add({ targets: o, angle: { from: a0 - 9, to: a0 + 9 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => { o.setAngle(a0); end(); } });
   }
 }

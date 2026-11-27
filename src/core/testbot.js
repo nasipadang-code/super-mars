@@ -19,7 +19,7 @@ export function setup(game){
   });
   // ?ketuk=1: kisi titik kecil di atas kanvas. Klik pada titik diteruskan ke kanvas sebagai sentuhan di posisi itu,
   // supaya alat uji bisa "menyentuh" bagian mana pun dari layar game.
-  if (params.get("ketuk") === "1") grid(game);
+  if (params.get("ketuk") === "1" || params.get("ketuk") === "seret") grid(game);
   const bot = params.get("bot") === "1";
   setInterval(() => {
     const s = game.scene.getScenes(true)[0];
@@ -92,6 +92,18 @@ function grid(game){
     b.addEventListener("click", e => {
       e.preventDefault();
       const rc = b.getBoundingClientRect(), x = rc.left + rc.width / 2, y = rc.top + rc.height / 2;
+      // ?ketuk=seret: klik pertama menandai awal, klik kedua menarik jari dari titik awal ke titik ini.
+      if (params.get("ketuk") === "seret"){
+        if (!grid.from){ grid.from = { x, y }; b.style.background = "rgba(0,160,255,.9)"; return; }
+        const f = grid.from; grid.from = null;
+        box.querySelectorAll("button").forEach(o => o.style.background = "rgba(255,0,255,.35)");
+        const ev = (type, px, py, held) => { const o = { clientX: px, clientY: py, pageX: px, pageY: py, screenX: px, screenY: py, bubbles: true, cancelable: true, button: 0, buttons: held ? 1 : 0, view: window }; game.canvas.dispatchEvent(new MouseEvent(type, o)); };
+        ev("mousedown", f.x, f.y, true);
+        const steps = 14;
+        for (let i = 1; i <= steps; i++) setTimeout(() => ev("mousemove", f.x + (x - f.x) * i / steps, f.y + (y - f.y) * i / steps, true), i * 30);
+        setTimeout(() => ev("mouseup", x, y, false), steps * 30 + 60);
+        return;
+      }
       const opt = { clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y, bubbles: true, cancelable: true, button: 0, buttons: 1, view: window };
       game.canvas.dispatchEvent(new MouseEvent("mousedown", opt));
       setTimeout(() => { opt.buttons = 0; game.canvas.dispatchEvent(new MouseEvent("mouseup", opt)); }, Number(params.get("tahan")) || 80);
