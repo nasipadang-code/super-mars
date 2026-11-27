@@ -11,7 +11,7 @@ import { MISSION_INFO } from "../core/missions.js";
 import { PALETTE } from "../core/art.js";
 import { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } from "../core/anim.js";
 import { landmark } from "./landmarks.js";
-import { params } from "../core/testbot.js";
+import { UJI, params } from "../core/testbot.js";
 import { surpriseBalloons } from "../core/juice.js";
 import { confettiRain, popper, rocket, skyShow, bunting, twinkles, flyIn, dance } from "../core/party.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
