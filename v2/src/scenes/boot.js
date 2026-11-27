@@ -2,7 +2,7 @@ import { loadArt } from "../core/art.js";
 import { load, MISSIONS } from "../core/save.js";
 import { levelsFromTier } from "../core/levels.js";
 import { text, unit } from "../core/ui.js";
-import { UJI, params } from "../core/testbot.js";
+import { UJI, params, runQA } from "../core/testbot.js";
 
 export class Boot extends Phaser.Scene {
   constructor(){ super("boot"); }
@@ -26,6 +26,7 @@ export class Boot extends Phaser.Scene {
         if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
         if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);
         if (UJI === "celebrate"){ const L = Number(params.get("level")) || 3; for (const m of MISSIONS) d.levels[m] = d.levels[m].map((_, i) => i < L ? 2 : 0); return this.scene.start("celebrate", { mission: params.get("misi") || "nyamuk", stars: 3, changed: 1, count: 5, level: L, unlocked: L < 10 ? L + 1 : 0, passed: params.get("gagal") !== "1", newSticker: params.has("stiker") ? Number(params.get("stiker")) : -1 }); }
+        if (UJI === "qa") return runQA(this.game, MISSIONS);
         if (UJI === "levels") return this.scene.start("levels", { mission: params.get("misi") || "nyamuk" });
         return this.scene.start(UJI);
       }

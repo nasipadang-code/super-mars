@@ -34,7 +34,7 @@ export function setup(game){
     if (k === "nyamuk") botNyamuk(s);
     if (k === "bola") botBola(s);
     if (typeof s.ujiBot === "function") s.ujiBot();
-    if (k === "celebrate" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => params.get("ulang") === "1" ? s.go(s.info.mission) : params.get("kepeta") === "1" ? s.go("levels", { mission: s.info.mission }) : s.go("city"), s.info.newSticker >= 0 ? 6500 : 3500); }
+    if (k === "celebrate" && UJI !== "qa" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => params.get("ulang") === "1" ? s.go(s.info.mission) : params.get("kepeta") === "1" ? s.go("levels", { mission: s.info.mission }) : s.go("city"), s.info.newSticker >= 0 ? 6500 : 3500); }
   }, 700);
 }
 
@@ -93,4 +93,54 @@ function grid(game){
     box.appendChild(b);
   }
   document.body.appendChild(box);
+}
+
+// ?uji=qa: penguji keliling. Memainkan setiap misi di beberapa level dengan bot, lalu membuka judul, kota,
+// dan album. Mencatat galat, waktu, FPS (rata-rata dan terendah), jumlah objek (untuk mencari kebocoran),
+// lalu menulis rapor di halaman (elemen #qa) dan di judul.
+// ?qa=nyamuk,bola (opsional) membatasi misi; ?qalv=1,10 menentukan level.
+export function runQA(game, MISSIONS){
+  const only = (params.get("qa") || "").split(",").filter(Boolean);
+  const lvls = (params.get("qalv") || "1,5,10").split(",").map(Number).filter(Boolean);
+  const steps = [];
+  for (const m of (only.length ? only : MISSIONS)) for (const L of lvls) steps.push({ k: m, L });
+  if (!only.length) steps.push({ k: "title", hold: 25000 }, { k: "city", hold: 25000 }, { k: "album", hold: 20000 });
+  const rows = [], errs = [];
+  window.addEventListener("error", e => errs.push((e.message || "?") + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
+  const box = document.createElement("pre");
+  box.id = "qa"; box.style.cssText = "position:fixed;left:0;bottom:0;margin:0;font:11px monospace;background:#fffc;color:#000;z-index:20;max-height:40vh;overflow:auto;pointer-events:none";
+  document.body.appendChild(box);
+  const show = (head) => { box.textContent = head + "\n" + rows.join("\n"); document.title = "UJI " + head; };
+  let i = -1, cur = null;
+  const next = () => {
+    i++;
+    if (i >= steps.length){ show(`QA selesai ${rows.length} langkah, galat=${errs.length}` + (errs.length ? " pertama: " + errs[0] : "")); return; }
+    const st = steps[i];
+    cur = { st, t0: performance.now(), fps: [], objs: [], e0: errs.length, done: false };
+    const d = game.registry.get("save");
+    if (st.L){ d.levels[st.k] = d.levels[st.k].map((_, j) => j < st.L - 1 ? 2 : 0); game.registry.set("play", { mission: st.k, level: st.L }); }
+    for (const s of game.scene.getScenes(true)) s.scene.stop();
+    game.scene.start(st.k);
+  };
+  const finish = (res) => {
+    if (!cur || cur.done) return; cur.done = true;
+    const f = cur.fps.slice(2), avg = f.length ? f.reduce((a, b) => a + b, 0) / f.length : 0;
+    const o = cur.objs, grow = o.length > 4 ? o[o.length - 1] - o[2] : 0;
+    rows.push(`${cur.st.k}${cur.st.L ? " L" + cur.st.L : ""}: ${res} ${Math.round((performance.now() - cur.t0) / 1000)}d fps=${avg.toFixed(0)}/${f.length ? Math.min(...f).toFixed(0) : "-"} obj=${o[2] || 0}→${o[o.length - 1] || 0}${grow > 60 ? " BOCOR?" : ""} galat=${errs.length - cur.e0}${errs.length > cur.e0 ? " " + errs[cur.e0] : ""}`);
+    show(`QA ${i + 1}/${steps.length}`);
+    setTimeout(next, 600);
+  };
+  setInterval(() => {
+    if (!cur || cur.done) return;
+    const s = game.scene.getScenes(true)[0]; if (!s) return;
+    cur.fps.push(game.loop.actualFps);
+    let n = 0; for (const sc of game.scene.getScenes(true)) n += sc.children.length;
+    cur.objs.push(n);
+    const el = performance.now() - cur.t0;
+    if (s.scene.key === "celebrate") return finish(s.info && s.info.passed ? "lulus " + s.info.stars + "★" : "gagal");
+    if (cur.st.hold && el > cur.st.hold) return finish("ok");
+    if (el > 150000) return finish("WAKTU HABIS");
+  }, 1000);
+  show("QA mulai");
+  next();
 }
