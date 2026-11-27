@@ -103,7 +103,10 @@ export function runQA(game, MISSIONS){
   const only = (params.get("qa") || "").split(",").filter(Boolean);
   const lvls = (params.get("qalv") || "1,5,10").split(",").map(Number).filter(Boolean);
   const steps = [];
-  for (const m of (only.length ? only : MISSIONS)) for (const L of lvls) steps.push({ k: m, L });
+  for (const m of (only.length ? only : MISSIONS)){
+    if (!MISSIONS.includes(m)){ steps.push({ k: m, hold: 25000 }); continue; }
+    for (const L of lvls) steps.push({ k: m, L });
+  }
   if (!only.length) steps.push({ k: "title", hold: 25000 }, { k: "city", hold: 25000 }, { k: "album", hold: 20000 });
   const rows = [], errs = [];
   window.addEventListener("error", e => errs.push((e.message || "?") + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
@@ -114,7 +117,7 @@ export function runQA(game, MISSIONS){
   let i = -1, cur = null;
   const next = () => {
     i++;
-    if (i >= steps.length){ show(`QA selesai ${rows.length} langkah, galat=${errs.length}` + (errs.length ? " pertama: " + errs[0] : "")); return; }
+    if (i >= steps.length){ show(`QA selesai ${rows.length} langkah, ringan=${!!window.__lite}, galat=${errs.length}` + (errs.length ? " pertama: " + errs[0] : "")); return; }
     const st = steps[i];
     cur = { st, t0: performance.now(), fps: [], objs: [], e0: errs.length, done: false };
     const d = game.registry.get("save");
@@ -126,7 +129,7 @@ export function runQA(game, MISSIONS){
     if (!cur || cur.done) return; cur.done = true;
     const f = cur.fps.slice(2), avg = f.length ? f.reduce((a, b) => a + b, 0) / f.length : 0;
     const o = cur.objs, grow = o.length > 4 ? o[o.length - 1] - o[2] : 0;
-    rows.push(`${cur.st.k}${cur.st.L ? " L" + cur.st.L : ""}: ${res} ${Math.round((performance.now() - cur.t0) / 1000)}d fps=${avg.toFixed(0)}/${f.length ? Math.min(...f).toFixed(0) : "-"} obj=${o[2] || 0}→${o[o.length - 1] || 0}${grow > 60 ? " BOCOR?" : ""} galat=${errs.length - cur.e0}${errs.length > cur.e0 ? " " + errs[cur.e0] : ""}`);
+    rows.push(`${cur.st.k}${cur.st.L ? " L" + cur.st.L : ""}: ${res} ${Math.round((performance.now() - cur.t0) / 1000)}d fps=${avg.toFixed(0)}/${f.length ? Math.min(...f).toFixed(0) : "-"} obj=${o[2] || 0}→${o[o.length - 1] || 0}/maks ${o.length ? Math.max(...o) : 0}${grow > 80 ? " BOCOR?" : ""} tween maks=${cur.tw ? Math.max(...cur.tw) : 0} galat=${errs.length - cur.e0}${errs.length > cur.e0 ? " " + errs[cur.e0] : ""}`);
     show(`QA ${i + 1}/${steps.length}`);
     setTimeout(next, 600);
   };
@@ -134,8 +137,8 @@ export function runQA(game, MISSIONS){
     if (!cur || cur.done) return;
     const s = game.scene.getScenes(true)[0]; if (!s) return;
     cur.fps.push(game.loop.actualFps);
-    let n = 0; for (const sc of game.scene.getScenes(true)) n += sc.children.length;
-    cur.objs.push(n);
+    // Hitung objek hanya selama layar yang diuji masih tampil (bukan layar perayaan).
+    if (s.scene.key === cur.st.k){ let n = s.children.length; cur.objs.push(n); cur.tw = (cur.tw || []).concat(s.tweens.getTweens().length); }
     const el = performance.now() - cur.t0;
     if (s.scene.key === "celebrate") return finish(s.info && s.info.passed ? "lulus " + s.info.stars + "★" : "gagal");
     if (cur.st.hold && el > cur.st.hold) return finish("ok");

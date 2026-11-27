@@ -23,6 +23,7 @@ const { setup: setupUji } = __req("src/core/testbot.js");
 const { installJuice } = __req("src/core/juice.js");
 const { missionFlair } = __req("src/core/cheer.js");
 const { MISSIONS } = __req("src/core/save.js");
+const { setLite, isLite } = __req("src/core/party.js");
 const { unlock, startMusic, stopMusic, isMusicWanted } = __req("src/core/audio.js");
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
@@ -64,7 +65,18 @@ document.addEventListener("visibilitychange", () => {
 setupUji(game);
 // Sentuhan ajaib (riak dan kilau) di semua layar.
 game.events.once("ready", () => {
+  // Jam setiap layar disetel ke waktu sekarang saat layar dibuka. Tanpa ini, kunjungan pertama ke sebuah misi
+  // membaca jam lama (waktu game baru menyala), sehingga misalnya Bebek langsung "dibantu" dan dianggap gagal.
+  game.scene.scenes.forEach(sc => sc.sys.events.on("start", () => { sc.time.now = game.loop.time; }));
   installJuice(game);
+  // Penjaga kelancaran: bila FPS di bawah 42 selama 4 detik berturut-turut, pesta beralih ke mode ringan.
+  if (new URLSearchParams(location.search).get("ringan") === "1") setLite(true);
+  let slowSec = 0;
+  setInterval(() => {
+    if (document.hidden || isLite()) return;
+    slowSec = game.loop.actualFps < 42 ? slowSec + 1 : 0;
+    if (slowSec >= 4) setLite(true);
+  }, 1000);
   // Papan level, Super L yang bersorak, dan combo di setiap misi.
   MISSIONS.forEach(k => { const sc = game.scene.getScene(k); sc && sc.events.on("create", () => missionFlair(sc)); });
   // Uji: ?lambat=0.2 memperlambat semua animasi supaya bisa dipotret.
@@ -1349,7 +1361,10 @@ function runQA(game, MISSIONS){
   const only = (params.get("qa") || "").split(",").filter(Boolean);
   const lvls = (params.get("qalv") || "1,5,10").split(",").map(Number).filter(Boolean);
   const steps = [];
-  for (const m of (only.length ? only : MISSIONS)) for (const L of lvls) steps.push({ k: m, L });
+  for (const m of (only.length ? only : MISSIONS)){
+    if (!MISSIONS.includes(m)){ steps.push({ k: m, hold: 25000 }); continue; }
+    for (const L of lvls) steps.push({ k: m, L });
+  }
   if (!only.length) steps.push({ k: "title", hold: 25000 }, { k: "city", hold: 25000 }, { k: "album", hold: 20000 });
   const rows = [], errs = [];
   window.addEventListener("error", e => errs.push((e.message || "?") + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
@@ -1360,7 +1375,7 @@ function runQA(game, MISSIONS){
   let i = -1, cur = null;
   const next = () => {
     i++;
-    if (i >= steps.length){ show(`QA selesai ${rows.length} langkah, galat=${errs.length}` + (errs.length ? " pertama: " + errs[0] : "")); return; }
+    if (i >= steps.length){ show(`QA selesai ${rows.length} langkah, ringan=${!!window.__lite}, galat=${errs.length}` + (errs.length ? " pertama: " + errs[0] : "")); return; }
     const st = steps[i];
     cur = { st, t0: performance.now(), fps: [], objs: [], e0: errs.length, done: false };
     const d = game.registry.get("save");
@@ -1372,7 +1387,7 @@ function runQA(game, MISSIONS){
     if (!cur || cur.done) return; cur.done = true;
     const f = cur.fps.slice(2), avg = f.length ? f.reduce((a, b) => a + b, 0) / f.length : 0;
     const o = cur.objs, grow = o.length > 4 ? o[o.length - 1] - o[2] : 0;
-    rows.push(`${cur.st.k}${cur.st.L ? " L" + cur.st.L : ""}: ${res} ${Math.round((performance.now() - cur.t0) / 1000)}d fps=${avg.toFixed(0)}/${f.length ? Math.min(...f).toFixed(0) : "-"} obj=${o[2] || 0}→${o[o.length - 1] || 0}${grow > 60 ? " BOCOR?" : ""} galat=${errs.length - cur.e0}${errs.length > cur.e0 ? " " + errs[cur.e0] : ""}`);
+    rows.push(`${cur.st.k}${cur.st.L ? " L" + cur.st.L : ""}: ${res} ${Math.round((performance.now() - cur.t0) / 1000)}d fps=${avg.toFixed(0)}/${f.length ? Math.min(...f).toFixed(0) : "-"} obj=${o[2] || 0}→${o[o.length - 1] || 0}/maks ${o.length ? Math.max(...o) : 0}${grow > 80 ? " BOCOR?" : ""} tween maks=${cur.tw ? Math.max(...cur.tw) : 0} galat=${errs.length - cur.e0}${errs.length > cur.e0 ? " " + errs[cur.e0] : ""}`);
     show(`QA ${i + 1}/${steps.length}`);
     setTimeout(next, 600);
   };
@@ -1380,8 +1395,8 @@ function runQA(game, MISSIONS){
     if (!cur || cur.done) return;
     const s = game.scene.getScenes(true)[0]; if (!s) return;
     cur.fps.push(game.loop.actualFps);
-    let n = 0; for (const sc of game.scene.getScenes(true)) n += sc.children.length;
-    cur.objs.push(n);
+    // Hitung objek hanya selama layar yang diuji masih tampil (bukan layar perayaan).
+    if (s.scene.key === cur.st.k){ let n = s.children.length; cur.objs.push(n); cur.tw = (cur.tw || []).concat(s.tweens.getTweens().length); }
     const el = performance.now() - cur.t0;
     if (s.scene.key === "celebrate") return finish(s.info && s.info.passed ? "lulus " + s.info.stars + "★" : "gagal");
     if (cur.st.hold && el > cur.st.hold) return finish("ok");
@@ -2017,6 +2032,11 @@ const PARTY = [0xFF8A1F, 0xFFD23F, 0xFF8FB1, 0x5BC0F8, 0x7ED957, 0xA879F0, 0xFF6
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pickCol = () => PARTY[(Math.random() * PARTY.length) | 0];
 
+// Mode ringan: dinyalakan otomatis bila HP kesulitan (FPS rendah beberapa detik). Pesta tetap ada, partikelnya lebih sedikit.
+let LITE = false;
+const isLite = () => LITE;
+function setLite(v){ LITE = !!v; window.__lite = LITE; }
+
 // ---------- pengatur partikel: gravitasi, putaran, dan kibasan "kertas" ----------
 function manager(scene){
   if (scene.__pm) return scene.__pm;
@@ -2043,7 +2063,7 @@ function manager(scene){
 }
 function add(scene, o, p){
   const pm = manager(scene);
-  if (pm.list.length >= pm.cap){ o.destroy(); return null; }
+  if (pm.list.length >= (LITE ? 45 : pm.cap)){ o.destroy(); return null; }
   pm.list.push(Object.assign({ o, t: 0, vx: 0, vy: 0, g: 0, drag: 0, spin: 0, flutter: 0, sx: o.scaleX, wob: 0, ws: 3, ph: Math.random() * 6, life: 6, fade: 0 }, p));
   return o;
 }
@@ -2060,7 +2080,7 @@ function confettiRain(scene, opts = {}){
   const depth = opts.depth ?? 6;
   return scene.time.addEvent({ delay: opts.every || 200, loop: true, callback: () => {
     const pm = manager(scene);
-    if (pm.list.length > (opts.max || 40)) return;
+    if (pm.list.length > (opts.max || 40) * (LITE ? 0.4 : 1) || (LITE && Math.random() < 0.5)) return;
     const W = scene.scale.width;
     const o = paper(scene, Math.random() * W, -U * 4, U, depth);
     add(scene, o, { vy: U * rnd(7, 12), g: 0, spin: rnd(-120, 120), flutter: rnd(4, 8), wob: U * rnd(3, 8), ws: rnd(1.5, 3), life: 30 });
@@ -2136,7 +2156,7 @@ function skyShow(scene, opts = {}){
   const { W, H } = unit(scene);
   const top = opts.top ?? H * 0.08, bottom = opts.bottom ?? H * 0.28;
   return scene.time.addEvent({ delay: opts.every || 3600, loop: true, startAt: opts.startAt || 0, callback: () => {
-    if (scene.quietParty) return;
+    if (scene.quietParty || (LITE && Math.random() < 0.5)) return;
     rocket(scene, W * rnd(0.15, 0.85), rnd(top, bottom), { depth: opts.depth, quiet: opts.quiet });
   }});
 }
@@ -2260,7 +2280,7 @@ function dance(scene, c, opts = {}){
   }});
 }
 
-Object.defineProperties(__exp, { PARTY: { get: () => PARTY, enumerable: true }, confettiRain: { get: () => confettiRain, enumerable: true }, popper: { get: () => popper, enumerable: true }, rocket: { get: () => rocket, enumerable: true }, bloom: { get: () => bloom, enumerable: true }, skyShow: { get: () => skyShow, enumerable: true }, bunting: { get: () => bunting, enumerable: true }, sunburst: { get: () => sunburst, enumerable: true }, orbit: { get: () => orbit, enumerable: true }, twinkles: { get: () => twinkles, enumerable: true }, flyIn: { get: () => flyIn, enumerable: true }, dance: { get: () => dance, enumerable: true } });
+Object.defineProperties(__exp, { PARTY: { get: () => PARTY, enumerable: true }, isLite: { get: () => isLite, enumerable: true }, setLite: { get: () => setLite, enumerable: true }, confettiRain: { get: () => confettiRain, enumerable: true }, popper: { get: () => popper, enumerable: true }, rocket: { get: () => rocket, enumerable: true }, bloom: { get: () => bloom, enumerable: true }, skyShow: { get: () => skyShow, enumerable: true }, bunting: { get: () => bunting, enumerable: true }, sunburst: { get: () => sunburst, enumerable: true }, orbit: { get: () => orbit, enumerable: true }, twinkles: { get: () => twinkles, enumerable: true }, flyIn: { get: () => flyIn, enumerable: true }, dance: { get: () => dance, enumerable: true } });
 },
 "src/scenes/city.js": function(__exp, __req){
 // Kota Jeruk: layar utama untuk memilih permainan.

@@ -19,6 +19,7 @@ import { setup as setupUji } from "./core/testbot.js";
 import { installJuice } from "./core/juice.js";
 import { missionFlair } from "./core/cheer.js";
 import { MISSIONS } from "./core/save.js";
+import { setLite, isLite } from "./core/party.js";
 import { unlock, startMusic, stopMusic, isMusicWanted } from "./core/audio.js";
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
@@ -60,7 +61,18 @@ document.addEventListener("visibilitychange", () => {
 setupUji(game);
 // Sentuhan ajaib (riak dan kilau) di semua layar.
 game.events.once("ready", () => {
+  // Jam setiap layar disetel ke waktu sekarang saat layar dibuka. Tanpa ini, kunjungan pertama ke sebuah misi
+  // membaca jam lama (waktu game baru menyala), sehingga misalnya Bebek langsung "dibantu" dan dianggap gagal.
+  game.scene.scenes.forEach(sc => sc.sys.events.on("start", () => { sc.time.now = game.loop.time; }));
   installJuice(game);
+  // Penjaga kelancaran: bila FPS di bawah 42 selama 4 detik berturut-turut, pesta beralih ke mode ringan.
+  if (new URLSearchParams(location.search).get("ringan") === "1") setLite(true);
+  let slowSec = 0;
+  setInterval(() => {
+    if (document.hidden || isLite()) return;
+    slowSec = game.loop.actualFps < 42 ? slowSec + 1 : 0;
+    if (slowSec >= 4) setLite(true);
+  }, 1000);
   // Papan level, Super L yang bersorak, dan combo di setiap misi.
   MISSIONS.forEach(k => { const sc = game.scene.getScene(k); sc && sc.events.on("create", () => missionFlair(sc)); });
   // Uji: ?lambat=0.2 memperlambat semua animasi supaya bisa dipotret.

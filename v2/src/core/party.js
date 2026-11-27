@@ -9,6 +9,11 @@ export const PARTY = [0xFF8A1F, 0xFFD23F, 0xFF8FB1, 0x5BC0F8, 0x7ED957, 0xA879F0
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pickCol = () => PARTY[(Math.random() * PARTY.length) | 0];
 
+// Mode ringan: dinyalakan otomatis bila HP kesulitan (FPS rendah beberapa detik). Pesta tetap ada, partikelnya lebih sedikit.
+let LITE = false;
+export const isLite = () => LITE;
+export function setLite(v){ LITE = !!v; window.__lite = LITE; }
+
 // ---------- pengatur partikel: gravitasi, putaran, dan kibasan "kertas" ----------
 function manager(scene){
   if (scene.__pm) return scene.__pm;
@@ -35,7 +40,7 @@ function manager(scene){
 }
 function add(scene, o, p){
   const pm = manager(scene);
-  if (pm.list.length >= pm.cap){ o.destroy(); return null; }
+  if (pm.list.length >= (LITE ? 45 : pm.cap)){ o.destroy(); return null; }
   pm.list.push(Object.assign({ o, t: 0, vx: 0, vy: 0, g: 0, drag: 0, spin: 0, flutter: 0, sx: o.scaleX, wob: 0, ws: 3, ph: Math.random() * 6, life: 6, fade: 0 }, p));
   return o;
 }
@@ -52,7 +57,7 @@ export function confettiRain(scene, opts = {}){
   const depth = opts.depth ?? 6;
   return scene.time.addEvent({ delay: opts.every || 200, loop: true, callback: () => {
     const pm = manager(scene);
-    if (pm.list.length > (opts.max || 40)) return;
+    if (pm.list.length > (opts.max || 40) * (LITE ? 0.4 : 1) || (LITE && Math.random() < 0.5)) return;
     const W = scene.scale.width;
     const o = paper(scene, Math.random() * W, -U * 4, U, depth);
     add(scene, o, { vy: U * rnd(7, 12), g: 0, spin: rnd(-120, 120), flutter: rnd(4, 8), wob: U * rnd(3, 8), ws: rnd(1.5, 3), life: 30 });
@@ -128,7 +133,7 @@ export function skyShow(scene, opts = {}){
   const { W, H } = unit(scene);
   const top = opts.top ?? H * 0.08, bottom = opts.bottom ?? H * 0.28;
   return scene.time.addEvent({ delay: opts.every || 3600, loop: true, startAt: opts.startAt || 0, callback: () => {
-    if (scene.quietParty) return;
+    if (scene.quietParty || (LITE && Math.random() < 0.5)) return;
     rocket(scene, W * rnd(0.15, 0.85), rnd(top, bottom), { depth: opts.depth, quiet: opts.quiet });
   }});
 }
