@@ -86,7 +86,9 @@ export class Celebrate extends Phaser.Scene {
     }
 
     // Tombol: level berikutnya (besar, bila ada), main lagi, dan kembali ke peta level.
-    this.time.delayedCall(2600, () => {
+    // Ada stiker baru: tombol muncul setelah stiker selesai ditunjukkan, supaya hadiahnya tidak terlewat.
+    const hasSticker = info.newSticker >= 0 && !!STICKERS[info.newSticker];
+    this.time.delayedCall(hasSticker ? 4900 : 2600, () => {
       const by = landscape ? H * 0.72 : H * 0.36;
       const next = info.passed !== false && L && L < 10;
       const btns = [];
@@ -99,7 +101,7 @@ export class Celebrate extends Phaser.Scene {
     });
 
     // Stiker baru (level ini baru pertama kali lulus): muncul besar di tengah, berputar, lalu terbang ke album.
-    if (info.newSticker >= 0 && STICKERS[info.newSticker]) this.time.delayedCall(3100, () => this.newSticker(info.newSticker));
+    if (hasSticker) this.time.delayedCall(2900, () => this.newSticker(info.newSticker));
 
     onResize(this, () => this.go("levels", { mission: info.mission }));
   }
@@ -127,7 +129,7 @@ export class Celebrate extends Phaser.Scene {
       this.tweens.add({ targets: img, scaleX: img.scaleX * 1.1, scaleY: img.scaleY * 0.9, duration: 160, yoyo: true, repeat: 3 });
     }});
     this.time.delayedCall(700, () => speak("Stiker baru! " + S.n + "!"));
-    this.tweens.add({ targets: box, scale: 0.15, x: U * 6, y: H - U * 6, angle: 360, alpha: 0.2, duration: 650, delay: 2600, ease: "Back.easeIn",
+    this.tweens.add({ targets: box, scale: 0.15, x: U * 6, y: H - U * 6, angle: 360, alpha: 0.2, duration: 650, delay: 1900, ease: "Back.easeIn",
       onComplete: () => { sfx.pop(); burst(this, U * 6, H - U * 6, U, COLOR.merahMuda, 8); box.destroy(); } });
   }
 
