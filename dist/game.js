@@ -1288,9 +1288,11 @@ const UJI = params.get("uji");
 
 function setup(game){
   if (!UJI) return;
-  const log = s => { document.title = "UJI " + s; };
-  window.addEventListener("error", e => log("ERROR " + e.message + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
-  window.addEventListener("unhandledrejection", e => log("ERROR " + (e.reason && e.reason.message)));
+  // Galat terakhir tetap ikut di judul, supaya tidak tertimpa laporan berikutnya.
+  let lastErr = "";
+  const log = s => { document.title = "UJI " + s + (lastErr ? " | GALAT " + lastErr : ""); };
+  window.addEventListener("error", e => { lastErr = e.message + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno; log(""); });
+  window.addEventListener("unhandledrejection", e => { lastErr = String(e.reason && e.reason.message); log(""); });
   // Titik merah di setiap sentuhan, untuk memeriksa bahwa posisi sentuh tepat di semua ukuran layar.
   game.events.on("step", () => {
     for (const s of game.scene.getScenes(true)){
@@ -4020,7 +4022,7 @@ class Album extends Phaser.Scene {
     lively(this, () => this.placed.filter(c => !c.busy && !(this.drag && this.drag.c === c)), { every: 1500, height: 2.5 });
 
     this.drawTray(trayTop, trayH);
-    this.pd = 0; this.input.on("pointerdown", () => this.pd++);
+    this.pd = 0; this.over = "-"; this.input.on("pointerdown", (p, over) => { this.pd++; this.over = over.map(o => (o.si ?? o.type) + "@" + o.depth).join(",") || "kosong"; });
     this.input.on("pointermove", p => this.moveDrag(p));
     this.input.on("pointerup", p => this.endDrag(p));
     this.input.on("pointerupoutside", p => this.endDrag(p));
@@ -4390,7 +4392,7 @@ class Album extends Phaser.Scene {
     this.time.delayedCall(800, loop);
   }
 
-  ujiStatus(){ return `album stiker=${this.count} tempel=${this.placed.length} halaman=${this.page + 1}/${this.pages || 0} sentuh=${this.pd} tarik=${this.drag ? 1 : 0}`; }
+  ujiStatus(){ return `album stiker=${this.count} tempel=${this.placed.length} halaman=${this.page + 1}/${this.pages || 0} sentuh=${this.pd} kena=${this.over} tarik=${this.drag ? 1 : 0}`; }
   // ?bot=1: tempel beberapa stiker lalu sentuh satu per satu.
   ujiBot(){
     if (this.__botStarted || !this.count || params.get("bot") !== "1") return;

@@ -56,7 +56,7 @@ export class Album extends Phaser.Scene {
     lively(this, () => this.placed.filter(c => !c.busy && !(this.drag && this.drag.c === c)), { every: 1500, height: 2.5 });
 
     this.drawTray(trayTop, trayH);
-    this.pd = 0; this.input.on("pointerdown", () => this.pd++);
+    this.pd = 0; this.over = "-"; this.input.on("pointerdown", (p, over) => { this.pd++; this.over = over.map(o => (o.si ?? o.type) + "@" + o.depth).join(",") || "kosong"; });
     this.input.on("pointermove", p => this.moveDrag(p));
     this.input.on("pointerup", p => this.endDrag(p));
     this.input.on("pointerupoutside", p => this.endDrag(p));
@@ -426,7 +426,7 @@ export class Album extends Phaser.Scene {
     this.time.delayedCall(800, loop);
   }
 
-  ujiStatus(){ return `album stiker=${this.count} tempel=${this.placed.length} halaman=${this.page + 1}/${this.pages || 0} sentuh=${this.pd} tarik=${this.drag ? 1 : 0}`; }
+  ujiStatus(){ return `album stiker=${this.count} tempel=${this.placed.length} halaman=${this.page + 1}/${this.pages || 0} sentuh=${this.pd} kena=${this.over} tarik=${this.drag ? 1 : 0}`; }
   // ?bot=1: tempel beberapa stiker lalu sentuh satu per satu.
   ujiBot(){
     if (this.__botStarted || !this.count || params.get("bot") !== "1") return;

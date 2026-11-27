@@ -6,9 +6,11 @@ export const UJI = params.get("uji");
 
 export function setup(game){
   if (!UJI) return;
-  const log = s => { document.title = "UJI " + s; };
-  window.addEventListener("error", e => log("ERROR " + e.message + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
-  window.addEventListener("unhandledrejection", e => log("ERROR " + (e.reason && e.reason.message)));
+  // Galat terakhir tetap ikut di judul, supaya tidak tertimpa laporan berikutnya.
+  let lastErr = "";
+  const log = s => { document.title = "UJI " + s + (lastErr ? " | GALAT " + lastErr : ""); };
+  window.addEventListener("error", e => { lastErr = e.message + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno; log(""); });
+  window.addEventListener("unhandledrejection", e => { lastErr = String(e.reason && e.reason.message); log(""); });
   // Titik merah di setiap sentuhan, untuk memeriksa bahwa posisi sentuh tepat di semua ukuran layar.
   game.events.on("step", () => {
     for (const s of game.scene.getScenes(true)){
