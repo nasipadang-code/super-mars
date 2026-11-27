@@ -9314,7 +9314,7 @@ class Gambar extends Phaser.Scene {
       this.dotLayer.add(o);
       if (this.P.numbers){
         const a = Math.atan2(p.y - cym, p.x - cxm);
-        const tx = Phaser.Math.Clamp(p.x + Math.cos(a) * 15, 8, 192), ty = Phaser.Math.Clamp(p.y + Math.sin(a) * 15, 8, 192);
+        const tx = Phaser.Math.Clamp(p.x + Math.cos(a) * 15, 14, 186), ty = Phaser.Math.Clamp(p.y + Math.sin(a) * 15, 10, 190);
         const t = text(this, tx, ty, String(this.label(i)), 15, "#3D8BFF", "#ffffff");
         this.dotLayer.add(t); o.num = t;
       }
