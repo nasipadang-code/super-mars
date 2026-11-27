@@ -1291,6 +1291,12 @@ function setup(game){
     else if (typeof s.ujiStatus === "function") log(s.ujiStatus());
     else if (k === "celebrate") log(`celebrate ${JSON.stringify(s.info)} bintangTotal=${game.registry.get("save").stars} tier=${JSON.stringify(game.registry.get("save").tiers)}`);
     else log(k + " bintang=" + (game.registry.get("save") || {}).stars);
+    // ?sw=1: tambahkan keadaan service worker dan isi salinan offline ke judul.
+    if (params.get("sw") === "1" && window.caches){
+      const ctl = navigator.serviceWorker && navigator.serviceWorker.controller ? 1 : 0;
+      caches.keys().then(ks => Promise.all(ks.filter(x => x.startsWith("sm2-")).map(x => caches.open(x).then(c => c.keys()).then(r => x + ":" + r.length))))
+        .then(info => { document.title += ` | sw=${ctl} salinan=${info.join(",") || "-"}`; });
+    }
     if (!bot) return;
     if (k === "nyamuk") botNyamuk(s);
     if (k === "bola") botBola(s);
