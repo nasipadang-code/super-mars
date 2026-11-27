@@ -56,7 +56,7 @@ export class Album extends Phaser.Scene {
     lively(this, () => this.placed.filter(c => !c.busy && !(this.drag && this.drag.c === c)), { every: 1500, height: 2.5 });
 
     this.drawTray(trayTop, trayH);
-    this.pd = 0; this.over = "-"; this.input.on("pointerdown", (p, over) => { this.pd++; this.over = over.map(o => (o.si ?? o.type) + "@" + o.depth).join(",") || "kosong"; });
+    this.pd = 0; this.over = "-"; this.input.on("pointerdown", (p, over) => { this.pd++; this.over = over.map(o => (o.si ?? o.type) + "@" + o.depth).join(",") || "kosong"; const t = this.trayItems && this.trayItems[0]; this.over += ` p=${Math.round(p.x)},${Math.round(p.y)}` + (t ? ` t0=${Math.round(t.x)},${Math.round(t.y)},${Math.round(t.w)}x${Math.round(t.h)},s${t.scaleX.toFixed(2)},in${t.input ? (t.input.enabled ? 1 : 0) : "x"},n${this.input._list ? this.input._list.length : "?"}` : ""); });
     this.input.on("pointermove", p => this.moveDrag(p));
     this.input.on("pointerup", p => this.endDrag(p));
     this.input.on("pointerupoutside", p => this.endDrag(p));
