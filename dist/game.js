@@ -9371,7 +9371,8 @@ class Gambar extends Phaser.Scene {
     sfx.count(Math.min(10, count));
     if (this.P.numbers && !closing) speak(angka(this.label(i)), { interrupt: true, rate: 1.1 });
     this.at = i;
-    if (closing) return this.complete();
+    // Tunggu garis terakhir selesai tumbuh dulu, supaya garis tepi akhirnya tidak tertimpa.
+    if (closing){ this.active = false; this.pressing = false; this.time.delayedCall(190, () => { if (!this.done) this.complete(); }); return; }
     if (prev === this.pts.length - 2) this.time.delayedCall(250, () => this.talk(this.P.numbers ? `Kembali ke angka ${angka(this.label(0))}!` : "Kembali ke titik pertama!", { force: true }));
     this.movePulse();
   }
