@@ -9654,6 +9654,7 @@ const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti } = __req("sr
 const { sfx, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo } = __req("src/core/anim.js");
+const { ART, svgUrl } = __req("src/core/art.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
 // cols x rows: potongan. extra: potongan pengecoh dari gambar lain. ghost: bayangan gambar di bingkai (petunjuk).
@@ -9695,6 +9696,17 @@ function cutPieces(cols, rows, F){
 class Puzzle extends Phaser.Scene {
   constructor(){ super("puzzle"); }
 
+  // Gambar puzzle dibuat ulang dalam resolusi besar supaya tetap tajam saat memenuhi bingkai.
+  preload(){
+    const S = Math.ceil(Math.min(1400, Math.min(this.scale.width, this.scale.height) * 0.72));
+    for (const p of PICS) for (const k of [p.key, p.happy]){
+      if (!k || !ART[k] || this.textures.exists("pz_" + k)) continue;
+      const r = ART[k].h / ART[k].w;
+      this.load.svg("pz_" + k, svgUrl(k), r > 1 ? { width: Math.ceil(S / r), height: S } : { width: S, height: Math.ceil(S * r) });
+    }
+  }
+  big(k){ return this.textures.exists("pz_" + k) ? "pz_" + k : k; }
+
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
@@ -9719,7 +9731,7 @@ class Puzzle extends Phaser.Scene {
       tray = { x0: W * 0.65, y0: H * 0.18, x1: W - U * 4, y1: H * 0.92 };
     } else {
       F = Math.min(W * 0.78, H * 0.42); fx = W / 2; fy = U * 20 + F / 2;
-      tray = { x0: U * 4, y0: fy + F / 2 + U * 5, x1: W - U * 4, y1: H - U * 3 };
+      tray = { x0: U * 4, y0: fy + F / 2 + U * 5, x1: W - U * 4, y1: H * 0.86 - U * 2 };
     }
     this.F = F; this.fx = fx; this.fy = fy; this.tray = tray;
     this.frame0 = { x: fx - F / 2, y: fy - F / 2 };
@@ -9733,10 +9745,9 @@ class Puzzle extends Phaser.Scene {
     this.slotG = this.add.graphics().setDepth(3);
     this.ghost = this.add.container(fx - F / 2, fy - F / 2).setDepth(3);
 
-    const mh = U * (landscape ? 24 : 17), footY = landscape ? H * 0.95 : fy + F / 2 + U * 2;
+    const mh = U * (landscape ? 24 : 15), footY = landscape ? H * 0.95 : H * 0.97;
     this.mars = rig(this, "mars", landscape ? U * 12 : U * 9, footY, mh).setDepth(4);
     this.kid = rig(this, "kid", landscape ? U * 25 : W - U * 9, footY, mh * 0.8).setDepth(4);
-    if (!landscape){ this.mars.setVisible(false); this.kid.setVisible(false); }
     this.mh = mh;
     this.mars.hitArea(); this.mars.on("pointerdown", () => { this.mars.react("happy"); this.talk("Ayo pasang potongannya!", { force: true }); });
 
@@ -9767,13 +9778,13 @@ class Puzzle extends Phaser.Scene {
     this.cols = cols; this.rows = rows;
     const cuts = cutPieces(cols, rows, F);
     // Gambar di dalam kartu: diperkecil supaya muat dengan sedikit pinggir.
-    this.layout = this.fitPic(pic.key, F);
+    this.layout = this.fitPic(this.big(pic.key), F);
 
     // Petak sasaran: garis putus-putus, bayangan gambar samar sebagai petunjuk.
     this.ghost.removeAll(true);
     if (P.ghost > 0){
       const gb = this.add.graphics(); gb.fillStyle(pic.bg, P.ghost * 1.6); gb.fillRect(0, 0, F, F);
-      const gi = this.picImage(pic.key, this.layout).setAlpha(P.ghost);
+      const gi = this.picImage(this.big(pic.key), this.layout).setAlpha(P.ghost);
       this.ghost.add([gb, gi]);
       this.ghost.setAlpha(0); this.tweens.add({ targets: this.ghost, alpha: 1, duration: 400 });
     }
@@ -9784,7 +9795,7 @@ class Puzzle extends Phaser.Scene {
     const parts = cuts.map(cut => this.makePiece(pic, this.layout, cut, true));
     for (let i = 0; i < P.extra; i++){
       const o = pick(others), cut = pick(cuts);
-      parts.push(this.makePiece(o, this.fitPic(o.key, F), cut, false));
+      parts.push(this.makePiece(o, this.fitPic(this.big(o.key), F), cut, false));
     }
     this.pieces = parts;
     this.placed = 0; this.need = cuts.length;
@@ -9828,7 +9839,7 @@ class Puzzle extends Phaser.Scene {
     const ix0 = Math.max(cut.x, L.x0), iy0 = Math.max(cut.y, L.y0);
     const ix1 = Math.min(cut.x + cut.w, L.x0 + L.tw * L.sc), iy1 = Math.min(cut.y + cut.h, L.y0 + L.th * L.sc);
     if (ix1 > ix0 && iy1 > iy0){
-      const img = this.add.image(L.x0 - cut.x - cut.w / 2, L.y0 - cut.y - cut.h / 2, pic.key).setOrigin(0).setScale(L.sc);
+      const img = this.add.image(L.x0 - cut.x - cut.w / 2, L.y0 - cut.y - cut.h / 2, this.big(pic.key)).setOrigin(0).setScale(L.sc);
       img.setCrop((ix0 - L.x0) / L.sc, (iy0 - L.y0) / L.sc, (ix1 - ix0) / L.sc, (iy1 - iy0) / L.sc);
       c.add(img);
     }
@@ -9963,7 +9974,7 @@ class Puzzle extends Phaser.Scene {
     // Garis potongan menghilang: gambar utuh muncul di atasnya.
     const full = this.add.container(this.fx, this.fy).setDepth(8);
     const bg = this.add.graphics(); bg.fillStyle(pic.bg, 1); bg.fillRect(-F / 2, -F / 2, F, F);
-    const img = this.add.image(this.layout.x0 - F / 2 + this.layout.tw * this.layout.sc / 2, this.layout.y0 - F / 2 + this.layout.th * this.layout.sc, pic.key)
+    const img = this.add.image(this.layout.x0 - F / 2 + this.layout.tw * this.layout.sc / 2, this.layout.y0 - F / 2 + this.layout.th * this.layout.sc, this.big(pic.key))
       .setOrigin(0.5, 1).setScale(this.layout.sc);
     full.add([bg, img]); full.setAlpha(0);
     this.slotG.clear();
@@ -9976,7 +9987,7 @@ class Puzzle extends Phaser.Scene {
     sfx.cheer(); confetti(this, U, 30);
     this.dots.fill(this.round);
     this.time.delayedCall(250, () => {
-      if (pic.happy) img.setTexture(pic.happy);
+      if (pic.happy) img.setTexture(this.big(pic.happy));
       // Gambarnya hidup: melompat, memantul, berputar sedikit.
       const by = img.y;
       this.tweens.chain({ targets: img, tweens: [
