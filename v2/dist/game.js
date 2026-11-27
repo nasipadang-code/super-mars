@@ -1367,6 +1367,12 @@ function runQA(game, MISSIONS){
   }
   if (!only.length) steps.push({ k: "title", hold: 25000 }, { k: "city", hold: 25000 }, { k: "album", hold: 20000 });
   const rows = [], errs = [];
+  // Waktu kerja per bingkai: hitung (update) dan gambar (render), dalam milidetik.
+  let tA = 0, tU = 0, tR = 0, nF = 0;
+  game.events.on("prestep", () => { tA = performance.now(); });
+  game.events.on("poststep", () => { tU += performance.now() - tA; });
+  game.events.on("prerender", () => { tA = performance.now(); });
+  game.events.on("postrender", () => { tR += performance.now() - tA; nF++; });
   window.addEventListener("error", e => errs.push((e.message || "?") + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
   const box = document.createElement("pre");
   box.id = "qa"; box.style.cssText = "position:fixed;left:0;bottom:0;margin:0;font:11px monospace;background:#fffc;color:#000;z-index:20;max-height:40vh;overflow:auto;pointer-events:none";
@@ -1377,7 +1383,7 @@ function runQA(game, MISSIONS){
     i++;
     if (i >= steps.length){ show(`QA selesai ${rows.length} langkah, ringan=${!!window.__lite}, galat=${errs.length}` + (errs.length ? " pertama: " + errs[0] : "")); return; }
     const st = steps[i];
-    cur = { st, t0: performance.now(), fps: [], objs: [], e0: errs.length, done: false };
+    cur = { st, t0: performance.now(), fps: [], objs: [], e0: errs.length, done: false }; tU = tR = 0; nF = 0;
     const d = game.registry.get("save");
     if (st.L){ d.levels[st.k] = d.levels[st.k].map((_, j) => j < st.L - 1 ? 2 : 0); game.registry.set("play", { mission: st.k, level: st.L }); }
     for (const s of game.scene.getScenes(true)) s.scene.stop();
@@ -1387,7 +1393,7 @@ function runQA(game, MISSIONS){
     if (!cur || cur.done) return; cur.done = true;
     const f = cur.fps.slice(2), avg = f.length ? f.reduce((a, b) => a + b, 0) / f.length : 0;
     const o = cur.objs, grow = o.length > 4 ? o[o.length - 1] - o[2] : 0;
-    rows.push(`${cur.st.k}${cur.st.L ? " L" + cur.st.L : ""}: ${res} ${Math.round((performance.now() - cur.t0) / 1000)}d fps=${avg.toFixed(0)}/${f.length ? Math.min(...f).toFixed(0) : "-"} obj=${o[2] || 0}→${o[o.length - 1] || 0}/maks ${o.length ? Math.max(...o) : 0}${grow > 80 ? " BOCOR?" : ""} tween maks=${cur.tw ? Math.max(...cur.tw) : 0} galat=${errs.length - cur.e0}${errs.length > cur.e0 ? " " + errs[cur.e0] : ""}`);
+    rows.push(`${cur.st.k}${cur.st.L ? " L" + cur.st.L : ""}: ${res} ${Math.round((performance.now() - cur.t0) / 1000)}d fps=${avg.toFixed(0)}/${f.length ? Math.min(...f).toFixed(0) : "-"} obj=${o[2] || 0}→${o[o.length - 1] || 0}/maks ${o.length ? Math.max(...o) : 0}${grow > 80 ? " BOCOR?" : ""} tween maks=${cur.tw ? Math.max(...cur.tw) : 0} hitung=${(tU / Math.max(1, nF)).toFixed(1)}ms gambar=${(tR / Math.max(1, nF)).toFixed(1)}ms ${game.renderer.type === 2 ? "webgl" : "canvas"} galat=${errs.length - cur.e0}${errs.length > cur.e0 ? " " + errs[cur.e0] : ""}`);
     show(`QA ${i + 1}/${steps.length}`);
     setTimeout(next, 600);
   };
@@ -2471,6 +2477,7 @@ class City extends Phaser.Scene {
   // Pulang dari permainan: terompet kertas dan kembang api menyambut.
   party(U, horizon, s, sp){
     const { W, H } = unit(this);
+    if (UJI && params.get("tanpa") === "pesta") return; // uji: ukur kota tanpa pesta
     const parade = this.game.registry.get("cityParade") || !this.game.registry.get("cityVisited");
     this.game.registry.set("cityParade", false);
     bunting(this, U * 47, W - U * 18, -U * 0.5, { sag: U * 6, depth: 40, gap: U * 7 });

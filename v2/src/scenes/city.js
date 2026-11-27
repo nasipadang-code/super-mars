@@ -186,6 +186,7 @@ export class City extends Phaser.Scene {
   // Pulang dari permainan: terompet kertas dan kembang api menyambut.
   party(U, horizon, s, sp){
     const { W, H } = unit(this);
+    if (UJI && params.get("tanpa") === "pesta") return; // uji: ukur kota tanpa pesta
     const parade = this.game.registry.get("cityParade") || !this.game.registry.get("cityVisited");
     this.game.registry.set("cityParade", false);
     bunting(this, U * 47, W - U * 18, -U * 0.5, { sag: U * 6, depth: 40, gap: U * 7 });
