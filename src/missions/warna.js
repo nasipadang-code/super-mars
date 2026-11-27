@@ -266,14 +266,18 @@ export class Warna extends Phaser.Scene {
     const cw = step * 0.72, ch = landscape ? U * 22 : U * 24;
     // Kotak krayon.
     const box = this.add.graphics().setDepth(4);
+    // Kotak krayon hanya menutup pangkal krayon, supaya krayonnya terlihat jelas dan mengundang disentuh.
+    const deep = U * 8, len = step * n + U * 4;
     if (landscape){
-      const x0 = W - U * 15, y0 = H / 2 - step * n / 2 - U * 2;
-      box.fillStyle(0x3D8BFF, 1); box.fillRoundedRect(x0 - U * 2, y0, U * 17, step * n + U * 4, U * 3);
-      box.lineStyle(U * 0.6, COLOR.garis, 1); box.strokeRoundedRect(x0 - U * 2, y0, U * 17, step * n + U * 4, U * 3);
+      const x0 = W - deep, y0 = H / 2 - len / 2;
+      box.fillStyle(0x3D8BFF, 1); box.fillRoundedRect(x0, y0, deep + U * 4, len, U * 3);
+      box.fillStyle(0xFFD23F, 1); box.fillRect(x0 + U * 2.5, y0 + U * 2, U * 2, len - U * 4);
+      box.lineStyle(U * 0.6, COLOR.garis, 1); box.strokeRoundedRect(x0, y0, deep + U * 4, len, U * 3);
     } else {
-      const y0 = H - U * 14, x0 = W / 2 - step * n / 2 - U * 2;
-      box.fillStyle(0x3D8BFF, 1); box.fillRoundedRect(x0, y0, step * n + U * 4, U * 14 + 2, U * 3);
-      box.lineStyle(U * 0.6, COLOR.garis, 1); box.strokeRoundedRect(x0, y0, step * n + U * 4, U * 14 + 2, U * 3);
+      const y0 = H - deep, x0 = W / 2 - len / 2;
+      box.fillStyle(0x3D8BFF, 1); box.fillRoundedRect(x0, y0, len, deep + U * 4, U * 3);
+      box.fillStyle(0xFFD23F, 1); box.fillRect(x0 + U * 2, y0 + U * 2.5, len - U * 4, U * 2);
+      box.lineStyle(U * 0.6, COLOR.garis, 1); box.strokeRoundedRect(x0, y0, len, deep + U * 4, U * 3);
     }
     this.P.pal.forEach((k, i) => {
       const c = this.add.container(0, 0).setDepth(3);
@@ -333,9 +337,16 @@ export class Warna extends Phaser.Scene {
     this.pic = pic; this.k = k;
     this.regions = def.regions.map((r, idx) => ({ ...r, idx, cur: null, ok: false, fill: null }));
     // Lapisan: isi tiap bagian (urut), garis tepi, hiasan (mata, senyum), titik warna, cahaya pesanan.
-    this.fills = this.regions.map(() => { const f = this.add.graphics(); pic.add(f); return f; });
-    const line = this.add.graphics(); line.lineStyle(4.2, COLOR.garis, 1);
-    for (const r of this.regions) for (const s of r.s) strokeShape(line, s);
+    // Tiap bagian bertumpuk: alas putih, cat, lalu garis tepinya. Bagian berikutnya menutupi garis bagian sebelumnya,
+    // jadi gambar tampak rapi (sayap bawah di depan sayap atas) dan cocok dengan bagian yang kena sentuh.
+    this.fills = this.regions.map(r => {
+      const base = this.add.graphics(); base.fillStyle(0xffffff, 1); for (const s of r.s) fillShape(base, s);
+      const f = this.add.graphics();
+      const edge = this.add.graphics(); edge.lineStyle(4.2, COLOR.garis, 1); for (const s of r.s) strokeShape(edge, s);
+      pic.add([base, f, edge]);
+      return f;
+    });
+    const line = this.add.graphics();
     if (def.strings){ line.lineStyle(2.5, COLOR.garis, 1); for (const [x0, y0, x1, y1] of def.strings) line.lineBetween(x0, y0, x1, y1); }
     if (def.antennae){ line.lineStyle(3, COLOR.garis, 1); line.lineBetween(96, 50, 84, 28); line.lineBetween(104, 50, 116, 28); line.fillStyle(COLOR.garis, 1); line.fillCircle(84, 28, 4); line.fillCircle(116, 28, 4); }
     pic.add(line);
