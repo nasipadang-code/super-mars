@@ -45,4 +45,7 @@ for (const page of ["index.html"]){
   const html = readFileSync(p, "utf8").replace(/<script[^>]*src="(src\/main\.js|dist\/game\.js[^"]*)"[^>]*><\/script>/, `<script src="dist/game.js?v=${hash}"></script>`);
   writeFileSync(p, html);
 }
+// Nomor versi yang sama untuk service worker, supaya HP mengambil salinan baru setiap ada pembaruan.
+const swp = join(root, "sw.js");
+writeFileSync(swp, readFileSync(swp, "utf8").replace(/^const VERSION = "[^"]*";/m, `const VERSION = "${hash}";`));
 console.log("dist/game.js", out.length, "byte, versi", hash, ",", mods.size, "modul");

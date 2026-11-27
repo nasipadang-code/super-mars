@@ -24,6 +24,7 @@ const { installJuice } = __req("src/core/juice.js");
 const { missionFlair } = __req("src/core/cheer.js");
 const { MISSIONS } = __req("src/core/save.js");
 const { setLite, isLite } = __req("src/core/party.js");
+const { registerSW } = __req("src/core/install.js");
 const { unlock, startMusic, stopMusic, isMusicWanted } = __req("src/core/audio.js");
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
@@ -63,6 +64,8 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 setupUji(game);
+// Bisa dipasang di layar HP dan dibuka tanpa internet (tidak dipakai saat uji, kecuali ?sw=1).
+if (!new URLSearchParams(location.search).has("uji") || new URLSearchParams(location.search).get("sw") === "1") registerSW();
 // Sentuhan ajaib (riak dan kilau) di semua layar.
 game.events.once("ready", () => {
   // Jam setiap layar disetel ke waktu sekarang saat layar dibuka. Tanpa ini, kunjungan pertama ke sebuah misi
@@ -2305,6 +2308,7 @@ const { PALETTE } = __req("src/core/art.js");
 const { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } = __req("src/core/anim.js");
 const { landmark } = __req("src/scenes/landmarks.js");
 const { UJI, params } = __req("src/core/testbot.js");
+const { installState, promptInstall, isIOS } = __req("src/core/install.js");
 const { surpriseBalloons } = __req("src/core/juice.js");
 const { confettiRain, popper, rocket, skyShow, bunting, twinkles, flyIn, dance } = __req("src/core/party.js");
 const { LEVELS, unlockedLevel } = __req("src/core/levels.js");
@@ -2439,6 +2443,7 @@ class City extends Phaser.Scene {
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
     this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
     holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
+    if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
     const nSt = stickerCount(d.levels);
     const ab = iconButton(this, U * 37, U * 9, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
@@ -2841,7 +2846,7 @@ class City extends Phaser.Scene {
     const title = this.add.text(W / 2, py + U * 7, "Pengaturan orang tua", { fontFamily: FONT, fontSize: Math.round(U * 5.5) + "px", fontStyle: "bold", color: PALETTE.garis }).setOrigin(0.5);
     layer.add(title);
 
-    const rowH = Math.min(U * 12, (ph - U * 20) / 6.2), bw = pw - U * 12;
+    const rowH = Math.min(U * 12, (ph - U * 20) / 7.3), bw = pw - U * 12;
     const rows = [
       ["sfx", "Efek suara"], ["music", "Musik"], ["voice", "Suara bicara"], ["english", "Hitung juga dalam bahasa Inggris"]
     ];
@@ -2852,14 +2857,28 @@ class City extends Phaser.Scene {
       });
       layer.add(b);
     });
+    // Pasang di layar HP: memakai tawaran pasang dari browser bila ada; kalau tidak, tunjukkan langkahnya.
+    let tip = "";
+    const iy = py + U * 15 + rowH * 1.1 * 4 + rowH / 2;
+    const installLabel = () => {
+      if (tip) return tip;
+      const st = installState();
+      return st === "terpasang" ? "Sudah terpasang di layar HP" : "Pasang di layar HP (bisa main tanpa internet)";
+    };
+    const inst = this.pill(W / 2, iy, bw, rowH, installLabel, () => installState() === "terpasang" ? COLOR.hijau : COLOR.kuning, () => {
+      const st = installState();
+      if (st === "siap") promptInstall().then(() => { tip = ""; if (inst.active) inst.redraw(); });
+      else if (st === "manual") tip = isIOS() ? "Ketuk tombol Bagikan, lalu Tambah ke Layar Utama" : "Buka menu browser (titik tiga), lalu Instal aplikasi";
+    });
+    layer.add(inst);
     // Hapus progres: harus ditahan 3 detik supaya tidak terhapus tak sengaja.
-    const ry = py + U * 15 + rowH * 1.1 * 4 + rowH / 2;
+    const ry = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
     const resetBtn = this.pill(W / 2, ry, bw, rowH, () => "Tahan 3 detik: hapus semua bintang", () => 0xFFD9D9, null, 3, () => {
       const fresh = reset(); fresh.settings = s; this.game.registry.set("save", fresh); saveNow(this.game);
       layer.destroy(); this.scene.restart();
     });
     layer.add(resetBtn);
-    const cy = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
+    const cy = py + U * 15 + rowH * 1.1 * 6 + rowH / 2;
     const close = this.pill(W / 2, cy, bw * 0.6, rowH, () => "Selesai", () => COLOR.oranye, () => {
       layer.destroy(); this.counter.set(data(this.game).stars);
     });
@@ -2879,6 +2898,7 @@ class City extends Phaser.Scene {
       t.setText(labelFn());
     };
     draw();
+    c.redraw = draw;
     c.add([g, prog, t]);
     c.setSize(w, h).setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
     if (holdSec){
@@ -3338,6 +3358,37 @@ function landmark(scene, mission, x, y, s){
 }
 
 Object.defineProperties(__exp, { landmark: { get: () => landmark, enumerable: true } });
+},
+"src/core/install.js": function(__exp, __req){
+// Pasang di layar HP: daftarkan service worker (supaya jalan tanpa internet) dan simpan tawaran pasang dari browser.
+// Tawaran itu hanya dipakai dari Pengaturan orang tua, jadi anak tidak pernah melihat jendela pemasangan.
+let deferred = null, installed = false;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; });
+window.addEventListener("appinstalled", () => { installed = true; deferred = null; });
+
+function registerSW(){
+  if (!("serviceWorker" in navigator) || location.protocol !== "https:") return;
+  const go = () => navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (document.readyState === "complete") go(); else window.addEventListener("load", go);
+}
+
+// "terpasang": sudah dibuka sebagai aplikasi; "siap": browser menawarkan pemasangan; "manual": pasang lewat menu browser.
+function installState(){
+  const standalone = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone === true;
+  if (installed || standalone) return "terpasang";
+  return deferred ? "siap" : "manual";
+}
+
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+
+function promptInstall(){
+  if (!deferred) return Promise.resolve(false);
+  const e = deferred; deferred = null;
+  e.prompt();
+  return e.userChoice.then(c => { if (c.outcome === "accepted") installed = true; return c.outcome === "accepted"; }).catch(() => false);
+}
+
+Object.defineProperties(__exp, { registerSW: { get: () => registerSW, enumerable: true }, installState: { get: () => installState, enumerable: true }, isIOS: { get: () => isIOS, enumerable: true }, promptInstall: { get: () => promptInstall, enumerable: true } });
 },
 "src/scenes/levels.js": function(__exp, __req){
 // Peta level satu permainan: 10 batu loncatan di jalan berkelok. Batu yang sudah terbuka berwarna dan bisa disentuh,

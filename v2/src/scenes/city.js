@@ -12,6 +12,7 @@ import { PALETTE } from "../core/art.js";
 import { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } from "../core/anim.js";
 import { landmark } from "./landmarks.js";
 import { UJI, params } from "../core/testbot.js";
+import { installState, promptInstall, isIOS } from "../core/install.js";
 import { surpriseBalloons } from "../core/juice.js";
 import { confettiRain, popper, rocket, skyShow, bunting, twinkles, flyIn, dance } from "../core/party.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
@@ -146,6 +147,7 @@ export class City extends Phaser.Scene {
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
     this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
     holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
+    if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
     const nSt = stickerCount(d.levels);
     const ab = iconButton(this, U * 37, U * 9, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
@@ -548,7 +550,7 @@ export class City extends Phaser.Scene {
     const title = this.add.text(W / 2, py + U * 7, "Pengaturan orang tua", { fontFamily: FONT, fontSize: Math.round(U * 5.5) + "px", fontStyle: "bold", color: PALETTE.garis }).setOrigin(0.5);
     layer.add(title);
 
-    const rowH = Math.min(U * 12, (ph - U * 20) / 6.2), bw = pw - U * 12;
+    const rowH = Math.min(U * 12, (ph - U * 20) / 7.3), bw = pw - U * 12;
     const rows = [
       ["sfx", "Efek suara"], ["music", "Musik"], ["voice", "Suara bicara"], ["english", "Hitung juga dalam bahasa Inggris"]
     ];
@@ -559,14 +561,28 @@ export class City extends Phaser.Scene {
       });
       layer.add(b);
     });
+    // Pasang di layar HP: memakai tawaran pasang dari browser bila ada; kalau tidak, tunjukkan langkahnya.
+    let tip = "";
+    const iy = py + U * 15 + rowH * 1.1 * 4 + rowH / 2;
+    const installLabel = () => {
+      if (tip) return tip;
+      const st = installState();
+      return st === "terpasang" ? "Sudah terpasang di layar HP" : "Pasang di layar HP (bisa main tanpa internet)";
+    };
+    const inst = this.pill(W / 2, iy, bw, rowH, installLabel, () => installState() === "terpasang" ? COLOR.hijau : COLOR.kuning, () => {
+      const st = installState();
+      if (st === "siap") promptInstall().then(() => { tip = ""; if (inst.active) inst.redraw(); });
+      else if (st === "manual") tip = isIOS() ? "Ketuk tombol Bagikan, lalu Tambah ke Layar Utama" : "Buka menu browser (titik tiga), lalu Instal aplikasi";
+    });
+    layer.add(inst);
     // Hapus progres: harus ditahan 3 detik supaya tidak terhapus tak sengaja.
-    const ry = py + U * 15 + rowH * 1.1 * 4 + rowH / 2;
+    const ry = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
     const resetBtn = this.pill(W / 2, ry, bw, rowH, () => "Tahan 3 detik: hapus semua bintang", () => 0xFFD9D9, null, 3, () => {
       const fresh = reset(); fresh.settings = s; this.game.registry.set("save", fresh); saveNow(this.game);
       layer.destroy(); this.scene.restart();
     });
     layer.add(resetBtn);
-    const cy = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
+    const cy = py + U * 15 + rowH * 1.1 * 6 + rowH / 2;
     const close = this.pill(W / 2, cy, bw * 0.6, rowH, () => "Selesai", () => COLOR.oranye, () => {
       layer.destroy(); this.counter.set(data(this.game).stars);
     });
@@ -586,6 +602,7 @@ export class City extends Phaser.Scene {
       t.setText(labelFn());
     };
     draw();
+    c.redraw = draw;
     c.add([g, prog, t]);
     c.setSize(w, h).setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
     if (holdSec){

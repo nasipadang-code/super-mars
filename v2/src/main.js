@@ -20,6 +20,7 @@ import { installJuice } from "./core/juice.js";
 import { missionFlair } from "./core/cheer.js";
 import { MISSIONS } from "./core/save.js";
 import { setLite, isLite } from "./core/party.js";
+import { registerSW } from "./core/install.js";
 import { unlock, startMusic, stopMusic, isMusicWanted } from "./core/audio.js";
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
@@ -59,6 +60,8 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 setupUji(game);
+// Bisa dipasang di layar HP dan dibuka tanpa internet (tidak dipakai saat uji, kecuali ?sw=1).
+if (!new URLSearchParams(location.search).has("uji") || new URLSearchParams(location.search).get("sw") === "1") registerSW();
 // Sentuhan ajaib (riak dan kilau) di semua layar.
 game.events.once("ready", () => {
   // Jam setiap layar disetel ke waktu sekarang saat layar dibuka. Tanpa ini, kunjungan pertama ke sebuah misi
