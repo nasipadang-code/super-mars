@@ -13,6 +13,7 @@ import { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } from 
 import { landmark } from "./landmarks.js";
 import { params } from "../core/testbot.js";
 import { surpriseBalloons } from "../core/juice.js";
+import { confettiRain, popper, rocket, skyShow, bunting, twinkles, flyIn, dance } from "../core/party.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
 
 const REST_MINUTES = 20;
@@ -145,6 +146,8 @@ export class City extends Phaser.Scene {
     this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
     holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
 
+    this.party(U, horizon, s, sp);
+
     const firstVisit = !this.game.registry.get("cityVisited");
     this.game.registry.set("cityVisited", true);
     if (firstVisit && !fresh){
@@ -162,6 +165,52 @@ export class City extends Phaser.Scene {
     // Kejutan: sesekali balon terbang lewat, bisa diletuskan.
     surpriseBalloons(this, { every: 16000, first: 9000 });
     onResize(this, () => this.scene.restart());
+  }
+
+  // Kota Jeruk selalu meriah: bendera di langit, kertas warna berjatuhan pelan, kembang api sesekali, Mars dan Super L berjoget.
+  // Datang dari layar judul (atau pertama kali): parade, tempat bermain muncul satu per satu di sepanjang jalan dan tokoh terbang masuk.
+  // Pulang dari permainan: terompet kertas dan kembang api menyambut.
+  party(U, horizon, s, sp){
+    const { W, H } = unit(this);
+    const parade = this.game.registry.get("cityParade") || !this.game.registry.get("cityVisited");
+    this.game.registry.set("cityParade", false);
+    bunting(this, U * 30, W - U * 18, -U * 0.5, { sag: U * 6, depth: 40, gap: U * 7 });
+    twinkles(this, { x: 0, y: 0, w: W, h: horizon }, { every: 650, depth: 1 });
+    confettiRain(this, { every: 480, max: 14, depth: 6 });
+    skyShow(this, { every: 4800, startAt: 1500, top: U * 6, bottom: Math.max(U * 10, horizon - U * 6), depth: 3 });
+    const { mars, kid } = this;
+    const idle = () => !this.walking && !this.entering && !this.resting && !this.arriving;
+    const groove = () => {
+      dance(this, mars, { offset: 0, beat: 600, when: idle });
+      dance(this, kid, { offset: 4, beat: 600, when: idle });
+    };
+    if (parade){
+      this.arriving = true;
+      this.marks.forEach((c, i) => {
+        c.setScale(0);
+        this.time.delayedCall(250 + i * 110, () => {
+          sfx.count(Math.min(10, i + 1));
+          this.tweens.add({ targets: c, scale: 1, duration: 420, ease: "Back.easeOut" });
+          burst(this, c.x, c.y - s * 0.4, U, COLOR.kuning, 5);
+        });
+      });
+      flyIn(this, kid, -W * 0.15, -H * 0.3, { delay: 200, dur: 800 });
+      flyIn(this, mars, -W * 0.1, -H * 0.45, { delay: 380, dur: 850, done: () => { this.arriving = false; groove(); } });
+      const t0 = 250 + this.marks.length * 110;
+      this.time.delayedCall(t0, () => {
+        popper(this, -U, H + U, -55, { depth: 60 });
+        popper(this, W + U, H + U, -125, { depth: 60, quiet: true, color: COLOR.biru });
+      });
+      [0, 300, 600].forEach((d, i) => this.time.delayedCall(t0 + 300 + d, () => rocket(this, W * (0.2 + i * 0.3), U * (8 + (i % 2) * 5), { depth: 3, quiet: i > 0 })));
+    } else {
+      this.time.delayedCall(250, () => {
+        popper(this, -U, H + U, -55, { depth: 60, n: 18 });
+        popper(this, W + U, H + U, -125, { depth: 60, n: 18, quiet: true, color: COLOR.biru });
+        mars.jump(this.mh * 0.2, { face: "happy", quiet: true }); kid.jump(this.mh * 0.2, { face: "happy", quiet: true });
+      });
+      this.time.delayedCall(700, () => rocket(this, W * 0.5, U * 9, { depth: 3 }));
+      this.time.delayedCall(1300, groove);
+    }
   }
 
   // Tempat yang disarankan = yang paling jarang dimainkan.
@@ -285,7 +334,8 @@ export class City extends Phaser.Scene {
     const dir = Math.sign(target - from) || 1, lag = 0.35 / (this.knotN - 1);
     const mars = this.mars, kid = this.kid, mh = this.mh;
     this.walking = true; this.at = i;
-    this.tweens.killTweensOf([mars, kid]); mars.setScale(mars.base); kid.setScale(kid.base); mars.jumping = kid.jumping = false;
+    this.tweens.killTweensOf([mars, kid, mars.extra, kid.extra]); mars.setScale(mars.base); kid.setScale(kid.base); mars.jumping = kid.jumping = false;
+    mars.extra.head = kid.extra.head = 0; this.arriving = false;
     mars.setFace("happy"); kid.setFace("happy");
     const proxy = { u: from };
     let stepT = 0;
