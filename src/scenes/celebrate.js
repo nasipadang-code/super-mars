@@ -1,5 +1,6 @@
 // Layar perayaan setelah satu ronde: pujian yang spesifik, bintang terbang ke penghitung, lalu main lagi atau pulang.
 import { starJar } from "../core/starjar.js";
+import { restDue, restBreak } from "../core/rest.js";
 import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst } from "../core/ui.js";
 import { sfx, speak, angka, pick } from "../core/audio.js";
 import { data } from "../core/progress.js";
@@ -124,6 +125,8 @@ export class Celebrate extends Phaser.Scene {
 
     // Stiker baru (level ini baru pertama kali lulus): muncul besar di tengah, berputar, lalu terbang ke album.
     if (hasSticker) this.time.delayedCall(2900, () => this.newSticker(info.newSticker));
+    // Sudah sekitar 25 menit bermain: setelah perayaan selesai, Super L mengajak istirahat sebentar (lihat core/rest.js).
+    if (restDue(this.game)) this.time.delayedCall(hasSticker ? 6800 : 4200, () => { if (restDue(this.game)) restBreak(this); });
 
     onResize(this, () => this.go("levels", { mission: info.mission }));
   }

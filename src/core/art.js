@@ -176,6 +176,11 @@ const kidNoFace = `<path d="M48 80 L72 80" stroke="${L}" stroke-width="5" stroke
 const kidOopsFace = `<path d="M50 78 L68 86 L50 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M110 78 L92 86 L110 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M64 112 Q72 106 80 112 Q88 118 96 110" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+// Menguap: mata terpejam rapat, mulut terbuka lebar lonjong, alis naik santai.
+const kidYawnFace = `<path d="M50 84 Q60 90 70 84" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M90 84 Q100 90 110 84" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M48 66 Q58 60 68 64" stroke="${L}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M92 64 Q102 60 112 66" stroke="${L}" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="80" cy="114" rx="11" ry="15" fill="#C2185B" stroke="${L}" stroke-width="4"/><ellipse cx="80" cy="121" rx="6" ry="5" fill="#FF8FB1"/>`;
 const KID_PARTS = {
   kidCape: part(14, 114, 132, 136, `${KID_DEFS}<path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
   kidBody: part(42, 130, 76, 80, KID_TORSO),
@@ -184,7 +189,7 @@ const KID_PARTS = {
   kidLegL: part(46, 190, 40, 54, KID_LEG_L),
   kidLegR: part(76, 190, 40, 54, KID_LEG_R),
   kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace),
-  kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace), kidHeadNo: kidHeadPart(kidNoFace)
+  kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace), kidHeadNo: kidHeadPart(kidNoFace), kidHeadYawn: kidHeadPart(kidYawnFace)
 };
 
 // ---------- Warna jubah ----------

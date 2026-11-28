@@ -16,7 +16,7 @@ export const DEFAULTS = () => ({
   levels: each(() => emptyLevels()),
   album: [],
   albumSeen: 0,
-  settings: { sfx: true, music: true, voice: true, english: false, hero: "mars", mode: "biasa" },
+  settings: { sfx: true, music: true, voice: true, english: false, hero: "mars", mode: "biasa", rest: true },
   // Peta petualangan: peti hadiah yang sudah dibuka, bos mini yang sudah dikalahkan, rekor waktu pribadi (detik).
   chests: 0,
   boss: 0,
@@ -45,7 +45,7 @@ export function sanitize(raw){
   }
   d.album = cleanAlbum(raw.album);
   d.albumSeen = Math.min(n(raw.albumSeen), 999);
-  if (raw.settings) for (const k of ["sfx", "music", "voice", "english"]) if (typeof raw.settings[k] === "boolean") d.settings[k] = raw.settings[k];
+  if (raw.settings) for (const k of ["sfx", "music", "voice", "english", "rest"]) if (typeof raw.settings[k] === "boolean") d.settings[k] = raw.settings[k];
   if (raw.settings && raw.settings.hero === "kid") d.settings.hero = "kid";
   if (raw.settings && ["kecil", "biasa", "jagoan"].includes(raw.settings.mode)) d.settings.mode = raw.settings.mode;
   d.chests = Math.min(n(raw.chests), 999);

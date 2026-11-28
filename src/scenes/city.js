@@ -24,8 +24,8 @@ import { wearHat } from "../core/hats.js";
 import { tickle } from "../core/tickle.js";
 import { giftCover, lockedTap, unlockHouse, chestButton, bossInSky } from "./cityAdventure.js";
 import { wardrobeButton } from "./wardrobe.js";
+import { restDue, restBreak } from "../core/rest.js";
 
-const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
 // Titik pulau dibuat otomatis untuk berapa pun misinya: jalan berkelok (ular) dari depan ke belakang.
 function citySpots(n, landscape){
@@ -222,12 +222,8 @@ export class City extends Phaser.Scene {
       this.hand = hintHand(this, U).setPosition(c.x + s * 0.2, c.y - s * 0.35);
     }
 
-    // Ajakan istirahat setelah 20 menit. Tidak mengunci game; keputusan tetap di orang tua.
-    const mins = (Date.now() - this.game.registry.get("sessionStart")) / 60000;
-    if (mins >= REST_MINUTES && !this.game.registry.get("restShown")){
-      this.game.registry.set("restShown", true);
-      this.time.delayedCall(fresh ? 3500 : 800, () => this.restPrompt());
-    }
+    // Ajakan istirahat yang lembut setelah sekitar 25 menit bermain (lihat core/rest.js). Tidak mengunci apa pun.
+    if (restDue(this.game)) this.time.delayedCall(fresh ? 3500 : 1200, () => { if (restDue(this.game) && !this.entering) restBreak(this); });
     // Kejutan: sesekali balon terbang lewat, bisa diletuskan.
     surpriseBalloons(this, { every: 16000, first: 9000 });
     onResize(this, () => this.scene.restart());
@@ -618,19 +614,6 @@ export class City extends Phaser.Scene {
     return obj;
   }
 
-  restPrompt(){
-    const { W, H, U } = unit(this);
-    hush();
-    this.resting = true;
-    this.mars.rest("sleepy"); this.mars.calm = 0.45; this.kid.rest("sleepy"); this.kid.calm = 0.45; sfx.yawn();
-    speak("Mars mengantuk. Istirahat dulu, yuk! Main lagi nanti.");
-    const z = fit(this.add.image(this.mars.x + U * 10, this.mars.y - this.mars.rigH - U * 2, "iconZzz"), U * 12);
-    this.tweens.add({ targets: z, y: z.y - U * 6, alpha: 0.3, duration: 1200, yoyo: true, repeat: 4, onComplete: () => {
-      z.destroy(); this.resting = false;
-      this.mars.rest("idle"); this.mars.calm = 1; this.kid.rest("idle"); this.kid.calm = 1;
-    } });
-  }
-
   // Panel pengaturan untuk orang tua (dibuka dengan menahan tombol roda gigi 3 detik).
   settings(){
     const { W, H, U } = unit(this);
@@ -646,9 +629,9 @@ export class City extends Phaser.Scene {
     const title = this.add.text(W / 2, py + U * 7, "Pengaturan orang tua", { fontFamily: FONT, fontSize: Math.round(U * 5.5) + "px", fontStyle: "bold", color: PALETTE.garis }).setOrigin(0.5);
     layer.add(title);
 
-    const rowH = Math.min(U * 12, (ph - U * 20) / 8.4), bw = pw - U * 12;
+    const rowH = Math.min(U * 12, (ph - U * 20) / 9.5), bw = pw - U * 12;
     const rows = [
-      ["sfx", "Efek suara"], ["music", "Musik"], ["voice", "Suara bicara"], ["english", "Hitung juga dalam bahasa Inggris"]
+      ["sfx", "Efek suara"], ["music", "Musik"], ["voice", "Suara bicara"], ["english", "Hitung juga dalam bahasa Inggris"], ["rest", "Ajakan istirahat tiap 25 menit"]
     ];
     rows.forEach(([k, label], i) => {
       const y = py + U * 15 + rowH * 1.1 * i + rowH / 2;
@@ -659,14 +642,14 @@ export class City extends Phaser.Scene {
     });
     // Mode tantangan: Kecil (lebih mudah, untuk adik), Biasa, Jagoan (lebih sulit, stopwatch dan rekor waktu).
     const MODES = ["kecil", "biasa", "jagoan"], MODE_NAME = { kecil: "Kecil (lebih mudah)", biasa: "Biasa", jagoan: "Jagoan (stopwatch dan rekor)" };
-    const my = py + U * 15 + rowH * 1.1 * 4 + rowH / 2;
+    const my = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
     layer.add(this.pill(W / 2, my, bw, rowH, () => `Tantangan: ${MODE_NAME[s.mode] || "Biasa"}`,
       () => ({ kecil: COLOR.hijau, biasa: COLOR.kuning, jagoan: COLOR.oranye })[s.mode] || COLOR.kuning, () => {
         s.mode = MODES[(MODES.indexOf(s.mode) + 1) % 3]; saveNow(this.game);
       }));
     // Pasang di layar HP: memakai tawaran pasang dari browser bila ada; kalau tidak, tunjukkan langkahnya.
     let tip = "";
-    const iy = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
+    const iy = py + U * 15 + rowH * 1.1 * 6 + rowH / 2;
     const installLabel = () => {
       if (tip) return tip;
       const st = installState();
@@ -682,13 +665,13 @@ export class City extends Phaser.Scene {
     });
     layer.add(inst);
     // Hapus progres: harus ditahan 3 detik supaya tidak terhapus tak sengaja.
-    const ry = py + U * 15 + rowH * 1.1 * 6 + rowH / 2;
+    const ry = py + U * 15 + rowH * 1.1 * 7 + rowH / 2;
     const resetBtn = this.pill(W / 2, ry, bw, rowH, () => "Tahan 3 detik: hapus semua bintang", () => 0xFFD9D9, null, 3, () => {
       const fresh = reset(); fresh.settings = s; this.game.registry.set("save", fresh); saveNow(this.game);
       layer.destroy(); this.scene.restart();
     });
     layer.add(resetBtn);
-    const cy = py + U * 15 + rowH * 1.1 * 7 + rowH / 2;
+    const cy = py + U * 15 + rowH * 1.1 * 8 + rowH / 2;
     const close = this.pill(W / 2, cy, bw * 0.6, rowH, () => "Selesai", () => COLOR.oranye, () => {
       layer.destroy(); this.counter.set(data(this.game).stars);
     });
