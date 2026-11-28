@@ -112,6 +112,21 @@ export function rig(scene, type, x, y, h, face = "idle"){
       else if (ph === "up"){ T.aL = 155; T.aR = -155; T.lL = T.lR = 0.5; T.rL = -14; T.rR = 14; T.flap = 1; T.k = 20; }
       else if (ph === "down"){ T.aL = 100; T.aR = -100; T.lL = T.lR = 0.08; T.rL = -5; T.rR = 5; T.flap = 0.6; T.k = 14; }
       else { T.aL = 55; T.aR = -55; T.lL = T.lR = 0.25; T.rL = -10; T.rR = 10; T.k = 30; }
+    } else if (name === "air"){
+      // Melayang di udara yang diatur fisika misi (Lari): naik = tangan ke atas, turun = tangan terbuka.
+      if ((c.airVy || 0) < 0){ T.aL = 150; T.aR = -150; T.lL = T.lR = 0.45; T.rL = -12; T.rR = 12; T.flap = 1; T.k = 18; }
+      else { T.aL = 105; T.aR = -105; T.lL = T.lR = 0.1; T.rL = -5; T.rR = 5; T.flap = 0.7; T.k = 12; }
+      T.tilt = c.runDir * 6;
+    } else if (name === "fly"){
+      // Gaya terbang pahlawan: satu tangan lurus ke depan atas, kaki terayun ke belakang, jubah berkibar.
+      const w = Math.sin(t * TAU * 1.4);
+      T.aL = 30 + w * 6; T.aR = -168; T.lL = 0.18 + w * 0.05; T.lR = 0.1 - w * 0.05; T.rL = 14; T.rR = 18;
+      T.tilt = c.runDir * 10 + w * 2; T.bob = w * 3; T.flap = 1.2; T.k = 10;
+    } else if (name === "point"){
+      // Menunjuk atau menyemprot ke arah benda: tangan di sisi itu terangkat lurus, badan sedikit condong.
+      const d = c.pointDir || 1;
+      if (d > 0){ T.aR = -100; T.aL = 15; } else { T.aL = 100; T.aR = -15; }
+      T.tilt = d * 5; T.k = 22;
     } else if (name === "cheer"){
       const w = Math.sin(t * TAU * 3);
       T.aL = 145 + w * 18; T.aR = -(145 - w * 18);
@@ -164,6 +179,13 @@ export function rig(scene, type, x, y, h, face = "idle"){
     p.cape.scaleY = p.cape.bs * (1 - move * 0.05);
     p.cape.x = p.cape.bx - move * 3;
     let tilt = 0;
+    if (!limbs){
+      // Tokoh tanpa tangan dan kaki (Mars) tetap ikut irama pose: memantul dan condong saat lari, bersorak, kaget.
+      const T = poseTarget(c.poseNow(), time / 1000, dt), k = Math.min(1, dt * T.k);
+      J.bob += (T.bob - J.bob) * k; J.tilt += (T.tilt - J.tilt) * k;
+      if (Math.abs(J.bob) > 0.01){ for (const n of ["cape", "tail", "body"]) if (p[n]) p[n].y = p[n].by + J.bob; p.head.y += J.bob; }
+      tilt = J.tilt;
+    }
     if (limbs){
       const T = poseTarget(c.poseNow(), time / 1000, dt), k = Math.min(1, dt * T.k);
       for (const n in J) J[n] += (T[n] - J[n]) * k;

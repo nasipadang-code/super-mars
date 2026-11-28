@@ -1,7 +1,8 @@
 import { unit, sky, fit, text, COLOR, onResize, burst } from "../core/ui.js";
 import { unlock, setPrefs, startMusic, speak, sfx } from "../core/audio.js";
 import { data } from "../core/progress.js";
-import { rig, goTo, wipeIn, breathe, sway, drifting, bird, grass } from "../core/anim.js";
+import { rig, goTo, wipeIn, breathe, sway, drifting, bird, grass, sparkle } from "../core/anim.js";
+import { heroType, setHero } from "../core/hero.js";
 import { surpriseBalloons } from "../core/juice.js";
 import { confettiRain, popper, rocket, bloom, skyShow, bunting, sunburst, orbit, twinkles, flyIn, dance, PARTY } from "../core/party.js";
 
@@ -51,8 +52,35 @@ export class Title extends Phaser.Scene {
       snd(); bloom(this, c.x, c.y - c.rigH * 1.1, PARTY[(Math.random() * PARTY.length) | 0], { depth: 30, n: 12, quiet: true });
       c.jump(c.rigH * 0.35, { face: "happy", quiet: true });
     };
-    mars.on("pointerdown", () => spin(mars, () => sfx.meow()));
-    kid.on("pointerdown", () => spin(kid, () => sfx.giggle()));
+    // Pilih jagoan: tokoh yang dipilih berdiri di lingkaran cahaya dengan bintang memantul di atas kepalanya.
+    // Menyentuh tokoh lain memilih tokoh itu (tersimpan), lalu tokoh itu melompat girang.
+    const spot = this.add.ellipse(0, 0, 10, 10, 0xFFE27A, 0.55).setDepth(19).setStrokeStyle(U * 0.6, 0xFFD23F, 0.9).setAlpha(0);
+    const pointer = this.add.star(0, 0, 5, U * 1.6, U * 3.6, COLOR.kuning).setStrokeStyle(U * 0.5, COLOR.garis).setDepth(32).setAlpha(0);
+    const tag = text(this, 0, 0, "Aku main!", U * 3.6, "#FFD23F").setDepth(32).setAlpha(0);
+    this.tweens.add({ targets: spot, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: pointer, angle: 360, duration: 3000, repeat: -1 });
+    let chosen = heroType(this) === "kid" ? kid : mars;
+    const follow = () => {
+      if (!chosen.active) return;
+      const bounce = Math.abs(Math.sin(this.time.now / 260)) * U * 1.6;
+      spot.setPosition(chosen.x, chosen.homeY);
+      pointer.setPosition(chosen.x, chosen.y - chosen.rigH * 1.18 - bounce);
+      tag.setPosition(chosen.x, chosen.homeY + U * 4.5);
+    };
+    const sizeSpot = () => spot.setSize(chosen.rigH * 0.8, chosen.rigH * 0.17);
+    sizeSpot();
+    this.events.on("update", follow);
+    this.time.delayedCall(1500, () => this.tweens.add({ targets: [spot, pointer, tag], alpha: 1, duration: 400 }));
+    const choose = c => {
+      if (c === chosen) return false;
+      chosen = c; sizeSpot(); setHero(this.game, c === kid ? "kid" : "mars");
+      sparkle(this, c, 10, true); follow();
+      [pointer, tag].forEach(o => { o.setScale(0.2); this.tweens.add({ targets: o, scale: 1, duration: 420, ease: "Back.easeOut" }); });
+      speak(c === kid ? "Super L siap beraksi!" : "Super Mars siap beraksi!");
+      return true;
+    };
+    mars.on("pointerdown", () => { choose(mars); spin(mars, () => sfx.meow()); });
+    kid.on("pointerdown", () => { choose(kid); spin(kid, () => sfx.giggle()); });
 
     const tx = landscape ? W * 0.66 : W * 0.5, ty = landscape ? H * 0.32 : H * 0.18;
     sunburst(this, tx, ty + U * 7, U * (landscape ? 42 : 34), { depth: 1, alpha: 0.32 });

@@ -3,6 +3,7 @@
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
+import { heroType, heroShort } from "../core/hero.js";
 import { rig, wipeIn, goTo, ring, popNumber } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 
@@ -81,7 +82,7 @@ export class Bebek extends Phaser.Scene {
     // Mars memegang selang di sebelah kiri bak (layar lebar) atau di depan bak (layar tegak).
     const mh = landscape ? H * 0.34 : H * 0.17;
     const mx = landscape ? W * 0.13 : W * 0.2;
-    this.mars = rig(this, "mars", mx, floorY + U * 2, mh).setDepth(16);
+    this.mars = rig(this, heroType(this), mx, floorY + U * 2, mh).setDepth(16);
     this.nozzle = { x: mx + mh * 0.34, y: floorY + U * 2 - mh * 0.52 };
     const hose = this.add.graphics().setDepth(15);
     // Selang melengkung dari tangan Mars ke lantai, lalu keluar layar ke kiri (garis tepi supaya terbaca sebagai benda).
@@ -107,7 +108,7 @@ export class Bebek extends Phaser.Scene {
     this.input.on("pointerdown", (p, over) => { if (!over.length) this.tap(p.x, p.y); });
 
     const intro = this.P.clean ? "Ada bebek kena lumpur! Semprot yang kotor. Bebek yang bersih jangan disemprot, ya."
-      : pick(["Bebek-bebek kena lumpur! Ketuk bebeknya, Mars semprot sampai bersih!", "Waktunya mandi! Semprot bebek yang kotor!"]);
+      : pick([`Bebek-bebek kena lumpur! Ketuk bebeknya, ${heroShort(this)} semprot sampai bersih!`, "Waktunya mandi! Semprot bebek yang kotor!"]);
     this.time.delayedCall(400, () => speak(intro));
     if (this.firstTime) this.time.delayedCall(1500, () => { const t = this.ducks.find(k => k.dirty); if (t && !this.hand){ this.hand = hintHand(this, U); this.hand.follow = t; } });
     this.idle = idleHint(this, () => this.hint());
@@ -225,6 +226,7 @@ export class Bebek extends Phaser.Scene {
     this.aimAt(best ? this.center(best).x : x, best ? this.center(best).y : y);
     sfx.spray();
     this.mars.extra.lean = best && best.c.x < this.mars.x ? -6 : 6;
+    this.mars.pointDir = best && best.c.x < this.mars.x ? -1 : 1; this.mars.poseFor("point", 420);
     this.time.delayedCall(260, () => { this.mars.extra.lean = 0; });
     if (!best){
       this.misses++;
@@ -337,7 +339,7 @@ export class Bebek extends Phaser.Scene {
     if (this.done || this.assisted) return;
     this.assisted = true;
     const U = unit(this).U, { W } = unit(this);
-    speak("Mars bantu, ya! Hujan air!");
+    speak(`${heroShort(this)} bantu, ya! Hujan air!`);
     for (let i = 0; i < 40; i++){
       const r = this.add.circle(Math.random() * W, -U * 5, U * 1.2, 0x7FD3F0, 1).setDepth(33);
       this.tweens.add({ targets: r, y: this.tub.bot, duration: 700 + Math.random() * 500, delay: Math.random() * 900, onComplete: () => r.destroy() });

@@ -3,6 +3,7 @@
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
+import { heroType, heroName } from "../core/hero.js";
 import { rig, wipeIn, goTo, ring, popNumber } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 
@@ -58,7 +59,9 @@ export class Terbang extends Phaser.Scene {
     this.top = U * 22; this.bottom = H - U * 24;
     const mh = landscape ? H * 0.2 : H * 0.11;
     this.mx = landscape ? W * 0.2 : W * 0.24;
-    this.mars = rig(this, "mars", this.mx, (this.top + this.bottom) / 2 + mh * 0.5, mh, "happy").setDepth(20);
+    this.mars = rig(this, heroType(this), this.mx, (this.top + this.bottom) / 2 + mh * 0.5, mh, "happy").setDepth(20);
+    // Super L terbang dengan gaya pahlawan: satu tangan lurus ke depan, jubah berkibar.
+    if (this.mars.parts.armL) this.mars.setPose("fly", 0.5);
     this.mars.extra.lean = 14;
     this.mh = mh;
     this.ty = this.mars.y; this.vy = 0;
@@ -74,7 +77,7 @@ export class Terbang extends Phaser.Scene {
     this.input.on("pointermove", p => { if (this.pressing) this.setTarget(p.y); });
     this.input.on("pointerup", () => { this.pressing = false; });
 
-    const intro = this.P.storms ? "Ayo terbang! Ambil jeruknya, hindari awan petir yang cemberut!" : "Super Mars terbang! Ketuk ke atas atau ke bawah, ambil jeruknya!";
+    const intro = this.P.storms ? "Ayo terbang! Ambil jeruknya, hindari awan petir yang cemberut!" : `${heroName(this)} terbang! Ketuk ke atas atau ke bawah, ambil jeruknya!`;
     this.time.delayedCall(400, () => speak(intro));
     this.spawnEv = this.time.addEvent({ delay: this.P.every, loop: true, startAt: this.P.every - 900, callback: () => this.spawn() });
     this.idle = idleHint(this, () => this.hint(), 6000);

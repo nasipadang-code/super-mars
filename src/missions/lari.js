@@ -6,6 +6,7 @@
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
 import { sfx, retro, retroReady, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
+import { heroType, buddyType, heroName, heroShort, heroFaceKey } from "../core/hero.js";
 import { rig, wipeIn, goTo, ring, dust, popNumber, dizzy, sweat } from "../core/anim.js";
 import { homeButton, talker, endRound } from "../core/round.js";
 
@@ -111,7 +112,10 @@ export class Lari extends Phaser.Scene {
     for (let x = 0; x < W + this.dashP * 2; x += this.dashP) this.dash.fillRoundedRect(x, gy + U * 11, U * 7, U * 1.6, U * 0.8);
 
     // ---------- tokoh ----------
-    this.mars = rig(this, "mars", this.mx, gy, mh, "happy").setDepth(20);
+    // Tokoh utama: jagoan pilihan anak di Home (Super Mars atau Super L). Temannya menyemangati dari garis mulai dan finis.
+    this.heroN = heroName(this); this.heroS = heroShort(this);
+    this.mars = rig(this, heroType(this), this.mx, gy, mh, "happy").setDepth(20);
+    this.heroLimbs = !!this.mars.parts.armL;
     this.mars.fidget = false; this.mars.wag = 2.6;
     this.my = gy; this.vy = 0; this.air = false; this.jumpsLeft = 0; this.bufferUntil = 0; this.hurtUntil = 0; this.stepT = 0;
     this.shadow = this.add.ellipse(this.mx, gy + U * 0.5, mh * 0.5, U * 2, 0x000000, 0.18).setDepth(6);
@@ -131,7 +135,7 @@ export class Lari extends Phaser.Scene {
     bar.lineStyle(U * 0.5, COLOR.garis, 1); bar.strokeRoundedRect(bx0 - U, by - U * 2, bx1 - bx0 + U * 2, U * 4, U * 2);
     this.barFill = this.add.graphics().setDepth(61);
     this.flagIcon(bx1 + U * 2, by, U * 5).setDepth(62);
-    this.head = fit(this.add.image(bx0, by, "marsHeadHappy"), U * 8).setDepth(63);
+    this.head = fit(this.add.image(bx0, by, heroFaceKey(this)), U * 8).setDepth(63);
     this.fruitIcon = fit(this.add.image(W - U * 18, by, "fruit_jeruk"), U * 8).setDepth(60);
     this.fruitText = text(this, W - U * 8, by, "0", U * 6, "#FF8A1F").setDepth(60);
 
@@ -140,7 +144,7 @@ export class Lari extends Phaser.Scene {
     this.input.keyboard && this.input.keyboard.on("keydown-SPACE", () => this.press());
 
     // Super L memberi aba-aba.
-    this.kid = rig(this, "kid", this.mx + mh * 0.9, gy, mh * 0.8).setDepth(19);
+    this.kid = rig(this, buddyType(this), this.mx + mh * 0.9, gy, mh * 0.8).setDepth(19);
     this.time.delayedCall(450, () => this.countdown());
     onResize(this, () => this.scene.restart());
     this.events.once("shutdown", () => hush());
@@ -158,7 +162,7 @@ export class Lari extends Phaser.Scene {
 
   countdown(){
     const { W, H, U } = unit(this);
-    this.talk(this.firstTime ? "Super Mars mau lari ke garis finis! Ketuk layar untuk melompat!" : pick(["Siap lari? Ketuk untuk melompat!", "Ayo lari secepat kilat!"]), { force: true });
+    this.talk(this.firstTime ? `${this.heroN} mau lari ke garis finis! Ketuk layar untuk melompat!` : pick(["Siap lari? Ketuk untuk melompat!", "Ayo lari secepat kilat!"]), { force: true });
     const say = (n, i) => this.time.delayedCall(1400 + i * 800, () => {
       const t = text(this, W / 2, H * 0.4, n, U * (n.length > 1 ? 16 : 22), "#FFD23F").setDepth(80).setScale(0.3);
       this.tweens.add({ targets: t, scale: 1, duration: 260, ease: "Back.easeOut" });
@@ -170,7 +174,7 @@ export class Lari extends Phaser.Scene {
     const k = this.kid;
     k.setFace("happy"); k.poseFor("wave", 1300);
     this.time.delayedCall(1300, () => k.react("happy"));
-    this.time.delayedCall(2600, () => { k.setFace("happy"); k.setPose("ready", 1); });
+    this.time.delayedCall(2600, () => { k.setFace("happy"); k.setPose("ready", 1); if (this.heroLimbs) this.mars.setPose("ready", 1); });
   }
 
   go(){
@@ -331,9 +335,15 @@ export class Lari extends Phaser.Scene {
       if (this.my >= this.ground){ this.my = this.ground; this.land(); }
     }
     this.stepT += dt * (this.running ? 9 : 0);
-    const bob = !this.air && this.running ? Math.abs(Math.sin(this.stepT)) * this.mh * 0.07 : 0;
+    // Super L punya kaki sendiri (pose lari dan melayang); Mars memantul dari sini.
+    if (this.heroLimbs && !this.done){
+      this.mars.airVy = this.vy;
+      this.mars.setPose(this.running ? (this.air ? "air" : "run") : (this.mars.pose === "ready" ? "ready" : "idle"), this.running ? 0.4 : 0);
+      this.mars.runRate = 3.2;
+    }
+    const bob = !this.heroLimbs && !this.air && this.running ? Math.abs(Math.sin(this.stepT)) * this.mh * 0.07 : 0;
     this.mars.y = this.my - bob; this.mars.homeY = this.mars.y;
-    if (!this.air && this.running && Math.sin(this.stepT) * Math.sin(this.stepT - dt * 9) < 0 && Math.random() < 0.5) dust(this, this.mars.x - this.mh * 0.2, this.ground, this.mh * 0.5, 2);
+    if (!this.heroLimbs && !this.air && this.running && Math.sin(this.stepT) * Math.sin(this.stepT - dt * 9) < 0 && Math.random() < 0.5) dust(this, this.mars.x - this.mh * 0.2, this.ground, this.mh * 0.5, 2);
     if (!this.done && !this.spinning) this.mars.extra.lean = this.running ? (this.air ? Phaser.Math.Clamp(this.vy / this.mh * 2, -12, 18) : 12) : 0;
     this.shadow.setPosition(this.mars.x, this.ground + U * 0.5).setScale(Phaser.Math.Clamp(1 - (this.ground - this.my) / (this.mh * 3), 0.35, 1), 1);
     this.mars.setAlpha(hurt ? (Math.floor(time / 90) % 2 ? 0.5 : 1) : 1);
@@ -453,7 +463,7 @@ export class Lari extends Phaser.Scene {
       const top = o.parts[o.parts.length - 1];
       this.tweens.add({ targets: [top, o.eyes], x: "+=" + U * 10, angle: 50, duration: 380, ease: "Quad.easeOut" });
     }
-    this.hurt(o, o.kind === "cone" ? "Ups, kena kerucut! Ketuk sebelum sampai, Mars akan melompat." : o.kind === "tower" ? "Menaranya tinggi! Ketuk, lalu ketuk lagi di udara." : "Ups, tersandung! Tidak sakit kok. Ayo lompat!");
+    this.hurt(o, o.kind === "cone" ? `Ups, kena kerucut! Ketuk sebelum sampai, ${this.heroS} akan melompat.` : o.kind === "tower" ? "Menaranya tinggi! Ketuk, lalu ketuk lagi di udara." : "Ups, tersandung! Tidak sakit kok. Ayo lompat!");
   }
 
   splash(o){
@@ -463,7 +473,7 @@ export class Lari extends Phaser.Scene {
       const p = this.add.circle(this.mars.x, this.ground, U * (0.8 + Math.random()), 0x4FB3F0).setDepth(25);
       this.tweens.add({ targets: p, x: p.x + (Math.random() - 0.3) * U * 14, y: p.y - U * (4 + Math.random() * 10), alpha: 0, duration: 500, ease: "Quad.easeOut", onComplete: () => p.destroy() });
     }
-    this.hurt(o, "Byur! Mars kecipratan. Lompati genangannya, ya!");
+    this.hurt(o, `Byur! ${this.heroS} kecipratan. Lompati genangannya, ya!`);
   }
 
   cross(){
@@ -477,12 +487,12 @@ export class Lari extends Phaser.Scene {
     burst(this, this.mars.x, this.ground - this.mh * 0.6, U, COLOR.merah, 12);
     confetti(this, U, 50);
     this.mars.setFace("happy"); this.mars.extra.lean = 0;
-    this.kid.setPose("idle", 0);
+    this.kid.setPose("idle", 0); this.mars.setPose("idle", 0);
     this.time.delayedCall(250, () => { this.mars.jump(this.mh * 0.4, { face: "happy" }); this.kid.react("win"); });
     this.time.delayedCall(900, () => { this.mars.jump(this.mh * 0.3, { face: "happy" }); });
     const stars = this.hits <= 1 ? 3 : this.hits <= 3 ? 2 : 1;
     const result = this.hits <= 2 ? "win" : this.hits <= 5 ? "ok" : "fail";
-    speak(stars === 3 ? "Hore! Super Mars sampai di finis! Lompatanmu hebat sekali!" : "Sampai di finis! Hebat, kamu terus berlari!");
+    speak(stars === 3 ? `Hore! ${this.heroN} sampai di finis! Lompatanmu hebat sekali!` : "Sampai di finis! Hebat, kamu terus berlari!");
     endRound(this, "lari", stars, result, { count: this.got, hits: this.hits }, 2400);
   }
 

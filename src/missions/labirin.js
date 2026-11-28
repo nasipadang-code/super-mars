@@ -5,6 +5,7 @@
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
 import { sfx, retro, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
+import { heroType, buddyType, heroShort, heroName } from "../core/hero.js";
 import { rig, wipeIn, goTo, ring } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 
@@ -132,7 +133,7 @@ export class Labirin extends Phaser.Scene {
     this.cell = Math.min(aw / this.cols, ah / this.rows);
     this.ox = W / 2 - this.cell * this.cols / 2;
     this.oy = top + (ah - this.cell * this.rows) / 2;
-    this.kid = rig(this, "kid", landscape ? side * 0.5 : W * 0.86, landscape ? H * 0.9 : H - U * 1.5, landscape ? H * 0.22 : U * 13).setDepth(5);
+    this.kid = rig(this, buddyType(this), landscape ? side * 0.5 : W * 0.86, landscape ? H * 0.9 : H - U * 1.5, landscape ? H * 0.22 : U * 13).setDepth(5);
 
     this.dots = progressDots(this, this.P.rounds, "catOrange");
     homeButton(this, () => this.leave());
@@ -244,13 +245,13 @@ export class Labirin extends Phaser.Scene {
     // Mars di pintu masuk.
     const [sc, sr] = R.start;
     this.mc = sc; this.mr = sr; this.moving = false;
-    this.mars = rig(this, "mars", this.cx(sc), this.cy(sr) + cs * 0.38, cs * 0.82, "happy").setDepth(10);
+    this.mars = rig(this, heroType(this), this.cx(sc), this.cy(sr) + cs * 0.38, cs * 0.82, "happy").setDepth(10);
     this.mars.fidget = false;
     this.mars.setScale(0.01); this.tweens.add({ targets: this.mars, scale: this.mars.base, duration: 380, ease: "Back.easeOut" });
     this.carry = null;
 
     this.layer.setAlpha(0); this.tweens.add({ targets: this.layer, alpha: 1, duration: 350 });
-    if (this.round === 0) this.talk(this.firstTime ? "Anak kucing tersesat! Seret jarimu, bawa Mars ke kucingnya." : pick(["Ayo cari jalan ke anak kucing!", "Kucingnya memanggil! Ayo ke sana!"]), { force: true });
+    if (this.round === 0) this.talk(this.firstTime ? `Anak kucing tersesat! Seret jarimu, bawa ${heroShort(this)} ke kucingnya.` : pick(["Ayo cari jalan ke anak kucing!", "Kucingnya memanggil! Ayo ke sana!"]), { force: true });
     else this.talk(pick(["Labirin baru! Ayo!", "Ada kucing lagi yang tersesat!"]), { force: true });
     if (this.gate && this.round === 0) this.time.delayedCall(2600, () => this.talk("Ada pagar terkunci! Cari kunci emasnya dulu.", { force: true }));
     if (this.firstTime && this.round === 0) this.time.delayedCall(1500, () => this.hint());
@@ -331,6 +332,8 @@ export class Labirin extends Phaser.Scene {
     if (this.hand){ this.hand.destroy(); this.hand = null; this.pathDots && this.pathDots.destroy(); this.pathDots = null; }
     this.idle.poke();
     if (dc) this.mars.extra.lean = dc * 6;
+    // Super L berlari dengan kakinya sendiri di setiap langkah.
+    if (this.mars.parts.armL){ this.mars.runDir = dc * 0.6; this.mars.runRate = 3.6; this.mars.poseFor("run", this.P.step + 90); }
     retro("langkah", { rate: 0.94 + Math.random() * 0.12, fallback: () => sfx.tap() });
     this.trailPts.push([this.cx(fc), this.cy(fr) + cs * 0.3]);
     this.drawTrail();
@@ -440,7 +443,7 @@ export class Labirin extends Phaser.Scene {
     this.mars.react("happy"); this.kid.react("happy");
     this.dots.fill(this.round - 1, this.kitten.happyKey);
     if (this.round >= this.P.rounds) return this.finish();
-    speak(pick(["Ketemu! Kucingnya senang!", "Hore! Kucingnya selamat!", "Meong! Terima kasih, Super Mars!"]));
+    speak(pick(["Ketemu! Kucingnya senang!", "Hore! Kucingnya selamat!", `Meong! Terima kasih, ${heroName(this)}!`]));
     this.time.delayedCall(1700, () => {
       for (const o of this.balls) o.ev.remove();
       this.tweens.add({ targets: [this.layer, this.mars], alpha: 0, duration: 300, onComplete: () => { this.layer.destroy(); this.mars.destroy(); if (this.carry) this.carry.destroy(); this.build(); } });

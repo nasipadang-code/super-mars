@@ -3,6 +3,7 @@
 import { unit, sky, fit, text, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, pick, hush, angka } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
+import { heroType, heroShort } from "../core/hero.js";
 import { rig, wipeIn, goTo, ring, popNumber } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 
@@ -104,7 +105,7 @@ export class Jejak extends Phaser.Scene {
 
     const mh = U * (landscape ? 16 : 14);
     this.mh = mh;
-    this.mars = rig(this, "mars", 0, 0, mh).setDepth(10);
+    this.mars = rig(this, heroType(this), 0, 0, mh).setDepth(10);
     this.goal = fit(this.add.image(0, 0, "fruit_jeruk"), U * 13).setDepth(9);
     this.tweens.add({ targets: this.goal, scale: this.goal.scale * 1.12, duration: 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.startRing = this.add.circle(0, 0, U * 9, 0xffffff, 0).setStrokeStyle(U * 0.8, COLOR.oranye).setDepth(8);
@@ -173,7 +174,11 @@ export class Jejak extends Phaser.Scene {
     const p = this.pts[i], q = this.pts[Math.min(i + 4, this.pts.length - 1)];
     const x = p.x, y = p.y + this.mh * 0.45;
     if (snap){ this.mars.setPosition(x, y); this.startRing.setPosition(p.x, p.y); }
-    else { this.mars.x += (x - this.mars.x) * 0.6; this.mars.y += (y - this.mars.y) * 0.6; }
+    else {
+      // Super L berlari mengikuti jari dengan kakinya sendiri.
+      if (this.mars.parts.armL && Math.abs(x - this.mars.x) + Math.abs(y - this.mars.y) > 1){ this.mars.runDir = Phaser.Math.Clamp((x - this.mars.x) / 8, -0.6, 0.6); this.mars.runRate = 3.4; this.mars.poseFor("run", 220); }
+      this.mars.x += (x - this.mars.x) * 0.6; this.mars.y += (y - this.mars.y) * 0.6;
+    }
     this.mars.homeY = this.mars.y;
     this.mars.extra.lean = Phaser.Math.Clamp((q.x - p.x) / (unit(this).U * 6) * 10, -14, 14);
   }
@@ -242,7 +247,7 @@ export class Jejak extends Phaser.Scene {
     this.mars.jump(U * 6, { face: "happy" });
     // Jejak yang selesai berkilau sekali dari awal ke akhir.
     this.dotObjs.forEach((o, i) => this.tweens.add({ targets: o, scale: 1.6, duration: 120, yoyo: true, delay: i * 25 }));
-    const line = this.def.letter ? `Hebat! Kamu menulis ${this.def.name}!` : pick(["Hore! Mars dapat jeruk!", "Pintar! Jejaknya pas sekali!", "Keren! Garisnya rapi!"]);
+    const line = this.def.letter ? `Hebat! Kamu menulis ${this.def.name}!` : pick([`Hore! ${heroShort(this)} dapat jeruk!`, "Pintar! Jejaknya pas sekali!", "Keren! Garisnya rapi!"]);
     speak(line);
     if (this.doneCount >= ROUND) return this.time.delayedCall(900, () => this.finish());
     this.time.delayedCall(1900, () => { if (!this.done) this.setPath(this.queue[this.doneCount]); });
@@ -251,7 +256,7 @@ export class Jejak extends Phaser.Scene {
   hint(){
     if (this.done || !this.active) return;
     const U = unit(this).U;
-    this.talk(this.def.letter ? `Ikuti titiknya untuk ${this.def.name}.` : "Taruh jari di Mars, lalu geser mengikuti titik!", { force: true });
+    this.talk(this.def.letter ? `Ikuti titiknya untuk ${this.def.name}.` : `Taruh jari di ${heroShort(this)}, lalu geser mengikuti titik!`, { force: true });
     if (this.hand) return;
     this.hand = hintHand(this, U);
     const pts = this.pts, i0 = this.i, i1 = Math.min(pts.length - 1, this.i + 30);

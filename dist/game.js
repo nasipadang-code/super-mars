@@ -736,7 +736,11 @@ const DEFAULTS = () => ({
   levels: each(() => emptyLevels()),
   album: [],
   albumSeen: 0,
-  settings: { sfx: true, music: true, voice: true, english: false }
+  settings: { sfx: true, music: true, voice: true, english: false, hero: "mars", mode: "biasa" },
+  // Peta petualangan: peti hadiah yang sudah dibuka, bos mini yang sudah dikalahkan, rekor waktu pribadi (detik).
+  chests: 0,
+  boss: 0,
+  best: {}
 });
 
 // Bersihkan data apa pun yang dibaca, supaya data rusak tidak membuat game macet.
@@ -759,6 +763,11 @@ function sanitize(raw){
   d.album = cleanAlbum(raw.album);
   d.albumSeen = Math.min(n(raw.albumSeen), 999);
   if (raw.settings) for (const k of ["sfx", "music", "voice", "english"]) if (typeof raw.settings[k] === "boolean") d.settings[k] = raw.settings[k];
+  if (raw.settings && raw.settings.hero === "kid") d.settings.hero = "kid";
+  if (raw.settings && ["kecil", "biasa", "jagoan"].includes(raw.settings.mode)) d.settings.mode = raw.settings.mode;
+  d.chests = Math.min(n(raw.chests), 999);
+  d.boss = Math.min(n(raw.boss), 999);
+  if (raw.best && typeof raw.best === "object") for (const [k, v] of Object.entries(raw.best).slice(0, 400)) if (/^[a-z]+\d{1,2}[a-z]?$/.test(k) && n(v) > 0) d.best[k] = Math.min(n(v), 9999);
   return d;
 }
 
@@ -1533,7 +1542,8 @@ Object.defineProperties(__exp, { params: { get: () => params, enumerable: true }
 const { unit, sky, fit, text, COLOR, onResize, burst } = __req("src/core/ui.js");
 const { unlock, setPrefs, startMusic, speak, sfx } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
-const { rig, goTo, wipeIn, breathe, sway, drifting, bird, grass } = __req("src/core/anim.js");
+const { rig, goTo, wipeIn, breathe, sway, drifting, bird, grass, sparkle } = __req("src/core/anim.js");
+const { heroType, setHero } = __req("src/core/hero.js");
 const { surpriseBalloons } = __req("src/core/juice.js");
 const { confettiRain, popper, rocket, bloom, skyShow, bunting, sunburst, orbit, twinkles, flyIn, dance, PARTY } = __req("src/core/party.js");
 
@@ -1583,8 +1593,35 @@ class Title extends Phaser.Scene {
       snd(); bloom(this, c.x, c.y - c.rigH * 1.1, PARTY[(Math.random() * PARTY.length) | 0], { depth: 30, n: 12, quiet: true });
       c.jump(c.rigH * 0.35, { face: "happy", quiet: true });
     };
-    mars.on("pointerdown", () => spin(mars, () => sfx.meow()));
-    kid.on("pointerdown", () => spin(kid, () => sfx.giggle()));
+    // Pilih jagoan: tokoh yang dipilih berdiri di lingkaran cahaya dengan bintang memantul di atas kepalanya.
+    // Menyentuh tokoh lain memilih tokoh itu (tersimpan), lalu tokoh itu melompat girang.
+    const spot = this.add.ellipse(0, 0, 10, 10, 0xFFE27A, 0.55).setDepth(19).setStrokeStyle(U * 0.6, 0xFFD23F, 0.9).setAlpha(0);
+    const pointer = this.add.star(0, 0, 5, U * 1.6, U * 3.6, COLOR.kuning).setStrokeStyle(U * 0.5, COLOR.garis).setDepth(32).setAlpha(0);
+    const tag = text(this, 0, 0, "Aku main!", U * 3.6, "#FFD23F").setDepth(32).setAlpha(0);
+    this.tweens.add({ targets: spot, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: pointer, angle: 360, duration: 3000, repeat: -1 });
+    let chosen = heroType(this) === "kid" ? kid : mars;
+    const follow = () => {
+      if (!chosen.active) return;
+      const bounce = Math.abs(Math.sin(this.time.now / 260)) * U * 1.6;
+      spot.setPosition(chosen.x, chosen.homeY);
+      pointer.setPosition(chosen.x, chosen.y - chosen.rigH * 1.18 - bounce);
+      tag.setPosition(chosen.x, chosen.homeY + U * 4.5);
+    };
+    const sizeSpot = () => spot.setSize(chosen.rigH * 0.8, chosen.rigH * 0.17);
+    sizeSpot();
+    this.events.on("update", follow);
+    this.time.delayedCall(1500, () => this.tweens.add({ targets: [spot, pointer, tag], alpha: 1, duration: 400 }));
+    const choose = c => {
+      if (c === chosen) return false;
+      chosen = c; sizeSpot(); setHero(this.game, c === kid ? "kid" : "mars");
+      sparkle(this, c, 10, true); follow();
+      [pointer, tag].forEach(o => { o.setScale(0.2); this.tweens.add({ targets: o, scale: 1, duration: 420, ease: "Back.easeOut" }); });
+      speak(c === kid ? "Super L siap beraksi!" : "Super Mars siap beraksi!");
+      return true;
+    };
+    mars.on("pointerdown", () => { choose(mars); spin(mars, () => sfx.meow()); });
+    kid.on("pointerdown", () => { choose(kid); spin(kid, () => sfx.giggle()); });
 
     const tx = landscape ? W * 0.66 : W * 0.5, ty = landscape ? H * 0.32 : H * 0.18;
     sunburst(this, tx, ty + U * 7, U * (landscape ? 42 : 34), { depth: 1, alpha: 0.32 });
@@ -1827,6 +1864,21 @@ function rig(scene, type, x, y, h, face = "idle"){
       else if (ph === "up"){ T.aL = 155; T.aR = -155; T.lL = T.lR = 0.5; T.rL = -14; T.rR = 14; T.flap = 1; T.k = 20; }
       else if (ph === "down"){ T.aL = 100; T.aR = -100; T.lL = T.lR = 0.08; T.rL = -5; T.rR = 5; T.flap = 0.6; T.k = 14; }
       else { T.aL = 55; T.aR = -55; T.lL = T.lR = 0.25; T.rL = -10; T.rR = 10; T.k = 30; }
+    } else if (name === "air"){
+      // Melayang di udara yang diatur fisika misi (Lari): naik = tangan ke atas, turun = tangan terbuka.
+      if ((c.airVy || 0) < 0){ T.aL = 150; T.aR = -150; T.lL = T.lR = 0.45; T.rL = -12; T.rR = 12; T.flap = 1; T.k = 18; }
+      else { T.aL = 105; T.aR = -105; T.lL = T.lR = 0.1; T.rL = -5; T.rR = 5; T.flap = 0.7; T.k = 12; }
+      T.tilt = c.runDir * 6;
+    } else if (name === "fly"){
+      // Gaya terbang pahlawan: satu tangan lurus ke depan atas, kaki terayun ke belakang, jubah berkibar.
+      const w = Math.sin(t * TAU * 1.4);
+      T.aL = 30 + w * 6; T.aR = -168; T.lL = 0.18 + w * 0.05; T.lR = 0.1 - w * 0.05; T.rL = 14; T.rR = 18;
+      T.tilt = c.runDir * 10 + w * 2; T.bob = w * 3; T.flap = 1.2; T.k = 10;
+    } else if (name === "point"){
+      // Menunjuk atau menyemprot ke arah benda: tangan di sisi itu terangkat lurus, badan sedikit condong.
+      const d = c.pointDir || 1;
+      if (d > 0){ T.aR = -100; T.aL = 15; } else { T.aL = 100; T.aR = -15; }
+      T.tilt = d * 5; T.k = 22;
     } else if (name === "cheer"){
       const w = Math.sin(t * TAU * 3);
       T.aL = 145 + w * 18; T.aR = -(145 - w * 18);
@@ -1879,6 +1931,13 @@ function rig(scene, type, x, y, h, face = "idle"){
     p.cape.scaleY = p.cape.bs * (1 - move * 0.05);
     p.cape.x = p.cape.bx - move * 3;
     let tilt = 0;
+    if (!limbs){
+      // Tokoh tanpa tangan dan kaki (Mars) tetap ikut irama pose: memantul dan condong saat lari, bersorak, kaget.
+      const T = poseTarget(c.poseNow(), time / 1000, dt), k = Math.min(1, dt * T.k);
+      J.bob += (T.bob - J.bob) * k; J.tilt += (T.tilt - J.tilt) * k;
+      if (Math.abs(J.bob) > 0.01){ for (const n of ["cape", "tail", "body"]) if (p[n]) p[n].y = p[n].by + J.bob; p.head.y += J.bob; }
+      tilt = J.tilt;
+    }
     if (limbs){
       const T = poseTarget(c.poseNow(), time / 1000, dt), k = Math.min(1, dt * T.k);
       for (const n in J) J[n] += (T[n] - J[n]) * k;
@@ -2225,6 +2284,31 @@ function wipeIn(scene){
 }
 
 Object.defineProperties(__exp, { rig: { get: () => rig, enumerable: true }, dust: { get: () => dust, enumerable: true }, sparkle: { get: () => sparkle, enumerable: true }, dizzy: { get: () => dizzy, enumerable: true }, sweat: { get: () => sweat, enumerable: true }, impact: { get: () => impact, enumerable: true }, ring: { get: () => ring, enumerable: true }, popNumber: { get: () => popNumber, enumerable: true }, sway: { get: () => sway, enumerable: true }, breathe: { get: () => breathe, enumerable: true }, grass: { get: () => grass, enumerable: true }, bird: { get: () => bird, enumerable: true }, leaves: { get: () => leaves, enumerable: true }, drifting: { get: () => drifting, enumerable: true }, goTo: { get: () => goTo, enumerable: true }, wipeIn: { get: () => wipeIn, enumerable: true } });
+},
+"src/core/hero.js": function(__exp, __req){
+// Jagoan yang dimainkan anak: Super Mars (kucing) atau Super L. Dipilih di Home, tersimpan di perangkat.
+// Misi aksi memakai heroType untuk tokoh utama dan buddyType untuk teman yang menyemangati.
+const { data, saveNow } = __req("src/core/progress.js");
+
+function heroType(scene){
+  const d = data(scene.game);
+  return d && d.settings && d.settings.hero === "kid" ? "kid" : "mars";
+}
+const buddyType = scene => heroType(scene) === "kid" ? "mars" : "kid";
+const isKidHero = scene => heroType(scene) === "kid";
+// Nama lengkap dan nama pendek untuk kalimat ("Super Mars mau lari", "Mars akan melompat").
+const heroName = scene => isKidHero(scene) ? "Super L" : "Super Mars";
+const heroShort = scene => isKidHero(scene) ? "Super L" : "Mars";
+const heroFaceKey = (scene, face = "happy") => isKidHero(scene) ? (face === "happy" ? "kidHeadHappy" : "kidHead") : (face === "happy" ? "marsHeadHappy" : "marsHead");
+
+function setHero(game, type){
+  const d = data(game);
+  if (!d) return;
+  d.settings.hero = type === "kid" ? "kid" : "mars";
+  saveNow(game);
+}
+
+Object.defineProperties(__exp, { heroType: { get: () => heroType, enumerable: true }, buddyType: { get: () => buddyType, enumerable: true }, isKidHero: { get: () => isKidHero, enumerable: true }, heroName: { get: () => heroName, enumerable: true }, heroShort: { get: () => heroShort, enumerable: true }, heroFaceKey: { get: () => heroFaceKey, enumerable: true }, setHero: { get: () => setHero, enumerable: true } });
 },
 "src/core/juice.js": function(__exp, __req){
 // Efek kecil yang membuat seluruh game terasa ajaib saat disentuh. Dipasang sekali untuk semua layar (lihat main.js).
@@ -6203,6 +6287,7 @@ Object.defineProperties(__exp, { progressDots: { get: () => progressDots, enumer
 const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
+const { heroType, heroShort } = __req("src/core/hero.js");
 const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
@@ -6281,7 +6366,7 @@ class Bebek extends Phaser.Scene {
     // Mars memegang selang di sebelah kiri bak (layar lebar) atau di depan bak (layar tegak).
     const mh = landscape ? H * 0.34 : H * 0.17;
     const mx = landscape ? W * 0.13 : W * 0.2;
-    this.mars = rig(this, "mars", mx, floorY + U * 2, mh).setDepth(16);
+    this.mars = rig(this, heroType(this), mx, floorY + U * 2, mh).setDepth(16);
     this.nozzle = { x: mx + mh * 0.34, y: floorY + U * 2 - mh * 0.52 };
     const hose = this.add.graphics().setDepth(15);
     // Selang melengkung dari tangan Mars ke lantai, lalu keluar layar ke kiri (garis tepi supaya terbaca sebagai benda).
@@ -6307,7 +6392,7 @@ class Bebek extends Phaser.Scene {
     this.input.on("pointerdown", (p, over) => { if (!over.length) this.tap(p.x, p.y); });
 
     const intro = this.P.clean ? "Ada bebek kena lumpur! Semprot yang kotor. Bebek yang bersih jangan disemprot, ya."
-      : pick(["Bebek-bebek kena lumpur! Ketuk bebeknya, Mars semprot sampai bersih!", "Waktunya mandi! Semprot bebek yang kotor!"]);
+      : pick([`Bebek-bebek kena lumpur! Ketuk bebeknya, ${heroShort(this)} semprot sampai bersih!`, "Waktunya mandi! Semprot bebek yang kotor!"]);
     this.time.delayedCall(400, () => speak(intro));
     if (this.firstTime) this.time.delayedCall(1500, () => { const t = this.ducks.find(k => k.dirty); if (t && !this.hand){ this.hand = hintHand(this, U); this.hand.follow = t; } });
     this.idle = idleHint(this, () => this.hint());
@@ -6425,6 +6510,7 @@ class Bebek extends Phaser.Scene {
     this.aimAt(best ? this.center(best).x : x, best ? this.center(best).y : y);
     sfx.spray();
     this.mars.extra.lean = best && best.c.x < this.mars.x ? -6 : 6;
+    this.mars.pointDir = best && best.c.x < this.mars.x ? -1 : 1; this.mars.poseFor("point", 420);
     this.time.delayedCall(260, () => { this.mars.extra.lean = 0; });
     if (!best){
       this.misses++;
@@ -6537,7 +6623,7 @@ class Bebek extends Phaser.Scene {
     if (this.done || this.assisted) return;
     this.assisted = true;
     const U = unit(this).U, { W } = unit(this);
-    speak("Mars bantu, ya! Hujan air!");
+    speak(`${heroShort(this)} bantu, ya! Hujan air!`);
     for (let i = 0; i < 40; i++){
       const r = this.add.circle(Math.random() * W, -U * 5, U * 1.2, 0x7FD3F0, 1).setDepth(33);
       this.tweens.add({ targets: r, y: this.tub.bot, duration: 700 + Math.random() * 500, delay: Math.random() * 900, onComplete: () => r.destroy() });
@@ -6973,6 +7059,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
+const { heroType, heroName } = __req("src/core/hero.js");
 const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
@@ -7028,7 +7115,9 @@ class Terbang extends Phaser.Scene {
     this.top = U * 22; this.bottom = H - U * 24;
     const mh = landscape ? H * 0.2 : H * 0.11;
     this.mx = landscape ? W * 0.2 : W * 0.24;
-    this.mars = rig(this, "mars", this.mx, (this.top + this.bottom) / 2 + mh * 0.5, mh, "happy").setDepth(20);
+    this.mars = rig(this, heroType(this), this.mx, (this.top + this.bottom) / 2 + mh * 0.5, mh, "happy").setDepth(20);
+    // Super L terbang dengan gaya pahlawan: satu tangan lurus ke depan, jubah berkibar.
+    if (this.mars.parts.armL) this.mars.setPose("fly", 0.5);
     this.mars.extra.lean = 14;
     this.mh = mh;
     this.ty = this.mars.y; this.vy = 0;
@@ -7044,7 +7133,7 @@ class Terbang extends Phaser.Scene {
     this.input.on("pointermove", p => { if (this.pressing) this.setTarget(p.y); });
     this.input.on("pointerup", () => { this.pressing = false; });
 
-    const intro = this.P.storms ? "Ayo terbang! Ambil jeruknya, hindari awan petir yang cemberut!" : "Super Mars terbang! Ketuk ke atas atau ke bawah, ambil jeruknya!";
+    const intro = this.P.storms ? "Ayo terbang! Ambil jeruknya, hindari awan petir yang cemberut!" : `${heroName(this)} terbang! Ketuk ke atas atau ke bawah, ambil jeruknya!`;
     this.time.delayedCall(400, () => speak(intro));
     this.spawnEv = this.time.addEvent({ delay: this.P.every, loop: true, startAt: this.P.every - 900, callback: () => this.spawn() });
     this.idle = idleHint(this, () => this.hint(), 6000);
@@ -7602,6 +7691,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 const { unit, sky, fit, text, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, pick, hush, angka } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
+const { heroType, heroShort } = __req("src/core/hero.js");
 const { rig, wipeIn, goTo, ring, popNumber } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
@@ -7703,7 +7793,7 @@ class Jejak extends Phaser.Scene {
 
     const mh = U * (landscape ? 16 : 14);
     this.mh = mh;
-    this.mars = rig(this, "mars", 0, 0, mh).setDepth(10);
+    this.mars = rig(this, heroType(this), 0, 0, mh).setDepth(10);
     this.goal = fit(this.add.image(0, 0, "fruit_jeruk"), U * 13).setDepth(9);
     this.tweens.add({ targets: this.goal, scale: this.goal.scale * 1.12, duration: 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.startRing = this.add.circle(0, 0, U * 9, 0xffffff, 0).setStrokeStyle(U * 0.8, COLOR.oranye).setDepth(8);
@@ -7772,7 +7862,11 @@ class Jejak extends Phaser.Scene {
     const p = this.pts[i], q = this.pts[Math.min(i + 4, this.pts.length - 1)];
     const x = p.x, y = p.y + this.mh * 0.45;
     if (snap){ this.mars.setPosition(x, y); this.startRing.setPosition(p.x, p.y); }
-    else { this.mars.x += (x - this.mars.x) * 0.6; this.mars.y += (y - this.mars.y) * 0.6; }
+    else {
+      // Super L berlari mengikuti jari dengan kakinya sendiri.
+      if (this.mars.parts.armL && Math.abs(x - this.mars.x) + Math.abs(y - this.mars.y) > 1){ this.mars.runDir = Phaser.Math.Clamp((x - this.mars.x) / 8, -0.6, 0.6); this.mars.runRate = 3.4; this.mars.poseFor("run", 220); }
+      this.mars.x += (x - this.mars.x) * 0.6; this.mars.y += (y - this.mars.y) * 0.6;
+    }
     this.mars.homeY = this.mars.y;
     this.mars.extra.lean = Phaser.Math.Clamp((q.x - p.x) / (unit(this).U * 6) * 10, -14, 14);
   }
@@ -7841,7 +7935,7 @@ class Jejak extends Phaser.Scene {
     this.mars.jump(U * 6, { face: "happy" });
     // Jejak yang selesai berkilau sekali dari awal ke akhir.
     this.dotObjs.forEach((o, i) => this.tweens.add({ targets: o, scale: 1.6, duration: 120, yoyo: true, delay: i * 25 }));
-    const line = this.def.letter ? `Hebat! Kamu menulis ${this.def.name}!` : pick(["Hore! Mars dapat jeruk!", "Pintar! Jejaknya pas sekali!", "Keren! Garisnya rapi!"]);
+    const line = this.def.letter ? `Hebat! Kamu menulis ${this.def.name}!` : pick([`Hore! ${heroShort(this)} dapat jeruk!`, "Pintar! Jejaknya pas sekali!", "Keren! Garisnya rapi!"]);
     speak(line);
     if (this.doneCount >= ROUND) return this.time.delayedCall(900, () => this.finish());
     this.time.delayedCall(1900, () => { if (!this.done) this.setPath(this.queue[this.doneCount]); });
@@ -7850,7 +7944,7 @@ class Jejak extends Phaser.Scene {
   hint(){
     if (this.done || !this.active) return;
     const U = unit(this).U;
-    this.talk(this.def.letter ? `Ikuti titiknya untuk ${this.def.name}.` : "Taruh jari di Mars, lalu geser mengikuti titik!", { force: true });
+    this.talk(this.def.letter ? `Ikuti titiknya untuk ${this.def.name}.` : `Taruh jari di ${heroShort(this)}, lalu geser mengikuti titik!`, { force: true });
     if (this.hand) return;
     this.hand = hintHand(this, U);
     const pts = this.pts, i0 = this.i, i1 = Math.min(pts.length - 1, this.i + 30);
@@ -11019,6 +11113,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } = __req("src/core/ui.js");
 const { sfx, retro, retroReady, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
+const { heroType, buddyType, heroName, heroShort, heroFaceKey } = __req("src/core/hero.js");
 const { rig, wipeIn, goTo, ring, dust, popNumber, dizzy, sweat } = __req("src/core/anim.js");
 const { homeButton, talker, endRound } = __req("src/core/round.js");
 
@@ -11124,7 +11219,10 @@ class Lari extends Phaser.Scene {
     for (let x = 0; x < W + this.dashP * 2; x += this.dashP) this.dash.fillRoundedRect(x, gy + U * 11, U * 7, U * 1.6, U * 0.8);
 
     // ---------- tokoh ----------
-    this.mars = rig(this, "mars", this.mx, gy, mh, "happy").setDepth(20);
+    // Tokoh utama: jagoan pilihan anak di Home (Super Mars atau Super L). Temannya menyemangati dari garis mulai dan finis.
+    this.heroN = heroName(this); this.heroS = heroShort(this);
+    this.mars = rig(this, heroType(this), this.mx, gy, mh, "happy").setDepth(20);
+    this.heroLimbs = !!this.mars.parts.armL;
     this.mars.fidget = false; this.mars.wag = 2.6;
     this.my = gy; this.vy = 0; this.air = false; this.jumpsLeft = 0; this.bufferUntil = 0; this.hurtUntil = 0; this.stepT = 0;
     this.shadow = this.add.ellipse(this.mx, gy + U * 0.5, mh * 0.5, U * 2, 0x000000, 0.18).setDepth(6);
@@ -11144,7 +11242,7 @@ class Lari extends Phaser.Scene {
     bar.lineStyle(U * 0.5, COLOR.garis, 1); bar.strokeRoundedRect(bx0 - U, by - U * 2, bx1 - bx0 + U * 2, U * 4, U * 2);
     this.barFill = this.add.graphics().setDepth(61);
     this.flagIcon(bx1 + U * 2, by, U * 5).setDepth(62);
-    this.head = fit(this.add.image(bx0, by, "marsHeadHappy"), U * 8).setDepth(63);
+    this.head = fit(this.add.image(bx0, by, heroFaceKey(this)), U * 8).setDepth(63);
     this.fruitIcon = fit(this.add.image(W - U * 18, by, "fruit_jeruk"), U * 8).setDepth(60);
     this.fruitText = text(this, W - U * 8, by, "0", U * 6, "#FF8A1F").setDepth(60);
 
@@ -11153,7 +11251,7 @@ class Lari extends Phaser.Scene {
     this.input.keyboard && this.input.keyboard.on("keydown-SPACE", () => this.press());
 
     // Super L memberi aba-aba.
-    this.kid = rig(this, "kid", this.mx + mh * 0.9, gy, mh * 0.8).setDepth(19);
+    this.kid = rig(this, buddyType(this), this.mx + mh * 0.9, gy, mh * 0.8).setDepth(19);
     this.time.delayedCall(450, () => this.countdown());
     onResize(this, () => this.scene.restart());
     this.events.once("shutdown", () => hush());
@@ -11171,7 +11269,7 @@ class Lari extends Phaser.Scene {
 
   countdown(){
     const { W, H, U } = unit(this);
-    this.talk(this.firstTime ? "Super Mars mau lari ke garis finis! Ketuk layar untuk melompat!" : pick(["Siap lari? Ketuk untuk melompat!", "Ayo lari secepat kilat!"]), { force: true });
+    this.talk(this.firstTime ? `${this.heroN} mau lari ke garis finis! Ketuk layar untuk melompat!` : pick(["Siap lari? Ketuk untuk melompat!", "Ayo lari secepat kilat!"]), { force: true });
     const say = (n, i) => this.time.delayedCall(1400 + i * 800, () => {
       const t = text(this, W / 2, H * 0.4, n, U * (n.length > 1 ? 16 : 22), "#FFD23F").setDepth(80).setScale(0.3);
       this.tweens.add({ targets: t, scale: 1, duration: 260, ease: "Back.easeOut" });
@@ -11183,7 +11281,7 @@ class Lari extends Phaser.Scene {
     const k = this.kid;
     k.setFace("happy"); k.poseFor("wave", 1300);
     this.time.delayedCall(1300, () => k.react("happy"));
-    this.time.delayedCall(2600, () => { k.setFace("happy"); k.setPose("ready", 1); });
+    this.time.delayedCall(2600, () => { k.setFace("happy"); k.setPose("ready", 1); if (this.heroLimbs) this.mars.setPose("ready", 1); });
   }
 
   go(){
@@ -11344,9 +11442,15 @@ class Lari extends Phaser.Scene {
       if (this.my >= this.ground){ this.my = this.ground; this.land(); }
     }
     this.stepT += dt * (this.running ? 9 : 0);
-    const bob = !this.air && this.running ? Math.abs(Math.sin(this.stepT)) * this.mh * 0.07 : 0;
+    // Super L punya kaki sendiri (pose lari dan melayang); Mars memantul dari sini.
+    if (this.heroLimbs && !this.done){
+      this.mars.airVy = this.vy;
+      this.mars.setPose(this.running ? (this.air ? "air" : "run") : (this.mars.pose === "ready" ? "ready" : "idle"), this.running ? 0.4 : 0);
+      this.mars.runRate = 3.2;
+    }
+    const bob = !this.heroLimbs && !this.air && this.running ? Math.abs(Math.sin(this.stepT)) * this.mh * 0.07 : 0;
     this.mars.y = this.my - bob; this.mars.homeY = this.mars.y;
-    if (!this.air && this.running && Math.sin(this.stepT) * Math.sin(this.stepT - dt * 9) < 0 && Math.random() < 0.5) dust(this, this.mars.x - this.mh * 0.2, this.ground, this.mh * 0.5, 2);
+    if (!this.heroLimbs && !this.air && this.running && Math.sin(this.stepT) * Math.sin(this.stepT - dt * 9) < 0 && Math.random() < 0.5) dust(this, this.mars.x - this.mh * 0.2, this.ground, this.mh * 0.5, 2);
     if (!this.done && !this.spinning) this.mars.extra.lean = this.running ? (this.air ? Phaser.Math.Clamp(this.vy / this.mh * 2, -12, 18) : 12) : 0;
     this.shadow.setPosition(this.mars.x, this.ground + U * 0.5).setScale(Phaser.Math.Clamp(1 - (this.ground - this.my) / (this.mh * 3), 0.35, 1), 1);
     this.mars.setAlpha(hurt ? (Math.floor(time / 90) % 2 ? 0.5 : 1) : 1);
@@ -11466,7 +11570,7 @@ class Lari extends Phaser.Scene {
       const top = o.parts[o.parts.length - 1];
       this.tweens.add({ targets: [top, o.eyes], x: "+=" + U * 10, angle: 50, duration: 380, ease: "Quad.easeOut" });
     }
-    this.hurt(o, o.kind === "cone" ? "Ups, kena kerucut! Ketuk sebelum sampai, Mars akan melompat." : o.kind === "tower" ? "Menaranya tinggi! Ketuk, lalu ketuk lagi di udara." : "Ups, tersandung! Tidak sakit kok. Ayo lompat!");
+    this.hurt(o, o.kind === "cone" ? `Ups, kena kerucut! Ketuk sebelum sampai, ${this.heroS} akan melompat.` : o.kind === "tower" ? "Menaranya tinggi! Ketuk, lalu ketuk lagi di udara." : "Ups, tersandung! Tidak sakit kok. Ayo lompat!");
   }
 
   splash(o){
@@ -11476,7 +11580,7 @@ class Lari extends Phaser.Scene {
       const p = this.add.circle(this.mars.x, this.ground, U * (0.8 + Math.random()), 0x4FB3F0).setDepth(25);
       this.tweens.add({ targets: p, x: p.x + (Math.random() - 0.3) * U * 14, y: p.y - U * (4 + Math.random() * 10), alpha: 0, duration: 500, ease: "Quad.easeOut", onComplete: () => p.destroy() });
     }
-    this.hurt(o, "Byur! Mars kecipratan. Lompati genangannya, ya!");
+    this.hurt(o, `Byur! ${this.heroS} kecipratan. Lompati genangannya, ya!`);
   }
 
   cross(){
@@ -11490,12 +11594,12 @@ class Lari extends Phaser.Scene {
     burst(this, this.mars.x, this.ground - this.mh * 0.6, U, COLOR.merah, 12);
     confetti(this, U, 50);
     this.mars.setFace("happy"); this.mars.extra.lean = 0;
-    this.kid.setPose("idle", 0);
+    this.kid.setPose("idle", 0); this.mars.setPose("idle", 0);
     this.time.delayedCall(250, () => { this.mars.jump(this.mh * 0.4, { face: "happy" }); this.kid.react("win"); });
     this.time.delayedCall(900, () => { this.mars.jump(this.mh * 0.3, { face: "happy" }); });
     const stars = this.hits <= 1 ? 3 : this.hits <= 3 ? 2 : 1;
     const result = this.hits <= 2 ? "win" : this.hits <= 5 ? "ok" : "fail";
-    speak(stars === 3 ? "Hore! Super Mars sampai di finis! Lompatanmu hebat sekali!" : "Sampai di finis! Hebat, kamu terus berlari!");
+    speak(stars === 3 ? `Hore! ${this.heroN} sampai di finis! Lompatanmu hebat sekali!` : "Sampai di finis! Hebat, kamu terus berlari!");
     endRound(this, "lari", stars, result, { count: this.got, hits: this.hits }, 2400);
   }
 
@@ -11530,6 +11634,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } = __req("src/core/ui.js");
 const { sfx, retro, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
+const { heroType, buddyType, heroShort, heroName } = __req("src/core/hero.js");
 const { rig, wipeIn, goTo, ring } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 
@@ -11657,7 +11762,7 @@ class Labirin extends Phaser.Scene {
     this.cell = Math.min(aw / this.cols, ah / this.rows);
     this.ox = W / 2 - this.cell * this.cols / 2;
     this.oy = top + (ah - this.cell * this.rows) / 2;
-    this.kid = rig(this, "kid", landscape ? side * 0.5 : W * 0.86, landscape ? H * 0.9 : H - U * 1.5, landscape ? H * 0.22 : U * 13).setDepth(5);
+    this.kid = rig(this, buddyType(this), landscape ? side * 0.5 : W * 0.86, landscape ? H * 0.9 : H - U * 1.5, landscape ? H * 0.22 : U * 13).setDepth(5);
 
     this.dots = progressDots(this, this.P.rounds, "catOrange");
     homeButton(this, () => this.leave());
@@ -11769,13 +11874,13 @@ class Labirin extends Phaser.Scene {
     // Mars di pintu masuk.
     const [sc, sr] = R.start;
     this.mc = sc; this.mr = sr; this.moving = false;
-    this.mars = rig(this, "mars", this.cx(sc), this.cy(sr) + cs * 0.38, cs * 0.82, "happy").setDepth(10);
+    this.mars = rig(this, heroType(this), this.cx(sc), this.cy(sr) + cs * 0.38, cs * 0.82, "happy").setDepth(10);
     this.mars.fidget = false;
     this.mars.setScale(0.01); this.tweens.add({ targets: this.mars, scale: this.mars.base, duration: 380, ease: "Back.easeOut" });
     this.carry = null;
 
     this.layer.setAlpha(0); this.tweens.add({ targets: this.layer, alpha: 1, duration: 350 });
-    if (this.round === 0) this.talk(this.firstTime ? "Anak kucing tersesat! Seret jarimu, bawa Mars ke kucingnya." : pick(["Ayo cari jalan ke anak kucing!", "Kucingnya memanggil! Ayo ke sana!"]), { force: true });
+    if (this.round === 0) this.talk(this.firstTime ? `Anak kucing tersesat! Seret jarimu, bawa ${heroShort(this)} ke kucingnya.` : pick(["Ayo cari jalan ke anak kucing!", "Kucingnya memanggil! Ayo ke sana!"]), { force: true });
     else this.talk(pick(["Labirin baru! Ayo!", "Ada kucing lagi yang tersesat!"]), { force: true });
     if (this.gate && this.round === 0) this.time.delayedCall(2600, () => this.talk("Ada pagar terkunci! Cari kunci emasnya dulu.", { force: true }));
     if (this.firstTime && this.round === 0) this.time.delayedCall(1500, () => this.hint());
@@ -11856,6 +11961,8 @@ class Labirin extends Phaser.Scene {
     if (this.hand){ this.hand.destroy(); this.hand = null; this.pathDots && this.pathDots.destroy(); this.pathDots = null; }
     this.idle.poke();
     if (dc) this.mars.extra.lean = dc * 6;
+    // Super L berlari dengan kakinya sendiri di setiap langkah.
+    if (this.mars.parts.armL){ this.mars.runDir = dc * 0.6; this.mars.runRate = 3.6; this.mars.poseFor("run", this.P.step + 90); }
     retro("langkah", { rate: 0.94 + Math.random() * 0.12, fallback: () => sfx.tap() });
     this.trailPts.push([this.cx(fc), this.cy(fr) + cs * 0.3]);
     this.drawTrail();
@@ -11965,7 +12072,7 @@ class Labirin extends Phaser.Scene {
     this.mars.react("happy"); this.kid.react("happy");
     this.dots.fill(this.round - 1, this.kitten.happyKey);
     if (this.round >= this.P.rounds) return this.finish();
-    speak(pick(["Ketemu! Kucingnya senang!", "Hore! Kucingnya selamat!", "Meong! Terima kasih, Super Mars!"]));
+    speak(pick(["Ketemu! Kucingnya senang!", "Hore! Kucingnya selamat!", `Meong! Terima kasih, ${heroName(this)}!`]));
     this.time.delayedCall(1700, () => {
       for (const o of this.balls) o.ev.remove();
       this.tweens.add({ targets: [this.layer, this.mars], alpha: 0, duration: 300, onComplete: () => { this.layer.destroy(); this.mars.destroy(); if (this.carry) this.carry.destroy(); this.build(); } });
