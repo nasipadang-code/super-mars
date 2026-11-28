@@ -2290,7 +2290,10 @@ Object.defineProperties(__exp, { rig: { get: () => rig, enumerable: true }, dust
 // Misi aksi memakai heroType untuk tokoh utama dan buddyType untuk teman yang menyemangati.
 const { data, saveNow } = __req("src/core/progress.js");
 
+// ?jagoan=kid atau ?jagoan=mars di alamat uji memaksa pilihan tanpa mengubah simpanan.
+const FORCED = typeof location !== "undefined" ? new URLSearchParams(location.search).get("jagoan") : null;
 function heroType(scene){
+  if (FORCED === "kid" || FORCED === "mars") return FORCED;
   const d = data(scene.game);
   return d && d.settings && d.settings.hero === "kid" ? "kid" : "mars";
 }
