@@ -3,6 +3,7 @@
 // kereta berjalan, balon melayang), jadi anak yang belum bisa membaca langsung tahu isinya.
 // Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Super L berjalan ke sana, dan muncul gelembung main.
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
+import { starJar } from "../core/starjar.js";
 import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text } from "../core/ui.js";
 import { sfx, speak, setPrefs, startMusic, pick, hush } from "../core/audio.js";
 import { data, saveNow } from "../core/progress.js";
@@ -186,7 +187,7 @@ export class City extends Phaser.Scene {
     leaves(this, U, { max: 4, every: 2400, bottom: H - U * 6 });
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
-    this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
+    this.counter = starJar(this, U * 6, U * 9, U, d.stars);
     holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
     if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
     if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju

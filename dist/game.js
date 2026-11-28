@@ -2994,6 +2994,7 @@ Object.defineProperties(__exp, { PARTY: { get: () => PARTY, enumerable: true }, 
 // kereta berjalan, balon melayang), jadi anak yang belum bisa membaca langsung tahu isinya.
 // Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Super L berjalan ke sana, dan muncul gelembung main.
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
+const { starJar } = __req("src/core/starjar.js");
 const { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text } = __req("src/core/ui.js");
 const { sfx, speak, setPrefs, startMusic, pick, hush } = __req("src/core/audio.js");
 const { data, saveNow } = __req("src/core/progress.js");
@@ -3177,7 +3178,7 @@ class City extends Phaser.Scene {
     leaves(this, U, { max: 4, every: 2400, bottom: H - U * 6 });
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
-    this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
+    this.counter = starJar(this, U * 6, U * 9, U, d.stars);
     holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
     if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
     if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju
@@ -3722,6 +3723,376 @@ class City extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { City: { get: () => City, enumerable: true } });
+},
+"src/core/starjar.js": function(__exp, __req){
+// Toples bintang: pengganti angka bintang. Toples kaca yang terisi bintang menuju hadiah berikutnya
+// (kado tempat bermain baru, peti harta, atau bos yang akan bangun). Di sebelahnya gambar hadiah itu.
+// Anak tidak perlu bisa membaca angka: makin penuh toplesnya, makin dekat hadiahnya. Saat penuh, toples bersinar.
+const { unit, fit, COLOR, burst } = __req("src/core/ui.js");
+const { PALETTE } = __req("src/core/art.js");
+const { sfx } = __req("src/core/audio.js");
+const { data } = __req("src/core/progress.js");
+const { MISSIONS } = __req("src/core/save.js");
+const { starsNeed, CHEST_EVERY, OPEN_EVERY, bossNeed } = __req("src/core/adventure.js");
+const { BOSSES, bossKind, makeBoss } = __req("src/core/bosses.js");
+
+const L = PALETTE.garis;
+
+// Hadiah terdekat setelah n bintang: { kind: "house" | "chest" | "boss", from, to }.
+function nextGoal(d, n){
+  const goals = [];
+  const houses = MISSIONS.map((m, i) => starsNeed({ ...d, stars: 0 }, i)).filter(v => v > n);
+  if (houses.length){ const to = Math.min(...houses); goals.push({ kind: "house", from: to - OPEN_EVERY, to }); }
+  const ct = (Math.floor(n / CHEST_EVERY) + 1) * CHEST_EVERY;
+  goals.push({ kind: "chest", from: ct - CHEST_EVERY, to: ct });
+  const bn = bossNeed(d);
+  if (bn > n) goals.push({ kind: "boss", from: d.boss ? bossNeed({ boss: d.boss - 1 }) : 0, to: bn });
+  goals.sort((a, b) => a.to - b.to);
+  return goals[0];
+}
+
+function goalIcon(scene, kind, s, d){
+  const c = scene.add.container(0, 0), g = scene.add.graphics(), lw = Math.max(2, s * 0.07);
+  c.add(g);
+  if (kind === "house"){
+    g.fillStyle(0xA879F0, 1); g.fillRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.6, s * 0.08);
+    g.lineStyle(lw, L, 1); g.strokeRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.6, s * 0.08);
+    g.fillStyle(0xC59BFF, 1); g.fillRoundedRect(-s * 0.46, -s * 0.34, s * 0.92, s * 0.18, s * 0.06); g.strokeRoundedRect(-s * 0.46, -s * 0.34, s * 0.92, s * 0.18, s * 0.06);
+    g.fillStyle(0xFFD23F, 1); g.fillRect(-s * 0.08, -s * 0.34, s * 0.16, s * 0.74);
+    for (const sd of [-1, 1]){ g.fillEllipse(sd * s * 0.13, -s * 0.42, s * 0.22, s * 0.14); g.strokeEllipse(sd * s * 0.13, -s * 0.42, s * 0.22, s * 0.14); }
+  } else if (kind === "chest"){
+    g.fillStyle(0xB5703A, 1); g.fillRoundedRect(-s * 0.42, -s * 0.12, s * 0.84, s * 0.5, s * 0.06);
+    g.lineStyle(lw, L, 1); g.strokeRoundedRect(-s * 0.42, -s * 0.12, s * 0.84, s * 0.5, s * 0.06);
+    g.fillStyle(0xD58A4A, 1); g.fillRoundedRect(-s * 0.44, -s * 0.38, s * 0.88, s * 0.28, { tl: s * 0.2, tr: s * 0.2, bl: 0, br: 0 });
+    g.strokeRoundedRect(-s * 0.44, -s * 0.38, s * 0.88, s * 0.28, { tl: s * 0.2, tr: s * 0.2, bl: 0, br: 0 });
+    g.fillStyle(0xFFD23F, 1); g.fillRect(-s * 0.08, -s * 0.2, s * 0.16, s * 0.2); g.strokeRect(-s * 0.08, -s * 0.2, s * 0.16, s * 0.2);
+  } else {
+    const b = makeBoss(scene, bossKind(d.boss || 0), s * (BOSSES[bossKind(d.boss || 0)].key === "robot" ? 0.8 : 1));
+    b.setMood("sleep").setTint(0.45); c.add(b);
+  }
+  return c;
+}
+
+function starJar(scene, x, y, U, count){
+  const c = scene.add.container(x, y), d = data(scene.game);
+  const bg = scene.add.graphics();
+  bg.fillStyle(0xffffff, 0.92); bg.fillRoundedRect(-U * 2, -U * 6, U * 24, U * 12, U * 6);
+  bg.lineStyle(U * 0.8, COLOR.garis, 1); bg.strokeRoundedRect(-U * 2, -U * 6, U * 24, U * 12, U * 6);
+  const jw = U * 8, jh = U * 9.5, jx = U * 4, jy = U * 0.8; // toples: tengah jx, dasar jy + jh/2
+  const glass = scene.add.graphics(), fill = scene.add.graphics(), front = scene.add.graphics();
+  glass.fillStyle(0xE6F7FF, 0.95); glass.fillRoundedRect(jx - jw / 2, jy - jh / 2, jw, jh, U * 2);
+  const glow = scene.add.circle(jx, jy, U * 7, 0xFFF4A0, 0).setBlendMode(Phaser.BlendModes.ADD);
+  front.lineStyle(U * 0.6, L, 1); front.strokeRoundedRect(jx - jw / 2, jy - jh / 2, jw, jh, U * 2);
+  front.fillStyle(0xffffff, 0.75); front.fillRoundedRect(jx - jw / 2 + U * 1, jy - jh / 2 + U * 1.5, U * 1.1, jh * 0.5, U * 0.5);
+  front.fillStyle(COLOR.oranye, 1); front.fillRoundedRect(jx - jw * 0.42, jy - jh / 2 - U * 2, jw * 0.84, U * 2.4, U * 0.8);
+  front.lineStyle(U * 0.5, L, 1); front.strokeRoundedRect(jx - jw * 0.42, jy - jh / 2 - U * 2, jw * 0.84, U * 2.4, U * 0.8);
+  // Bintang kecil yang tampak menumpuk di dalam toples (muncul sesuai tinggi isinya).
+  const minis = [];
+  const spots = [[-0.25, 0.85], [0.2, 0.88], [0, 0.7], [-0.28, 0.55], [0.26, 0.58], [-0.05, 0.42], [0.22, 0.3], [-0.25, 0.25], [0.03, 0.13]];
+  for (const [fx, fy] of spots){
+    const m = scene.add.star(jx + fx * jw, jy + jh / 2 - fy * jh, 5, U * 0.6, U * 1.25, 0xFFF4A0).setStrokeStyle(U * 0.25, 0xE0A800);
+    m.fy = fy; m.angle = Math.random() * 60; minis.push(m);
+  }
+  const goalBox = scene.add.container(U * 15.5, 0);
+  c.add([bg, glow, glass, fill, ...minis, front, goalBox]);
+  let n = count, k = 0, goal = null, shownK = 0;
+  const paint = kk => {
+    shownK = kk;
+    const h = (jh - U * 1.2) * kk;
+    fill.clear();
+    if (h > 0.5){ fill.fillStyle(COLOR.kuning, 1); fill.fillRoundedRect(jx - jw / 2 + U * 0.6, jy + jh / 2 - U * 0.6 - h, jw - U * 1.2, h, Math.min(U * 1.4, h / 2)); }
+    minis.forEach(m => m.setVisible(m.fy <= kk + 0.04 && kk > 0));
+  };
+  const setGoal = () => {
+    goal = nextGoal(d, n);
+    goalBox.removeAll(true);
+    goalBox.add(goalIcon(scene, goal.kind, U * 9, d));
+    k = Phaser.Math.Clamp((n - goal.from) / Math.max(1, goal.to - goal.from), 0, 1);
+  };
+  setGoal(); paint(k);
+  scene.tweens.add({ targets: goalBox, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  c.icon = goalBox;
+  // Satu bintang lagi masuk: isinya naik; kalau sampai penuh, toples bersinar dan hadiahnya melompat, lalu mulai lagi menuju hadiah berikutnya.
+  c.set = v => {
+    const old = goal;
+    n = v;
+    const kk = old ? Phaser.Math.Clamp((n - old.from) / Math.max(1, old.to - old.from), 0, 1) : 0;
+    const o = { k: shownK };
+    scene.tweens.add({ targets: o, k: kk, duration: 300, ease: "Back.easeOut", onUpdate: () => paint(o.k) });
+    scene.tweens.add({ targets: [glass, front], scaleX: 1.06, duration: 90, yoyo: true });
+    if (kk >= 1){
+      sfx.ding();
+      scene.tweens.add({ targets: glow, fillAlpha: { from: 0.9, to: 0 }, scale: { from: 0.6, to: 1.8 }, duration: 700 });
+      scene.tweens.add({ targets: goalBox, y: -U * 3, scale: 1.3, duration: 220, yoyo: true, repeat: 1, ease: "Quad.easeOut" });
+      burst(scene, c.x + goalBox.x, c.y, U, COLOR.kuning, 8);
+      scene.time.delayedCall(900, () => { if (!c.active) return; setGoal(); const o2 = { k: 1 }; scene.tweens.add({ targets: o2, k, duration: 500, onUpdate: () => paint(o2.k) }); });
+    } else k = kk;
+  };
+  c.goal = () => goal;
+  c.level = () => shownK;
+  return c;
+}
+
+Object.defineProperties(__exp, { nextGoal: { get: () => nextGoal, enumerable: true }, starJar: { get: () => starJar, enumerable: true } });
+},
+"src/core/adventure.js": function(__exp, __req){
+// Peta petualangan bertahap: aturan rumah yang terbuka, peti hadiah, dan bos mini.
+// Prinsip: tidak pernah mengunci permainan yang sudah pernah dimainkan anak. Delapan tempat pertama selalu terbuka;
+// sesudahnya satu tempat baru terbuka setiap OPEN_EVERY bintang, supaya selalu ada yang dinanti.
+const { MISSIONS } = __req("src/core/save.js");
+
+const OPEN_START = 8, OPEN_EVERY = 5;
+const CHEST_EVERY = 8;
+const BOSS_FIRST = 20, BOSS_NEXT = 20;
+
+const played = (d, m) => (d.wins[m] || 0) > 0 || (d.levels[m] || []).some(v => v > 0);
+const openCount = d => Math.min(MISSIONS.length, OPEN_START + Math.floor(d.stars / OPEN_EVERY));
+// Tempat yang pernah terlihat terbuka (openSeen) tidak pernah terkunci lagi, walau daftar permainan bertambah.
+const isOpen = (d, i) => i < openCount(d) || played(d, MISSIONS[i]) || (Array.isArray(d.openSeen) && d.openSeen.includes(MISSIONS[i]));
+// Bintang total yang dibutuhkan supaya tempat ke-i terbuka (0 = sudah terbuka).
+function starsNeed(d, i){
+  if (isOpen(d, i)) return 0;
+  return (i - OPEN_START + 1) * OPEN_EVERY;
+}
+const openSet = d => MISSIONS.filter((m, i) => isOpen(d, i));
+
+// Peti hadiah: satu setiap CHEST_EVERY bintang. ready = peti yang siap dibuka sekarang.
+const chestsEarned = d => Math.floor(d.stars / CHEST_EVERY);
+const chestsReady = d => Math.max(0, chestsEarned(d) - (d.chests || 0));
+const chestProgress = d => (d.stars % CHEST_EVERY) / CHEST_EVERY;
+
+// Bos mini bergiliran (Awan Cemberut, Raja Nyamuk, Robot Karat): bos pertama di BOSS_FIRST bintang, lalu bos baru setiap BOSS_NEXT bintang.
+const bossNeed = d => BOSS_FIRST + (d.boss || 0) * BOSS_NEXT;
+const bossReady = d => d.stars >= bossNeed(d);
+
+Object.defineProperties(__exp, { OPEN_START: { get: () => OPEN_START, enumerable: true }, CHEST_EVERY: { get: () => CHEST_EVERY, enumerable: true }, BOSS_FIRST: { get: () => BOSS_FIRST, enumerable: true }, played: { get: () => played, enumerable: true }, openCount: { get: () => openCount, enumerable: true }, isOpen: { get: () => isOpen, enumerable: true }, starsNeed: { get: () => starsNeed, enumerable: true }, openSet: { get: () => openSet, enumerable: true }, chestsEarned: { get: () => chestsEarned, enumerable: true }, chestsReady: { get: () => chestsReady, enumerable: true }, chestProgress: { get: () => chestProgress, enumerable: true }, bossNeed: { get: () => bossNeed, enumerable: true }, bossReady: { get: () => bossReady, enumerable: true } });
+},
+"src/core/bosses.js": function(__exp, __req){
+// Galeri bos mini yang datang bergiliran setiap 20 bintang: Awan Cemberut, Raja Nyamuk, Robot Karat (lalu kembali, lebih kuat).
+// Setiap bos digambar sendiri dengan Graphics, ukuran S = lebar bos. Semua punya antarmuka sama:
+// setMood(grumpy | angry | ouch | happy | sleep), setTint(0 = masih nakal, 1 = sudah ceria dan bersih), mood(), body, S, anim(t).
+// Setiap bos juga punya "peluru" sendiri yang bisa diketuk anak: tetes hujan, nyamuk kecil, mur dan baut.
+const L = 0x2B2350;
+const lerpCol = (a, b, t) => {
+  const ca = Phaser.Display.Color.ValueToColor(a), cb = Phaser.Display.Color.ValueToColor(b);
+  const c = Phaser.Display.Color.Interpolate.ColorWithColor(ca, cb, 100, Math.round(Phaser.Math.Clamp(t, 0, 1) * 100));
+  return Phaser.Display.Color.GetColor(c.r, c.g, c.b);
+};
+
+// Awan bermuka. S = lebar awan. setMood: grumpy, angry, ouch, happy, sleep. setTint(0 = abu kelabu, 1 = putih bersih).
+function grumpyCloud(scene, S){
+  const c = scene.add.container(0, 0);
+  const shadow = scene.add.graphics(), body = scene.add.graphics(), face = scene.add.graphics();
+  c.add([shadow, body, face]);
+  const blobs = [[-0.3, 0.06, 0.25], [-0.08, -0.12, 0.3], [0.2, -0.06, 0.27], [0.36, 0.1, 0.2], [-0.42, 0.14, 0.16]];
+  let tint = 0, mood = "grumpy";
+  const drawBody = () => {
+    const col = lerpCol(0x8790A8, 0xffffff, tint);
+    shadow.clear(); shadow.fillStyle(L, 0.18); shadow.fillEllipse(S * 0.03, S * 0.26, S * 0.95, S * 0.2);
+    body.clear();
+    body.lineStyle(Math.max(3, S * 0.025), L, 1);
+    for (const [x, y, r] of blobs) body.strokeCircle(x * S, y * S, r * S);
+    body.strokeRoundedRect(-S * 0.47, 0, S * 0.94, S * 0.26, S * 0.13);
+    body.fillStyle(col, 1);
+    for (const [x, y, r] of blobs) body.fillCircle(x * S, y * S, r * S);
+    body.fillRoundedRect(-S * 0.47, 0, S * 0.94, S * 0.26, S * 0.13);
+    body.fillStyle(0xffffff, 0.35 + 0.3 * tint); body.fillEllipse(-S * 0.14, -S * 0.26, S * 0.22, S * 0.08);
+  };
+  const drawFace = () => {
+    const f = face, e = S * 0.055, ex = S * 0.13, ey = S * 0.02, lw = Math.max(3, S * 0.022);
+    f.clear(); f.lineStyle(lw, L, 1); f.fillStyle(L, 1);
+    if (mood === "happy"){
+      for (const s of [-1, 1]){ f.beginPath(); f.arc(s * ex, ey + e * 0.4, e, Math.PI * 1.1, Math.PI * 1.9, false); f.strokePath(); }
+      f.fillStyle(0xFF5A5A, 1); f.slice(0, S * 0.1, S * 0.13, 0, Math.PI, false); f.fillPath();
+      f.lineStyle(lw, L, 1); f.beginPath(); f.arc(0, S * 0.1, S * 0.13, 0, Math.PI, false); f.closePath(); f.strokePath();
+      f.fillStyle(0xFF8FB1, 0.8); f.fillCircle(-S * 0.26, S * 0.11, S * 0.05); f.fillCircle(S * 0.26, S * 0.11, S * 0.05);
+    } else if (mood === "sleep"){
+      for (const s of [-1, 1]) f.lineBetween(s * ex - e * 0.8, ey + e * 0.3, s * ex + e * 0.8, ey + e * 0.3);
+      f.strokeCircle(0, S * 0.14, S * 0.03);
+    } else if (mood === "ouch"){
+      for (const s of [-1, 1]){ const tip = s * ex - s * e * 0.6, b = s * ex + s * e * 0.8; f.lineBetween(b, ey - e * 0.7, tip, ey); f.lineBetween(b, ey + e * 0.7, tip, ey); }
+      f.fillStyle(0xFF5A5A, 1); f.fillEllipse(0, S * 0.15, S * 0.12, S * 0.1); f.strokeEllipse(0, S * 0.15, S * 0.12, S * 0.1);
+      f.fillStyle(0xFF8FB1, 0.7); f.fillCircle(-S * 0.26, S * 0.1, S * 0.045); f.fillCircle(S * 0.26, S * 0.1, S * 0.045);
+    } else {
+      // Cemberut (dan marah: alis lebih miring, pipi merah, mulut bergerigi).
+      const angry = mood === "angry";
+      for (const s of [-1, 1]){
+        f.fillStyle(0xffffff, 1); f.fillCircle(s * ex, ey, e); f.strokeCircle(s * ex, ey, e);
+        f.fillStyle(L, 1); f.fillCircle(s * ex - s * e * 0.15, ey + e * 0.2, e * 0.5);
+        f.lineBetween(s * (ex + e * 1.2), ey - e * (angry ? 1.9 : 1.5), s * (ex - e * 0.9), ey - e * (angry ? 0.9 : 1.1));
+      }
+      if (angry){
+        f.fillStyle(0xFF5A5A, 0.55); f.fillCircle(-S * 0.27, S * 0.1, S * 0.06); f.fillCircle(S * 0.27, S * 0.1, S * 0.06);
+        f.beginPath(); f.moveTo(-S * 0.1, S * 0.16); f.lineTo(-S * 0.05, S * 0.12); f.lineTo(0, S * 0.16); f.lineTo(S * 0.05, S * 0.12); f.lineTo(S * 0.1, S * 0.16); f.strokePath();
+      } else { f.beginPath(); f.arc(0, S * 0.2, S * 0.08, Math.PI * 1.15, Math.PI * 1.85, false); f.strokePath(); }
+    }
+  };
+  c.setMood = m => { mood = m; drawFace(); return c; };
+  c.setTint = t => { tint = t; drawBody(); return c; };
+  c.mood = () => mood;
+  c.body = body; c.S = S;
+  drawBody(); drawFace();
+  return c;
+}
+
+
+// ---------- Raja Nyamuk ----------
+// Nyamuk raksasa bermahkota dengan sayap mengepak. Saat ceria warnanya jadi lilac cerah dan belalainya melengkung senyum.
+function mosquitoKing(scene, S){
+  const c = scene.add.container(0, 0);
+  const shadow = scene.add.graphics(), wings = scene.add.graphics(), body = scene.add.graphics(), face = scene.add.graphics(), crown = scene.add.graphics();
+  c.add([shadow, wings, body, face, crown]);
+  let tint = 0, mood = "grumpy";
+  const lw = Math.max(3, S * 0.022);
+  const drawWings = () => {
+    wings.clear(); wings.lineStyle(lw * 0.8, L, 1); wings.fillStyle(0xDDF3FF, 0.85);
+    for (const s of [-1, 1]){ wings.fillEllipse(s * S * 0.2, -S * 0.2, S * 0.36, S * 0.2); wings.strokeEllipse(s * S * 0.2, -S * 0.2, S * 0.36, S * 0.2); }
+    wings.fillStyle(0xffffff, 0.6); wings.fillEllipse(-S * 0.24, -S * 0.23, S * 0.14, S * 0.05); wings.fillEllipse(S * 0.16, -S * 0.23, S * 0.14, S * 0.05);
+  };
+  const drawBody = () => {
+    const col = lerpCol(0x6E5C8F, 0xC8A8F0, tint), dark = lerpCol(0x4A3D63, 0xA27AD8, tint);
+    shadow.clear(); shadow.fillStyle(L, 0.15); shadow.fillEllipse(0, S * 0.36, S * 0.7, S * 0.1);
+    body.clear(); body.lineStyle(lw, L, 1);
+    // Kaki tipis.
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++){ const x0 = s * S * (0.06 + k * 0.05); body.lineBetween(x0, S * 0.08, x0 + s * S * 0.12, S * 0.3); }
+    // Perut bergaris di belakang, dada, kepala.
+    body.fillStyle(col, 1); body.fillEllipse(S * 0.26, S * 0.06, S * 0.42, S * 0.24); body.strokeEllipse(S * 0.26, S * 0.06, S * 0.42, S * 0.24);
+    body.fillStyle(dark, 1); for (const x of [0.2, 0.3, 0.4]) body.fillRect(S * x - S * 0.018, -S * 0.04, S * 0.036, S * 0.2);
+    body.lineStyle(lw, L, 1); body.strokeEllipse(S * 0.26, S * 0.06, S * 0.42, S * 0.24);
+    body.fillStyle(col, 1); body.fillCircle(0, 0, S * 0.15); body.strokeCircle(0, 0, S * 0.15);
+    body.fillCircle(-S * 0.17, -S * 0.08, S * 0.17); body.strokeCircle(-S * 0.17, -S * 0.08, S * 0.17);
+    body.fillStyle(0xffffff, 0.3 + tint * 0.3); body.fillEllipse(-S * 0.22, -S * 0.17, S * 0.1, S * 0.05);
+  };
+  const drawFace = () => {
+    const f = face, ex = -S * 0.17, ey = -S * 0.1, e = S * 0.045;
+    f.clear(); f.lineStyle(lw, L, 1);
+    // Belalai: lurus menunjuk saat nakal, melengkung senyum saat ceria.
+    if (mood === "happy"){ f.beginPath(); f.arc(-S * 0.36, -S * 0.02, S * 0.06, -0.4, 2.4, false); f.strokePath(); }
+    else f.lineBetween(-S * 0.3, -S * 0.02, -S * 0.5, S * (mood === "sleep" ? 0.1 : 0.03));
+    for (const s of [-1, 1]){
+      const x = ex + s * S * 0.065;
+      if (mood === "happy"){ f.beginPath(); f.arc(x, ey + e * 0.4, e, Math.PI * 1.1, Math.PI * 1.9, false); f.strokePath(); }
+      else if (mood === "sleep") f.lineBetween(x - e, ey, x + e, ey);
+      else if (mood === "ouch"){ f.lineBetween(x - e * 0.7, ey - e * 0.7, x + e * 0.7, ey + e * 0.7); f.lineBetween(x - e * 0.7, ey + e * 0.7, x + e * 0.7, ey - e * 0.7); }
+      else {
+        f.fillStyle(0xFFE07A, 1); f.fillCircle(x, ey, e * 1.1); f.strokeCircle(x, ey, e * 1.1);
+        f.fillStyle(mood === "angry" ? 0xFF5A5A : L, 1); f.fillCircle(x - e * 0.2, ey + e * 0.15, e * 0.5);
+        f.lineBetween(x - s * e * 1.3, ey - e * (mood === "angry" ? 2 : 1.6), x + s * e * 1.1, ey - e * (mood === "angry" ? 1.1 : 1.3));
+      }
+    }
+    if (mood === "happy"){ f.fillStyle(0xFF8FB1, 0.8); f.fillCircle(ex - S * 0.11, ey + S * 0.07, S * 0.03); f.fillCircle(ex + S * 0.12, ey + S * 0.07, S * 0.03); }
+  };
+  const drawCrown = () => {
+    crown.clear(); crown.fillStyle(0xFFD23F, 1); crown.lineStyle(lw * 0.8, L, 1);
+    const x = -S * 0.17, y = -S * 0.22, w = S * 0.18;
+    crown.beginPath(); crown.moveTo(x - w / 2, y); crown.lineTo(x - w / 2, y - S * 0.08); crown.lineTo(x - w / 4, y - S * 0.04); crown.lineTo(x, y - S * 0.1);
+    crown.lineTo(x + w / 4, y - S * 0.04); crown.lineTo(x + w / 2, y - S * 0.08); crown.lineTo(x + w / 2, y); crown.closePath(); crown.fillPath(); crown.strokePath();
+    crown.fillStyle(0xFF5A5A, 1); crown.fillCircle(x, y - S * 0.03, S * 0.018);
+  };
+  c.setMood = m => { mood = m; drawFace(); return c; };
+  c.setTint = t => { tint = t; drawBody(); return c; };
+  c.mood = () => mood;
+  c.anim = t => { const k = mood === "sleep" ? 0.25 : 1; wings.scaleY = 1 - Math.abs(Math.sin(t * 22 * k)) * 0.55; wings.y = -S * 0.2 * (1 - wings.scaleY); };
+  c.body = body; c.S = S;
+  drawWings(); drawBody(); drawFace(); drawCrown();
+  return c;
+}
+
+// ---------- Robot Karat ----------
+// Robot kotak berkarat dengan layar wajah. Setiap gelitikan menggosok karat; saat ceria ia jadi Robot Kilap biru mengilap.
+function rustyRobot(scene, S){
+  const c = scene.add.container(0, 0);
+  const shadow = scene.add.graphics(), body = scene.add.graphics(), rust = scene.add.graphics(), face = scene.add.graphics(), bulb = scene.add.circle(0, -S * 0.5, S * 0.04, 0xFF5A5A);
+  c.add([shadow, body, rust, face, bulb]);
+  let tint = 0, mood = "grumpy";
+  const lw = Math.max(3, S * 0.022);
+  const spots = [[-0.22, 0.12, 0.07], [0.18, 0.2, 0.06], [0.05, 0.02, 0.05], [-0.12, -0.32, 0.05], [0.2, -0.22, 0.045], [-0.3, -0.1, 0.04]];
+  const drawBody = () => {
+    const col = lerpCol(0x9C7A5E, 0x8FC3EA, tint), dark = lerpCol(0x6E5240, 0x4E86B8, tint);
+    shadow.clear(); shadow.fillStyle(L, 0.15); shadow.fillEllipse(0, S * 0.42, S * 0.7, S * 0.1);
+    body.clear(); body.lineStyle(lw, L, 1);
+    body.lineBetween(0, -S * 0.36, 0, -S * 0.47);
+    // Tangan, badan, kepala.
+    body.fillStyle(dark, 1);
+    for (const s of [-1, 1]){ body.fillRoundedRect(s > 0 ? S * 0.32 : -S * 0.42, -S * 0.02, S * 0.1, S * 0.3, S * 0.05); body.strokeRoundedRect(s > 0 ? S * 0.32 : -S * 0.42, -S * 0.02, S * 0.1, S * 0.3, S * 0.05); }
+    body.fillStyle(col, 1); body.fillRoundedRect(-S * 0.32, -S * 0.04, S * 0.64, S * 0.42, S * 0.06); body.strokeRoundedRect(-S * 0.32, -S * 0.04, S * 0.64, S * 0.42, S * 0.06);
+    body.fillRoundedRect(-S * 0.3, -S * 0.38, S * 0.6, S * 0.32, S * 0.07); body.strokeRoundedRect(-S * 0.3, -S * 0.38, S * 0.6, S * 0.32, S * 0.07);
+    body.fillStyle(0x2B3550, 1); body.fillRoundedRect(-S * 0.23, -S * 0.32, S * 0.46, S * 0.2, S * 0.04);
+    body.fillStyle(dark, 1); for (const [x, y] of [[-0.26, 0.0], [0.26, 0.0], [-0.26, 0.33], [0.26, 0.33]]) body.fillCircle(S * x, S * y, S * 0.02);
+    body.fillStyle(lerpCol(0xC9A47E, 0xFFD23F, tint), 1); body.fillCircle(0, S * 0.16, S * 0.07); body.strokeCircle(0, S * 0.16, S * 0.07);
+    body.fillStyle(0xffffff, 0.2 + tint * 0.45); body.fillRect(-S * 0.27, -S * 0.36, S * 0.08, S * 0.28);
+    rust.clear(); rust.fillStyle(0xB5582A, 1 - tint);
+    for (const [x, y, r] of spots){ rust.fillCircle(S * x, S * y, S * r); rust.fillCircle(S * (x + r * 0.7), S * (y + r * 0.4), S * r * 0.6); }
+  };
+  const drawFace = () => {
+    const f = face, ey = -S * 0.23, ex = S * 0.1, cyan = mood === "angry" ? 0xFF5A5A : 0x6CF0FF;
+    f.clear(); f.lineStyle(lw * 1.1, cyan, 1); f.fillStyle(cyan, 1);
+    for (const s of [-1, 1]){
+      const x = s * ex;
+      if (mood === "happy"){ f.beginPath(); f.arc(x, ey + S * 0.02, S * 0.035, Math.PI * 1.1, Math.PI * 1.9, false); f.strokePath(); }
+      else if (mood === "sleep") f.lineBetween(x - S * 0.035, ey, x + S * 0.035, ey);
+      else if (mood === "ouch"){ f.lineBetween(x - S * 0.03, ey - S * 0.03, x + S * 0.03, ey + S * 0.03); f.lineBetween(x - S * 0.03, ey + S * 0.03, x + S * 0.03, ey - S * 0.03); }
+      else { f.fillRect(x - S * 0.035, ey - S * 0.015, S * 0.07, S * 0.03); f.lineBetween(x - s * S * 0.04, ey - S * (mood === "angry" ? 0.06 : 0.045), x + s * S * 0.04, ey - S * 0.03); }
+    }
+    if (mood === "happy"){ f.beginPath(); f.arc(0, -S * 0.17, S * 0.05, 0.2, Math.PI - 0.2, false); f.strokePath(); }
+    else if (mood !== "sleep") f.lineBetween(-S * 0.05, -S * 0.155, S * 0.05, -S * 0.155);
+  };
+  c.setMood = m => { mood = m; drawFace(); return c; };
+  c.setTint = t => { tint = t; drawBody(); return c; };
+  c.mood = () => mood;
+  c.anim = t => { bulb.setFillStyle(mood === "happy" ? 0x7ED36B : mood === "sleep" ? 0x8899AA : 0xFF5A5A, 1); bulb.setAlpha(mood === "sleep" ? 0.5 : 0.6 + Math.sin(t * 8) * 0.4); };
+  c.body = body; c.S = S;
+  drawBody(); drawFace();
+  return c;
+}
+
+const BOSSES = [
+  { key: "awan", name: "Awan Cemberut", friend: "Awan Ceria", make: grumpyCloud, proj: "drop", projName: "tetes hujannya",
+    sky: [0x6F7A9E, 0xC5CCDC], hit: ["Hihihi!", "Geli!", "Hahaha!", "Hihi, berhenti!"],
+    intro: "Awan Cemberut bikin hujan! Ketuk awannya, lempar bintang supaya dia tertawa!",
+    phase2: "Awannya bersembunyi di gelembung! Pecahkan tetes hujannya!", phase3: "Ketuk titik bintang yang bersinar di awan!" },
+  { key: "nyamuk", name: "Raja Nyamuk", friend: "Raja Nyamuk yang baik", make: mosquitoKing, proj: "mosquito", projName: "nyamuk kecilnya",
+    sky: [0x5E4E7E, 0xC7B9D8], hit: ["Hihi, geli!", "Nguing! Geli!", "Hahaha!", "Ampun, geli!"],
+    intro: "Raja Nyamuk datang membawa pasukan! Ketuk rajanya, lempar bintang supaya dia tertawa!",
+    phase2: "Raja Nyamuk bersembunyi! Tangkap nyamuk-nyamuk kecilnya!", phase3: "Ketuk titik bintang yang bersinar di Raja Nyamuk!" },
+  { key: "robot", name: "Robot Karat", friend: "Robot Kilap", make: rustyRobot, proj: "nut", projName: "mur dan bautnya",
+    sky: [0x7A6A5A, 0xD8C9B5], hit: ["Bip! Geli!", "Hihi, bip bip!", "Kriet... hahaha!", "Bzzt! Geli!"],
+    intro: "Robot Karat menjatuhkan mur dan baut! Ketuk robotnya, lempar bintang untuk menggosok karatnya!",
+    phase2: "Robot Karat memasang perisai! Tangkap mur dan bautnya!", phase3: "Ketuk titik bintang yang bersinar di robot!" }
+];
+const bossKind = n => ((n || 0) % BOSSES.length + BOSSES.length) % BOSSES.length;
+function makeBoss(scene, kind, S){
+  const c = BOSSES[kind].make(scene, S);
+  if (c.anim){
+    const tick = time => { if (c.active) c.anim(time / 1000); };
+    scene.events.on("update", tick); c.once("destroy", () => scene.events.off("update", tick));
+  }
+  return c;
+}
+
+// Peluru bos yang bisa diketuk. Wadah di (x, y); kind: drop, mosquito, nut.
+function projectile(scene, kind, x, y, U){
+  const dr = scene.add.container(x, y);
+  if (kind === "mosquito"){
+    const m = scene.add.image(0, 0, "mosquito"); m.setScale(U * 9 / m.width); dr.add(m); dr.wobble = 1;
+  } else if (kind === "nut"){
+    const g = scene.add.graphics(), r = U * 2.4;
+    g.fillStyle(0xB8C2CC, 1); g.lineStyle(U * 0.5, L, 1);
+    const pts = Array.from({ length: 6 }, (_, k) => ({ x: Math.cos(k * Math.PI / 3) * r, y: Math.sin(k * Math.PI / 3) * r }));
+    g.fillPoints(pts, true); g.strokePoints(pts, true);
+    g.fillStyle(0x6B7785, 1); g.fillCircle(0, 0, r * 0.42); g.strokeCircle(0, 0, r * 0.42);
+    dr.add(g); dr.spin = 1;
+  } else {
+    const g = scene.add.graphics();
+    g.fillStyle(0x5BC0F8, 1); g.lineStyle(U * 0.5, L, 1);
+    g.fillTriangle(-U * 1.8, 0, U * 1.8, 0, 0, -U * 4); g.fillCircle(0, U * 0.6, U * 2); g.strokeCircle(0, U * 0.6, U * 2);
+    g.fillStyle(0xffffff, 0.7); g.fillCircle(-U * 0.7, 0, U * 0.6);
+    dr.add(g);
+  }
+  return dr;
+}
+
+Object.defineProperties(__exp, { lerpCol: { get: () => lerpCol, enumerable: true }, grumpyCloud: { get: () => grumpyCloud, enumerable: true }, mosquitoKing: { get: () => mosquitoKing, enumerable: true }, rustyRobot: { get: () => rustyRobot, enumerable: true }, BOSSES: { get: () => BOSSES, enumerable: true }, bossKind: { get: () => bossKind, enumerable: true }, makeBoss: { get: () => makeBoss, enumerable: true }, projectile: { get: () => projectile, enumerable: true } });
 },
 "src/core/missions.js": function(__exp, __req){
 // Daftar misi Kota Jeruk: gambar rumah, nama yang diucapkan, dan pujian setelah ronde.
@@ -4419,38 +4790,6 @@ function promptInstall(){
 
 Object.defineProperties(__exp, { registerSW: { get: () => registerSW, enumerable: true }, installState: { get: () => installState, enumerable: true }, isIOS: { get: () => isIOS, enumerable: true }, promptInstall: { get: () => promptInstall, enumerable: true } });
 },
-"src/core/adventure.js": function(__exp, __req){
-// Peta petualangan bertahap: aturan rumah yang terbuka, peti hadiah, dan bos mini.
-// Prinsip: tidak pernah mengunci permainan yang sudah pernah dimainkan anak. Delapan tempat pertama selalu terbuka;
-// sesudahnya satu tempat baru terbuka setiap OPEN_EVERY bintang, supaya selalu ada yang dinanti.
-const { MISSIONS } = __req("src/core/save.js");
-
-const OPEN_START = 8, OPEN_EVERY = 5;
-const CHEST_EVERY = 8;
-const BOSS_FIRST = 20, BOSS_NEXT = 20;
-
-const played = (d, m) => (d.wins[m] || 0) > 0 || (d.levels[m] || []).some(v => v > 0);
-const openCount = d => Math.min(MISSIONS.length, OPEN_START + Math.floor(d.stars / OPEN_EVERY));
-// Tempat yang pernah terlihat terbuka (openSeen) tidak pernah terkunci lagi, walau daftar permainan bertambah.
-const isOpen = (d, i) => i < openCount(d) || played(d, MISSIONS[i]) || (Array.isArray(d.openSeen) && d.openSeen.includes(MISSIONS[i]));
-// Bintang total yang dibutuhkan supaya tempat ke-i terbuka (0 = sudah terbuka).
-function starsNeed(d, i){
-  if (isOpen(d, i)) return 0;
-  return (i - OPEN_START + 1) * OPEN_EVERY;
-}
-const openSet = d => MISSIONS.filter((m, i) => isOpen(d, i));
-
-// Peti hadiah: satu setiap CHEST_EVERY bintang. ready = peti yang siap dibuka sekarang.
-const chestsEarned = d => Math.floor(d.stars / CHEST_EVERY);
-const chestsReady = d => Math.max(0, chestsEarned(d) - (d.chests || 0));
-const chestProgress = d => (d.stars % CHEST_EVERY) / CHEST_EVERY;
-
-// Bos mini bergiliran (Awan Cemberut, Raja Nyamuk, Robot Karat): bos pertama di BOSS_FIRST bintang, lalu bos baru setiap BOSS_NEXT bintang.
-const bossNeed = d => BOSS_FIRST + (d.boss || 0) * BOSS_NEXT;
-const bossReady = d => d.stars >= bossNeed(d);
-
-Object.defineProperties(__exp, { OPEN_START: { get: () => OPEN_START, enumerable: true }, CHEST_EVERY: { get: () => CHEST_EVERY, enumerable: true }, BOSS_FIRST: { get: () => BOSS_FIRST, enumerable: true }, played: { get: () => played, enumerable: true }, openCount: { get: () => openCount, enumerable: true }, isOpen: { get: () => isOpen, enumerable: true }, starsNeed: { get: () => starsNeed, enumerable: true }, openSet: { get: () => openSet, enumerable: true }, chestsEarned: { get: () => chestsEarned, enumerable: true }, chestsReady: { get: () => chestsReady, enumerable: true }, chestProgress: { get: () => chestProgress, enumerable: true }, bossNeed: { get: () => bossNeed, enumerable: true }, bossReady: { get: () => bossReady, enumerable: true } });
-},
 "src/scenes/cityAdventure.js": function(__exp, __req){
 // Bagian petualangan di Kota Jeruk: kado yang menutup tempat bermain yang belum terbuka, animasi membuka tempat baru,
 // peti harta berisi topi, tombol ganti topi, dan Awan Cemberut (bos mini) di langit.
@@ -4460,7 +4799,7 @@ const { data, saveNow } = __req("src/core/progress.js");
 const { sparkle, goTo } = __req("src/core/anim.js");
 const { MISSION_INFO } = __req("src/core/missions.js");
 const { MISSIONS } = __req("src/core/save.js");
-const { chestsReady, chestProgress, CHEST_EVERY, bossReady, bossNeed } = __req("src/core/adventure.js");
+const { chestsReady, chestProgress, CHEST_EVERY, OPEN_EVERY, bossReady, bossNeed } = __req("src/core/adventure.js");
 const { HATS, hatFromChest, ownedHats, wornHat, nextHat, setWorn, drawHat, hatIcon, wearHat } = __req("src/core/hats.js");
 const { sunburst, popper, confettiRain } = __req("src/core/party.js");
 const { BOSSES, bossKind, makeBoss } = __req("src/core/bosses.js");
@@ -4492,11 +4831,18 @@ function giftCover(scene, c, s, need){
   for (const sd of [-1, 1]){ lg.fillEllipse(sd * s * 0.1, -s * 0.18, s * 0.17, s * 0.11); lg.strokeEllipse(sd * s * 0.1, -s * 0.18, s * 0.17, s * 0.11); }
   lg.fillCircle(0, -s * 0.17, s * 0.045); lg.strokeCircle(0, -s * 0.17, s * 0.045);
   lid.add(lg);
-  // Label bintang: berapa bintang yang dibutuhkan (angka besar untuk dibaca orang tua, bintang untuk anak).
+  // Label tanpa angka: lima bintang kecil. Kado berikutnya terisi satu bintang setiap kali anak mendapat bintang;
+  // kado yang masih jauh menunggu dengan bintang kosong.
   const tag = scene.add.container(0, bh * 0.5 + s * 0.12);
-  const tg = scene.add.graphics(); tg.fillStyle(0xffffff, 1); tg.fillRoundedRect(-s * 0.28, -s * 0.1, s * 0.56, s * 0.2, s * 0.1);
-  tg.lineStyle(lw * 0.8, L, 1); tg.strokeRoundedRect(-s * 0.28, -s * 0.1, s * 0.56, s * 0.2, s * 0.1);
-  tag.add([tg, fit(scene.add.image(-s * 0.13, 0, "iconStar"), s * 0.15), text(scene, s * 0.08, 0, String(need), s * 0.14, "#E0610A", "#ffffff")]);
+  const tg = scene.add.graphics(); tg.fillStyle(0xffffff, 1); tg.fillRoundedRect(-s * 0.36, -s * 0.09, s * 0.72, s * 0.18, s * 0.09);
+  tg.lineStyle(lw * 0.8, L, 1); tg.strokeRoundedRect(-s * 0.36, -s * 0.09, s * 0.72, s * 0.18, s * 0.09);
+  tag.add(tg);
+  const have = Phaser.Math.Clamp(data(scene.game).stars - (need - OPEN_EVERY), 0, OPEN_EVERY);
+  for (let k = 0; k < OPEN_EVERY; k++){
+    const st = scene.add.star(-s * 0.26 + k * s * 0.13, 0, 5, s * 0.025, s * 0.055, k < have ? COLOR.kuning : 0xE6E9F0).setStrokeStyle(lw * 0.45, k < have ? 0xE0A800 : 0xC9CFDA);
+    tag.add(st);
+    if (k < have) scene.tweens.add({ targets: st, scale: 1.25, duration: 500, yoyo: true, repeat: -1, delay: k * 120, repeatDelay: 1800 });
+  }
   gift.add([g, lid, tag]);
   c.add(gift);
   gift.lid = lid; gift.need = need;
@@ -4817,233 +5163,6 @@ function starBar(scene, x, y, w, h, k){
 function goToBoss(scene, c){ goTo(scene, "bos", null, c.x, c.y); }
 
 Object.defineProperties(__exp, { giftCover: { get: () => giftCover, enumerable: true }, lockedTap: { get: () => lockedTap, enumerable: true }, unlockHouse: { get: () => unlockHouse, enumerable: true }, chestButton: { get: () => chestButton, enumerable: true }, openChest: { get: () => openChest, enumerable: true }, hatButton: { get: () => hatButton, enumerable: true }, bossInSky: { get: () => bossInSky, enumerable: true }, starBar: { get: () => starBar, enumerable: true } });
-},
-"src/core/bosses.js": function(__exp, __req){
-// Galeri bos mini yang datang bergiliran setiap 20 bintang: Awan Cemberut, Raja Nyamuk, Robot Karat (lalu kembali, lebih kuat).
-// Setiap bos digambar sendiri dengan Graphics, ukuran S = lebar bos. Semua punya antarmuka sama:
-// setMood(grumpy | angry | ouch | happy | sleep), setTint(0 = masih nakal, 1 = sudah ceria dan bersih), mood(), body, S, anim(t).
-// Setiap bos juga punya "peluru" sendiri yang bisa diketuk anak: tetes hujan, nyamuk kecil, mur dan baut.
-const L = 0x2B2350;
-const lerpCol = (a, b, t) => {
-  const ca = Phaser.Display.Color.ValueToColor(a), cb = Phaser.Display.Color.ValueToColor(b);
-  const c = Phaser.Display.Color.Interpolate.ColorWithColor(ca, cb, 100, Math.round(Phaser.Math.Clamp(t, 0, 1) * 100));
-  return Phaser.Display.Color.GetColor(c.r, c.g, c.b);
-};
-
-// Awan bermuka. S = lebar awan. setMood: grumpy, angry, ouch, happy, sleep. setTint(0 = abu kelabu, 1 = putih bersih).
-function grumpyCloud(scene, S){
-  const c = scene.add.container(0, 0);
-  const shadow = scene.add.graphics(), body = scene.add.graphics(), face = scene.add.graphics();
-  c.add([shadow, body, face]);
-  const blobs = [[-0.3, 0.06, 0.25], [-0.08, -0.12, 0.3], [0.2, -0.06, 0.27], [0.36, 0.1, 0.2], [-0.42, 0.14, 0.16]];
-  let tint = 0, mood = "grumpy";
-  const drawBody = () => {
-    const col = lerpCol(0x8790A8, 0xffffff, tint);
-    shadow.clear(); shadow.fillStyle(L, 0.18); shadow.fillEllipse(S * 0.03, S * 0.26, S * 0.95, S * 0.2);
-    body.clear();
-    body.lineStyle(Math.max(3, S * 0.025), L, 1);
-    for (const [x, y, r] of blobs) body.strokeCircle(x * S, y * S, r * S);
-    body.strokeRoundedRect(-S * 0.47, 0, S * 0.94, S * 0.26, S * 0.13);
-    body.fillStyle(col, 1);
-    for (const [x, y, r] of blobs) body.fillCircle(x * S, y * S, r * S);
-    body.fillRoundedRect(-S * 0.47, 0, S * 0.94, S * 0.26, S * 0.13);
-    body.fillStyle(0xffffff, 0.35 + 0.3 * tint); body.fillEllipse(-S * 0.14, -S * 0.26, S * 0.22, S * 0.08);
-  };
-  const drawFace = () => {
-    const f = face, e = S * 0.055, ex = S * 0.13, ey = S * 0.02, lw = Math.max(3, S * 0.022);
-    f.clear(); f.lineStyle(lw, L, 1); f.fillStyle(L, 1);
-    if (mood === "happy"){
-      for (const s of [-1, 1]){ f.beginPath(); f.arc(s * ex, ey + e * 0.4, e, Math.PI * 1.1, Math.PI * 1.9, false); f.strokePath(); }
-      f.fillStyle(0xFF5A5A, 1); f.slice(0, S * 0.1, S * 0.13, 0, Math.PI, false); f.fillPath();
-      f.lineStyle(lw, L, 1); f.beginPath(); f.arc(0, S * 0.1, S * 0.13, 0, Math.PI, false); f.closePath(); f.strokePath();
-      f.fillStyle(0xFF8FB1, 0.8); f.fillCircle(-S * 0.26, S * 0.11, S * 0.05); f.fillCircle(S * 0.26, S * 0.11, S * 0.05);
-    } else if (mood === "sleep"){
-      for (const s of [-1, 1]) f.lineBetween(s * ex - e * 0.8, ey + e * 0.3, s * ex + e * 0.8, ey + e * 0.3);
-      f.strokeCircle(0, S * 0.14, S * 0.03);
-    } else if (mood === "ouch"){
-      for (const s of [-1, 1]){ const tip = s * ex - s * e * 0.6, b = s * ex + s * e * 0.8; f.lineBetween(b, ey - e * 0.7, tip, ey); f.lineBetween(b, ey + e * 0.7, tip, ey); }
-      f.fillStyle(0xFF5A5A, 1); f.fillEllipse(0, S * 0.15, S * 0.12, S * 0.1); f.strokeEllipse(0, S * 0.15, S * 0.12, S * 0.1);
-      f.fillStyle(0xFF8FB1, 0.7); f.fillCircle(-S * 0.26, S * 0.1, S * 0.045); f.fillCircle(S * 0.26, S * 0.1, S * 0.045);
-    } else {
-      // Cemberut (dan marah: alis lebih miring, pipi merah, mulut bergerigi).
-      const angry = mood === "angry";
-      for (const s of [-1, 1]){
-        f.fillStyle(0xffffff, 1); f.fillCircle(s * ex, ey, e); f.strokeCircle(s * ex, ey, e);
-        f.fillStyle(L, 1); f.fillCircle(s * ex - s * e * 0.15, ey + e * 0.2, e * 0.5);
-        f.lineBetween(s * (ex + e * 1.2), ey - e * (angry ? 1.9 : 1.5), s * (ex - e * 0.9), ey - e * (angry ? 0.9 : 1.1));
-      }
-      if (angry){
-        f.fillStyle(0xFF5A5A, 0.55); f.fillCircle(-S * 0.27, S * 0.1, S * 0.06); f.fillCircle(S * 0.27, S * 0.1, S * 0.06);
-        f.beginPath(); f.moveTo(-S * 0.1, S * 0.16); f.lineTo(-S * 0.05, S * 0.12); f.lineTo(0, S * 0.16); f.lineTo(S * 0.05, S * 0.12); f.lineTo(S * 0.1, S * 0.16); f.strokePath();
-      } else { f.beginPath(); f.arc(0, S * 0.2, S * 0.08, Math.PI * 1.15, Math.PI * 1.85, false); f.strokePath(); }
-    }
-  };
-  c.setMood = m => { mood = m; drawFace(); return c; };
-  c.setTint = t => { tint = t; drawBody(); return c; };
-  c.mood = () => mood;
-  c.body = body; c.S = S;
-  drawBody(); drawFace();
-  return c;
-}
-
-
-// ---------- Raja Nyamuk ----------
-// Nyamuk raksasa bermahkota dengan sayap mengepak. Saat ceria warnanya jadi lilac cerah dan belalainya melengkung senyum.
-function mosquitoKing(scene, S){
-  const c = scene.add.container(0, 0);
-  const shadow = scene.add.graphics(), wings = scene.add.graphics(), body = scene.add.graphics(), face = scene.add.graphics(), crown = scene.add.graphics();
-  c.add([shadow, wings, body, face, crown]);
-  let tint = 0, mood = "grumpy";
-  const lw = Math.max(3, S * 0.022);
-  const drawWings = () => {
-    wings.clear(); wings.lineStyle(lw * 0.8, L, 1); wings.fillStyle(0xDDF3FF, 0.85);
-    for (const s of [-1, 1]){ wings.fillEllipse(s * S * 0.2, -S * 0.2, S * 0.36, S * 0.2); wings.strokeEllipse(s * S * 0.2, -S * 0.2, S * 0.36, S * 0.2); }
-    wings.fillStyle(0xffffff, 0.6); wings.fillEllipse(-S * 0.24, -S * 0.23, S * 0.14, S * 0.05); wings.fillEllipse(S * 0.16, -S * 0.23, S * 0.14, S * 0.05);
-  };
-  const drawBody = () => {
-    const col = lerpCol(0x6E5C8F, 0xC8A8F0, tint), dark = lerpCol(0x4A3D63, 0xA27AD8, tint);
-    shadow.clear(); shadow.fillStyle(L, 0.15); shadow.fillEllipse(0, S * 0.36, S * 0.7, S * 0.1);
-    body.clear(); body.lineStyle(lw, L, 1);
-    // Kaki tipis.
-    for (const s of [-1, 1]) for (let k = 0; k < 3; k++){ const x0 = s * S * (0.06 + k * 0.05); body.lineBetween(x0, S * 0.08, x0 + s * S * 0.12, S * 0.3); }
-    // Perut bergaris di belakang, dada, kepala.
-    body.fillStyle(col, 1); body.fillEllipse(S * 0.26, S * 0.06, S * 0.42, S * 0.24); body.strokeEllipse(S * 0.26, S * 0.06, S * 0.42, S * 0.24);
-    body.fillStyle(dark, 1); for (const x of [0.2, 0.3, 0.4]) body.fillRect(S * x - S * 0.018, -S * 0.04, S * 0.036, S * 0.2);
-    body.lineStyle(lw, L, 1); body.strokeEllipse(S * 0.26, S * 0.06, S * 0.42, S * 0.24);
-    body.fillStyle(col, 1); body.fillCircle(0, 0, S * 0.15); body.strokeCircle(0, 0, S * 0.15);
-    body.fillCircle(-S * 0.17, -S * 0.08, S * 0.17); body.strokeCircle(-S * 0.17, -S * 0.08, S * 0.17);
-    body.fillStyle(0xffffff, 0.3 + tint * 0.3); body.fillEllipse(-S * 0.22, -S * 0.17, S * 0.1, S * 0.05);
-  };
-  const drawFace = () => {
-    const f = face, ex = -S * 0.17, ey = -S * 0.1, e = S * 0.045;
-    f.clear(); f.lineStyle(lw, L, 1);
-    // Belalai: lurus menunjuk saat nakal, melengkung senyum saat ceria.
-    if (mood === "happy"){ f.beginPath(); f.arc(-S * 0.36, -S * 0.02, S * 0.06, -0.4, 2.4, false); f.strokePath(); }
-    else f.lineBetween(-S * 0.3, -S * 0.02, -S * 0.5, S * (mood === "sleep" ? 0.1 : 0.03));
-    for (const s of [-1, 1]){
-      const x = ex + s * S * 0.065;
-      if (mood === "happy"){ f.beginPath(); f.arc(x, ey + e * 0.4, e, Math.PI * 1.1, Math.PI * 1.9, false); f.strokePath(); }
-      else if (mood === "sleep") f.lineBetween(x - e, ey, x + e, ey);
-      else if (mood === "ouch"){ f.lineBetween(x - e * 0.7, ey - e * 0.7, x + e * 0.7, ey + e * 0.7); f.lineBetween(x - e * 0.7, ey + e * 0.7, x + e * 0.7, ey - e * 0.7); }
-      else {
-        f.fillStyle(0xFFE07A, 1); f.fillCircle(x, ey, e * 1.1); f.strokeCircle(x, ey, e * 1.1);
-        f.fillStyle(mood === "angry" ? 0xFF5A5A : L, 1); f.fillCircle(x - e * 0.2, ey + e * 0.15, e * 0.5);
-        f.lineBetween(x - s * e * 1.3, ey - e * (mood === "angry" ? 2 : 1.6), x + s * e * 1.1, ey - e * (mood === "angry" ? 1.1 : 1.3));
-      }
-    }
-    if (mood === "happy"){ f.fillStyle(0xFF8FB1, 0.8); f.fillCircle(ex - S * 0.11, ey + S * 0.07, S * 0.03); f.fillCircle(ex + S * 0.12, ey + S * 0.07, S * 0.03); }
-  };
-  const drawCrown = () => {
-    crown.clear(); crown.fillStyle(0xFFD23F, 1); crown.lineStyle(lw * 0.8, L, 1);
-    const x = -S * 0.17, y = -S * 0.22, w = S * 0.18;
-    crown.beginPath(); crown.moveTo(x - w / 2, y); crown.lineTo(x - w / 2, y - S * 0.08); crown.lineTo(x - w / 4, y - S * 0.04); crown.lineTo(x, y - S * 0.1);
-    crown.lineTo(x + w / 4, y - S * 0.04); crown.lineTo(x + w / 2, y - S * 0.08); crown.lineTo(x + w / 2, y); crown.closePath(); crown.fillPath(); crown.strokePath();
-    crown.fillStyle(0xFF5A5A, 1); crown.fillCircle(x, y - S * 0.03, S * 0.018);
-  };
-  c.setMood = m => { mood = m; drawFace(); return c; };
-  c.setTint = t => { tint = t; drawBody(); return c; };
-  c.mood = () => mood;
-  c.anim = t => { const k = mood === "sleep" ? 0.25 : 1; wings.scaleY = 1 - Math.abs(Math.sin(t * 22 * k)) * 0.55; wings.y = -S * 0.2 * (1 - wings.scaleY); };
-  c.body = body; c.S = S;
-  drawWings(); drawBody(); drawFace(); drawCrown();
-  return c;
-}
-
-// ---------- Robot Karat ----------
-// Robot kotak berkarat dengan layar wajah. Setiap gelitikan menggosok karat; saat ceria ia jadi Robot Kilap biru mengilap.
-function rustyRobot(scene, S){
-  const c = scene.add.container(0, 0);
-  const shadow = scene.add.graphics(), body = scene.add.graphics(), rust = scene.add.graphics(), face = scene.add.graphics(), bulb = scene.add.circle(0, -S * 0.5, S * 0.04, 0xFF5A5A);
-  c.add([shadow, body, rust, face, bulb]);
-  let tint = 0, mood = "grumpy";
-  const lw = Math.max(3, S * 0.022);
-  const spots = [[-0.22, 0.12, 0.07], [0.18, 0.2, 0.06], [0.05, 0.02, 0.05], [-0.12, -0.32, 0.05], [0.2, -0.22, 0.045], [-0.3, -0.1, 0.04]];
-  const drawBody = () => {
-    const col = lerpCol(0x9C7A5E, 0x8FC3EA, tint), dark = lerpCol(0x6E5240, 0x4E86B8, tint);
-    shadow.clear(); shadow.fillStyle(L, 0.15); shadow.fillEllipse(0, S * 0.42, S * 0.7, S * 0.1);
-    body.clear(); body.lineStyle(lw, L, 1);
-    body.lineBetween(0, -S * 0.36, 0, -S * 0.47);
-    // Tangan, badan, kepala.
-    body.fillStyle(dark, 1);
-    for (const s of [-1, 1]){ body.fillRoundedRect(s > 0 ? S * 0.32 : -S * 0.42, -S * 0.02, S * 0.1, S * 0.3, S * 0.05); body.strokeRoundedRect(s > 0 ? S * 0.32 : -S * 0.42, -S * 0.02, S * 0.1, S * 0.3, S * 0.05); }
-    body.fillStyle(col, 1); body.fillRoundedRect(-S * 0.32, -S * 0.04, S * 0.64, S * 0.42, S * 0.06); body.strokeRoundedRect(-S * 0.32, -S * 0.04, S * 0.64, S * 0.42, S * 0.06);
-    body.fillRoundedRect(-S * 0.3, -S * 0.38, S * 0.6, S * 0.32, S * 0.07); body.strokeRoundedRect(-S * 0.3, -S * 0.38, S * 0.6, S * 0.32, S * 0.07);
-    body.fillStyle(0x2B3550, 1); body.fillRoundedRect(-S * 0.23, -S * 0.32, S * 0.46, S * 0.2, S * 0.04);
-    body.fillStyle(dark, 1); for (const [x, y] of [[-0.26, 0.0], [0.26, 0.0], [-0.26, 0.33], [0.26, 0.33]]) body.fillCircle(S * x, S * y, S * 0.02);
-    body.fillStyle(lerpCol(0xC9A47E, 0xFFD23F, tint), 1); body.fillCircle(0, S * 0.16, S * 0.07); body.strokeCircle(0, S * 0.16, S * 0.07);
-    body.fillStyle(0xffffff, 0.2 + tint * 0.45); body.fillRect(-S * 0.27, -S * 0.36, S * 0.08, S * 0.28);
-    rust.clear(); rust.fillStyle(0xB5582A, 1 - tint);
-    for (const [x, y, r] of spots){ rust.fillCircle(S * x, S * y, S * r); rust.fillCircle(S * (x + r * 0.7), S * (y + r * 0.4), S * r * 0.6); }
-  };
-  const drawFace = () => {
-    const f = face, ey = -S * 0.23, ex = S * 0.1, cyan = mood === "angry" ? 0xFF5A5A : 0x6CF0FF;
-    f.clear(); f.lineStyle(lw * 1.1, cyan, 1); f.fillStyle(cyan, 1);
-    for (const s of [-1, 1]){
-      const x = s * ex;
-      if (mood === "happy"){ f.beginPath(); f.arc(x, ey + S * 0.02, S * 0.035, Math.PI * 1.1, Math.PI * 1.9, false); f.strokePath(); }
-      else if (mood === "sleep") f.lineBetween(x - S * 0.035, ey, x + S * 0.035, ey);
-      else if (mood === "ouch"){ f.lineBetween(x - S * 0.03, ey - S * 0.03, x + S * 0.03, ey + S * 0.03); f.lineBetween(x - S * 0.03, ey + S * 0.03, x + S * 0.03, ey - S * 0.03); }
-      else { f.fillRect(x - S * 0.035, ey - S * 0.015, S * 0.07, S * 0.03); f.lineBetween(x - s * S * 0.04, ey - S * (mood === "angry" ? 0.06 : 0.045), x + s * S * 0.04, ey - S * 0.03); }
-    }
-    if (mood === "happy"){ f.beginPath(); f.arc(0, -S * 0.17, S * 0.05, 0.2, Math.PI - 0.2, false); f.strokePath(); }
-    else if (mood !== "sleep") f.lineBetween(-S * 0.05, -S * 0.155, S * 0.05, -S * 0.155);
-  };
-  c.setMood = m => { mood = m; drawFace(); return c; };
-  c.setTint = t => { tint = t; drawBody(); return c; };
-  c.mood = () => mood;
-  c.anim = t => { bulb.setFillStyle(mood === "happy" ? 0x7ED36B : mood === "sleep" ? 0x8899AA : 0xFF5A5A, 1); bulb.setAlpha(mood === "sleep" ? 0.5 : 0.6 + Math.sin(t * 8) * 0.4); };
-  c.body = body; c.S = S;
-  drawBody(); drawFace();
-  return c;
-}
-
-const BOSSES = [
-  { key: "awan", name: "Awan Cemberut", friend: "Awan Ceria", make: grumpyCloud, proj: "drop", projName: "tetes hujannya",
-    sky: [0x6F7A9E, 0xC5CCDC], hit: ["Hihihi!", "Geli!", "Hahaha!", "Hihi, berhenti!"],
-    intro: "Awan Cemberut bikin hujan! Ketuk awannya, lempar bintang supaya dia tertawa!",
-    phase2: "Awannya bersembunyi di gelembung! Pecahkan tetes hujannya!", phase3: "Ketuk titik bintang yang bersinar di awan!" },
-  { key: "nyamuk", name: "Raja Nyamuk", friend: "Raja Nyamuk yang baik", make: mosquitoKing, proj: "mosquito", projName: "nyamuk kecilnya",
-    sky: [0x5E4E7E, 0xC7B9D8], hit: ["Hihi, geli!", "Nguing! Geli!", "Hahaha!", "Ampun, geli!"],
-    intro: "Raja Nyamuk datang membawa pasukan! Ketuk rajanya, lempar bintang supaya dia tertawa!",
-    phase2: "Raja Nyamuk bersembunyi! Tangkap nyamuk-nyamuk kecilnya!", phase3: "Ketuk titik bintang yang bersinar di Raja Nyamuk!" },
-  { key: "robot", name: "Robot Karat", friend: "Robot Kilap", make: rustyRobot, proj: "nut", projName: "mur dan bautnya",
-    sky: [0x7A6A5A, 0xD8C9B5], hit: ["Bip! Geli!", "Hihi, bip bip!", "Kriet... hahaha!", "Bzzt! Geli!"],
-    intro: "Robot Karat menjatuhkan mur dan baut! Ketuk robotnya, lempar bintang untuk menggosok karatnya!",
-    phase2: "Robot Karat memasang perisai! Tangkap mur dan bautnya!", phase3: "Ketuk titik bintang yang bersinar di robot!" }
-];
-const bossKind = n => ((n || 0) % BOSSES.length + BOSSES.length) % BOSSES.length;
-function makeBoss(scene, kind, S){
-  const c = BOSSES[kind].make(scene, S);
-  if (c.anim){
-    const tick = time => { if (c.active) c.anim(time / 1000); };
-    scene.events.on("update", tick); c.once("destroy", () => scene.events.off("update", tick));
-  }
-  return c;
-}
-
-// Peluru bos yang bisa diketuk. Wadah di (x, y); kind: drop, mosquito, nut.
-function projectile(scene, kind, x, y, U){
-  const dr = scene.add.container(x, y);
-  if (kind === "mosquito"){
-    const m = scene.add.image(0, 0, "mosquito"); m.setScale(U * 9 / m.width); dr.add(m); dr.wobble = 1;
-  } else if (kind === "nut"){
-    const g = scene.add.graphics(), r = U * 2.4;
-    g.fillStyle(0xB8C2CC, 1); g.lineStyle(U * 0.5, L, 1);
-    const pts = Array.from({ length: 6 }, (_, k) => ({ x: Math.cos(k * Math.PI / 3) * r, y: Math.sin(k * Math.PI / 3) * r }));
-    g.fillPoints(pts, true); g.strokePoints(pts, true);
-    g.fillStyle(0x6B7785, 1); g.fillCircle(0, 0, r * 0.42); g.strokeCircle(0, 0, r * 0.42);
-    dr.add(g); dr.spin = 1;
-  } else {
-    const g = scene.add.graphics();
-    g.fillStyle(0x5BC0F8, 1); g.lineStyle(U * 0.5, L, 1);
-    g.fillTriangle(-U * 1.8, 0, U * 1.8, 0, 0, -U * 4); g.fillCircle(0, U * 0.6, U * 2); g.strokeCircle(0, U * 0.6, U * 2);
-    g.fillStyle(0xffffff, 0.7); g.fillCircle(-U * 0.7, 0, U * 0.6);
-    dr.add(g);
-  }
-  return dr;
-}
-
-Object.defineProperties(__exp, { lerpCol: { get: () => lerpCol, enumerable: true }, grumpyCloud: { get: () => grumpyCloud, enumerable: true }, mosquitoKing: { get: () => mosquitoKing, enumerable: true }, rustyRobot: { get: () => rustyRobot, enumerable: true }, BOSSES: { get: () => BOSSES, enumerable: true }, bossKind: { get: () => bossKind, enumerable: true }, makeBoss: { get: () => makeBoss, enumerable: true }, projectile: { get: () => projectile, enumerable: true } });
 },
 "src/scenes/wardrobe.js": function(__exp, __req){
 // Lemari baju pahlawan: anak memilih topi (dari peti dan bos) dan warna jubah. Pilihannya dipakai di semua game
@@ -5595,6 +5714,7 @@ Object.defineProperties(__exp, { Levels: { get: () => Levels, enumerable: true }
 },
 "src/scenes/celebrate.js": function(__exp, __req){
 // Layar perayaan setelah satu ronde: pujian yang spesifik, bintang terbang ke penghitung, lalu main lagi atau pulang.
+const { starJar } = __req("src/core/starjar.js");
 const { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst } = __req("src/core/ui.js");
 const { sfx, speak, angka, pick } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
@@ -5679,7 +5799,7 @@ class Celebrate extends Phaser.Scene {
 
     // Bintang ronde ini muncul satu per satu, lalu terbang ke penghitung.
     const before = d.stars - info.stars;
-    const counter = starCounter(this, U * 6, U * 9, U, before);
+    const counter = starJar(this, U * 6, U * 9, U, before);
     let shown = before;
     for (let i = 0; i < 3; i++){
       const sx = cx + (i - 1) * U * 17;

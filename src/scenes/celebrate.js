@@ -1,4 +1,5 @@
 // Layar perayaan setelah satu ronde: pujian yang spesifik, bintang terbang ke penghitung, lalu main lagi atau pulang.
+import { starJar } from "../core/starjar.js";
 import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst } from "../core/ui.js";
 import { sfx, speak, angka, pick } from "../core/audio.js";
 import { data } from "../core/progress.js";
@@ -83,7 +84,7 @@ export class Celebrate extends Phaser.Scene {
 
     // Bintang ronde ini muncul satu per satu, lalu terbang ke penghitung.
     const before = d.stars - info.stars;
-    const counter = starCounter(this, U * 6, U * 9, U, before);
+    const counter = starJar(this, U * 6, U * 9, U, before);
     let shown = before;
     for (let i = 0; i < 3; i++){
       const sx = cx + (i - 1) * U * 17;

@@ -6,7 +6,7 @@ import { data, saveNow } from "../core/progress.js";
 import { sparkle, goTo } from "../core/anim.js";
 import { MISSION_INFO } from "../core/missions.js";
 import { MISSIONS } from "../core/save.js";
-import { chestsReady, chestProgress, CHEST_EVERY, bossReady, bossNeed } from "../core/adventure.js";
+import { chestsReady, chestProgress, CHEST_EVERY, OPEN_EVERY, bossReady, bossNeed } from "../core/adventure.js";
 import { HATS, hatFromChest, ownedHats, wornHat, nextHat, setWorn, drawHat, hatIcon, wearHat } from "../core/hats.js";
 import { sunburst, popper, confettiRain } from "../core/party.js";
 import { BOSSES, bossKind, makeBoss } from "../core/bosses.js";
@@ -38,11 +38,18 @@ export function giftCover(scene, c, s, need){
   for (const sd of [-1, 1]){ lg.fillEllipse(sd * s * 0.1, -s * 0.18, s * 0.17, s * 0.11); lg.strokeEllipse(sd * s * 0.1, -s * 0.18, s * 0.17, s * 0.11); }
   lg.fillCircle(0, -s * 0.17, s * 0.045); lg.strokeCircle(0, -s * 0.17, s * 0.045);
   lid.add(lg);
-  // Label bintang: berapa bintang yang dibutuhkan (angka besar untuk dibaca orang tua, bintang untuk anak).
+  // Label tanpa angka: lima bintang kecil. Kado berikutnya terisi satu bintang setiap kali anak mendapat bintang;
+  // kado yang masih jauh menunggu dengan bintang kosong.
   const tag = scene.add.container(0, bh * 0.5 + s * 0.12);
-  const tg = scene.add.graphics(); tg.fillStyle(0xffffff, 1); tg.fillRoundedRect(-s * 0.28, -s * 0.1, s * 0.56, s * 0.2, s * 0.1);
-  tg.lineStyle(lw * 0.8, L, 1); tg.strokeRoundedRect(-s * 0.28, -s * 0.1, s * 0.56, s * 0.2, s * 0.1);
-  tag.add([tg, fit(scene.add.image(-s * 0.13, 0, "iconStar"), s * 0.15), text(scene, s * 0.08, 0, String(need), s * 0.14, "#E0610A", "#ffffff")]);
+  const tg = scene.add.graphics(); tg.fillStyle(0xffffff, 1); tg.fillRoundedRect(-s * 0.36, -s * 0.09, s * 0.72, s * 0.18, s * 0.09);
+  tg.lineStyle(lw * 0.8, L, 1); tg.strokeRoundedRect(-s * 0.36, -s * 0.09, s * 0.72, s * 0.18, s * 0.09);
+  tag.add(tg);
+  const have = Phaser.Math.Clamp(data(scene.game).stars - (need - OPEN_EVERY), 0, OPEN_EVERY);
+  for (let k = 0; k < OPEN_EVERY; k++){
+    const st = scene.add.star(-s * 0.26 + k * s * 0.13, 0, 5, s * 0.025, s * 0.055, k < have ? COLOR.kuning : 0xE6E9F0).setStrokeStyle(lw * 0.45, k < have ? 0xE0A800 : 0xC9CFDA);
+    tag.add(st);
+    if (k < have) scene.tweens.add({ targets: st, scale: 1.25, duration: 500, yoyo: true, repeat: -1, delay: k * 120, repeatDelay: 1800 });
+  }
   gift.add([g, lid, tag]);
   c.add(gift);
   gift.lid = lid; gift.need = need;
