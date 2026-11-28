@@ -9194,6 +9194,7 @@ class Tiru extends Phaser.Scene {
     const d = data(this.game);
     setupLevel(this, "tiru", TIERS, STEP);
     this.firstTime = d.wins.tiru === 0;
+    this.__bot = null; this.leaving = false; this.metro = null; this.cardPulse = null; this.cards = null;
     this.round = 0; this.mistakes = 0; this.onBeat = 0; this.done = false; this.turn = false; this.busy = true; this.hand = null;
     this.talk = talker(this, 3000);
     wipeIn(this);
