@@ -475,6 +475,52 @@ const BUILD = {
       beads.forEach((b, i) => scene.time.delayedCall(i * 110, () => { if (!b.active) return; sfx.count([1, 3, 1, 3, 5][i]); scene.tweens.add({ targets: b, y: -s * 0.5, duration: 140, yoyo: true, ease: "Quad.easeOut" }); }));
     } };
   },
+  lari(scene, c, s){
+    pad(scene, c, s, 0xFF5A5A);
+    // Lintasan kecil: kerucut dan bendera finis; bola jeruk melompati kerucut berulang-ulang.
+    const lw = Math.max(2, s * 0.018);
+    const g = scene.add.graphics();
+    g.fillStyle(0x7D8597, 1); g.fillRoundedRect(-s * 0.42, -s * 0.12, s * 0.84, s * 0.09, s * 0.03);
+    g.fillStyle(0xffffff, 1); for (let i = 0; i < 4; i++) g.fillRect(-s * 0.36 + i * s * 0.2, -s * 0.085, s * 0.09, s * 0.018);
+    g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.42, -s * 0.12, s * 0.84, s * 0.09, s * 0.03);
+    // Kerucut.
+    g.fillStyle(0xFF8A1F, 1); g.fillTriangle(-s * 0.05, -s * 0.12, s * 0.05, -s * 0.12, 0, -s * 0.27); g.strokeTriangle(-s * 0.05, -s * 0.12, s * 0.05, -s * 0.12, 0, -s * 0.27);
+    g.fillStyle(0xffffff, 1); g.fillRect(-s * 0.03, -s * 0.2, s * 0.06, s * 0.02);
+    // Bendera finis kotak-kotak.
+    g.lineStyle(lw, LINE, 1); g.lineBetween(s * 0.34, -s * 0.12, s * 0.34, -s * 0.5);
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++){ g.fillStyle((r + k) % 2 ? 0x2B2350 : 0xffffff, 1); g.fillRect(s * 0.34 + k * s * 0.05, -s * 0.5 + r * s * 0.05, s * 0.05, s * 0.05); }
+    g.strokeRect(s * 0.34, -s * 0.5, s * 0.15, s * 0.1);
+    c.add(g);
+    const ball = fit(scene.add.image(-s * 0.3, -s * 0.18, "fruit_jeruk"), s * 0.13); c.add(ball);
+    const hop = () => {
+      if (!ball.active) return;
+      ball.setPosition(-s * 0.3, -s * 0.18);
+      scene.tweens.add({ targets: ball, x: s * 0.24, duration: 900, ease: "Linear" });
+      scene.tweens.add({ targets: ball, y: -s * 0.42, duration: 450, yoyo: true, ease: "Quad.easeOut" });
+      scene.tweens.add({ targets: ball, angle: "+=360", duration: 900 });
+    };
+    hop();
+    const ev = scene.time.addEvent({ delay: 1500, loop: true, callback: hop });
+    c.once("destroy", () => ev.remove());
+    return { poke(){ sfx.swoosh(); hop(); burst(scene, c.x + s * 0.34, c.y - s * 0.5, s * 0.08, 0xFFD23F, 8); } };
+  },
+  labirin(scene, c, s){
+    pad(scene, c, s, 0x4FA84A);
+    // Labirin pagar tanaman mini dengan anak kucing yang mengintip di sudutnya.
+    const lw = Math.max(2, s * 0.018), q = s * 0.11, x0 = -s * 0.3, y0 = -s * 0.5;
+    const g = scene.add.graphics();
+    g.fillStyle(0xFBE7C2, 1); g.fillRect(x0, y0, q * 5.4, q * 3.4);
+    const walls = [[0, 0, 5.4, 0], [0, 3.4, 5.4, 3.4], [0, 0, 0, 3.4], [5.4, 0, 5.4, 2.2], [1.6, 0, 1.6, 2.2], [3.2, 1.2, 3.2, 3.4], [1.6, 2.2, 2.4, 2.2], [4.2, 1.2, 5.4, 1.2]];
+    for (const [w, col] of [[s * 0.06, LINE], [s * 0.045, 0x4FA84A]]){ g.lineStyle(w, col, 1); for (const [a, b, cc, d] of walls) g.lineBetween(x0 + a * q, y0 + b * q, x0 + cc * q, y0 + d * q); }
+    c.add(g);
+    const cat = fit(scene.add.image(x0 + q * 4.4, y0 + q * 2.9, "catOrange"), s * 0.2).setOrigin(0.5, 1); c.add(cat);
+    const dot = scene.add.circle(x0 + q * 0.8, y0 + q * 2.8, s * 0.035, 0xFFD23F).setStrokeStyle(lw, LINE); c.add(dot);
+    const route = [[0.8, 2.8], [0.8, 0.7], [2.4, 0.7], [2.4, 1.6], [4.2, 2.3], [0.8, 2.8]];
+    let k = 0;
+    const ev = scene.time.addEvent({ delay: 450, loop: true, callback: () => { if (!dot.active) return; k = (k + 1) % route.length; scene.tweens.add({ targets: dot, x: x0 + route[k][0] * q, y: y0 + route[k][1] * q, duration: 380, ease: "Sine.easeInOut" }); } });
+    c.once("destroy", () => ev.remove());
+    return { poke(){ sfx.meow(); scene.tweens.add({ targets: cat, y: cat.y - s * 0.1, duration: 140, yoyo: true, repeat: 1 }); } };
+  },
   kartu(scene, c, s){
     pad(scene, c, s, 0xFF8A1F);
     // Tiga kartu berdiri; kartu tengah berbalik bergantian memperlihatkan jeruk.

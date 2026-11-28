@@ -20,6 +20,8 @@ import { Gambar } from "./missions/gambar.js";
 import { Puzzle } from "./missions/puzzle.js";
 import { Pola } from "./missions/pola.js";
 import { Kartu } from "./missions/kartu.js";
+import { Lari } from "./missions/lari.js";
+import { Labirin } from "./missions/labirin.js";
 import { setup as setupUji } from "./core/testbot.js";
 import { installJuice } from "./core/juice.js";
 import { missionFlair } from "./core/cheer.js";
@@ -46,7 +48,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Celebrate, Album]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Celebrate, Album]
 });
 
 let t = null;
