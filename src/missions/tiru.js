@@ -108,7 +108,10 @@ export class Tiru extends Phaser.Scene {
 
     // Kartu gerakan di tengah, tombol besar di bawah.
     const P = this.P;
-    this.cardY = floorY + (H - floorY) * (landscape ? 0.3 : 0.25);
+    // Layar mendatar: kartu melayang di atas kepala tokoh (lantai terlalu sempit). Layar tegak: kartu di lantai.
+    const headTop = floorY - h * 1.12;
+    if (landscape){ this.cardMax = Math.max(U * 8, (headTop - U * 16) * 0.9); this.cardY = (U * 16 + headTop) / 2 + U; }
+    else { this.cardMax = U * 13; this.cardY = floorY + (H - floorY) * 0.32; }
     this.btnY = H - Math.min(U * 15, (H - floorY) * 0.28);
     this.buttons = this.makeButtons(P.moves);
 
@@ -159,7 +162,7 @@ export class Tiru extends Phaser.Scene {
   makeCards(n){
     const { W, U } = unit(this);
     if (this.cards) this.cards.forEach(c => c.destroy());
-    const gap = Math.min(U * 15, (W - U * 12) / n), sz = gap * 0.82;
+    const gap = Math.min(U * 15, (W - U * 12) / n), sz = Math.min(gap * 0.82, this.cardMax);
     this.cards = Array.from({ length: n }, (_, i) => {
       const c = this.add.container(W / 2 + (i - (n - 1) / 2) * gap, this.cardY).setDepth(25);
       const bg = this.add.graphics(), ic = this.add.graphics(), q = text(this, 0, 0, "?", sz * 0.5, "#ffffff");
