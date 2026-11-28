@@ -62,9 +62,9 @@ export class Celebrate extends Phaser.Scene {
     const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
     if (recHere){
-      const ry = cy + U * (L ? 27 : 18);
+      const ry = cy + U * (L ? 24.5 : 17);
       const rb = this.add.container(cx, ry).setDepth(20);
-      const g = this.add.graphics(), w = U * 52, h = U * 10;
+      const g = this.add.graphics(), w = U * 50, h = U * 8.4;
       g.fillStyle(recHere.record ? COLOR.merahMuda : 0xffffff, 1); g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
       g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
       const msg = recHere.record ? `Rekor baru! ${recHere.secs} detik` : `${recHere.secs} detik (rekor ${recHere.best})`;
