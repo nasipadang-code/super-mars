@@ -19,6 +19,7 @@ const RIGS = {
       { name: "body", key: "marsTorso", px: 100, py: 246 },
       { name: "head", key: "marsHead", px: 100, py: 150 }
     ],
+    hat: { dy: -104, s: 1.15 },
     faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow", no: "marsHeadWow" },
     alias: { mars: "idle", marsHappy: "happy", marsWow: "wow", marsSleepy: "sleepy" }
   },
@@ -33,6 +34,7 @@ const RIGS = {
       { name: "body", key: "kidBody", px: 80, py: 206 },
       { name: "head", key: "kidHead", px: 80, py: 128 }
     ],
+    hat: { dy: -104, s: 1 },
     faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops", no: "kidHeadNo" },
     alias: { kid: "idle" }
   }
@@ -63,6 +65,14 @@ export function rig(scene, type, x, y, h, face = "idle"){
   c.extra = { head: 0, lean: 0 }; // dipakai tween reaksi (geleng kepala, condong)
   c.wag = 1; c.wagS = 1;  // kibasan ekor dan jubah (lebih dari 1 = bersemangat)
   c.fidget = true;        // gerak iseng saat diam; misi boleh mematikannya
+  // Topi hadiah (lihat hats.js): ikut kepala setiap bingkai, termasuk menoleh dan memantul.
+  c.hat = null;
+  c.setHat = hat => {
+    if (c.hat) c.hat.destroy();
+    c.hat = hat;
+    if (hat){ hat.setScale(R.hat.s); c.addAt(hat, c.getIndex(p.head) + 1); }
+    return c;
+  };
 
   const show = () => p.head.setTexture(c.blinking ? R.faces.blink : (R.faces[c.face] || R.faces.idle));
   c.setFace = f => { c.face = R.alias[f] || f; show(); return c; };
@@ -205,6 +215,13 @@ export function rig(scene, type, x, y, h, face = "idle"){
       tilt = J.tilt;
     }
     c.angle = c.extra.lean + tilt;
+    if (c.hat && c.hat.active){
+      const a = p.head.angle * Math.PI / 180, dy = R.hat.dy;
+      c.hat.x = p.head.x - dy * Math.sin(a);
+      c.hat.y = p.head.y + dy * Math.cos(a);
+      c.hat.angle = p.head.angle;
+      if (c.hat.anim) c.hat.anim(time / 1000);
+    }
   };
   scene.events.on("update", tick);
   const off = () => scene.events.off("update", tick);

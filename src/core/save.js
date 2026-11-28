@@ -20,7 +20,9 @@ export const DEFAULTS = () => ({
   // Peta petualangan: peti hadiah yang sudah dibuka, bos mini yang sudah dikalahkan, rekor waktu pribadi (detik).
   chests: 0,
   boss: 0,
-  best: {}
+  best: {},
+  hat: 0,          // topi yang dipakai (0 = tanpa topi, n = topi ke n-1 di hats.js)
+  openSeen: null   // tempat bermain yang sudah anak lihat terbuka (null = belum dicatat; diisi diam-diam pertama kali)
 });
 
 // Bersihkan data apa pun yang dibaca, supaya data rusak tidak membuat game macet.
@@ -47,6 +49,8 @@ export function sanitize(raw){
   if (raw.settings && ["kecil", "biasa", "jagoan"].includes(raw.settings.mode)) d.settings.mode = raw.settings.mode;
   d.chests = Math.min(n(raw.chests), 999);
   d.boss = Math.min(n(raw.boss), 999);
+  d.hat = Math.min(n(raw.hat), 20);
+  if (Array.isArray(raw.openSeen)) d.openSeen = MISSIONS.filter(m => raw.openSeen.includes(m));
   if (raw.best && typeof raw.best === "object") for (const [k, v] of Object.entries(raw.best).slice(0, 400)) if (/^[a-z]+\d{1,2}[a-z]?$/.test(k) && n(v) > 0) d.best[k] = Math.min(n(v), 9999);
   return d;
 }

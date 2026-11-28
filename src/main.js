@@ -23,6 +23,7 @@ import { Kartu } from "./missions/kartu.js";
 import { Lari } from "./missions/lari.js";
 import { Labirin } from "./missions/labirin.js";
 import { Panggung } from "./scenes/panggung.js";
+import { Bos } from "./scenes/bos.js";
 import { setup as setupUji } from "./core/testbot.js";
 import { installJuice } from "./core/juice.js";
 import { missionFlair } from "./core/cheer.js";
@@ -49,7 +50,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Celebrate, Album, Panggung]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Celebrate, Album, Panggung, Bos]
 });
 
 let t = null;

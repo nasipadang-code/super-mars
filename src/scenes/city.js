@@ -17,6 +17,10 @@ import { surpriseBalloons } from "../core/juice.js";
 import { confettiRain, popper, rocket, skyShow, bunting, twinkles, flyIn, dance } from "../core/party.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
 import { stickerCount } from "../core/stickers.js";
+import { isOpen, starsNeed } from "../core/adventure.js";
+import { isKidHero } from "../core/hero.js";
+import { wearHat } from "../core/hats.js";
+import { giftCover, lockedTap, unlockHouse, chestButton, hatButton, bossInSky } from "./cityAdventure.js";
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
@@ -112,16 +116,25 @@ export class City extends Phaser.Scene {
 
     // Semua tempat bermain.
     this.recIdx = this.recommend(d);
+    const seen = d.openSeen; this.freshOpen = [];
     this.marks = MISSIONS.map((m, i) => {
       const p = spots[i];
       const c = landmark(this, m, p.x, p.y, s).setDepth(10 + p.y / H * 10);
       // Lencana angka di depan pulau = level terbaru yang terbuka; bintang bila semua level sudah selesai.
-      c.add(this.levelBadge(d.levels[m], s));
-      const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.05, s * (landscape ? 1.25 : 1.1)).setDepth(20).setInteractive({ useHandCursor: true });
+      // Tempat yang belum terbuka ditutup kado; tempat yang pernah dimainkan tidak pernah dikunci.
+      // Kado yang baru boleh dibuka (belum pernah dilihat terbuka) tetap dipasang dulu, lalu dibuka dengan animasi.
+      const open = isOpen(d, i), fresh = open && seen && !seen.includes(m);
+      if (open && !fresh) c.add(this.levelBadge(d.levels[m], s));
+      else giftCover(this, c, s, open ? 0 : starsNeed(d, i));
+      if (fresh) this.freshOpen.push(i);
+      // Kotak sentuh dibuat lebih besar dari gambarnya, supaya mudah untuk jari kecil.
+      const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, s * (landscape ? 1.45 : 1.22)).setDepth(20).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
       return c;
     });
+
+    if (!seen){ d.openSeen = MISSIONS.filter((m, i) => isOpen(d, i)); saveNow(this.game); }
 
     // Mars dan Super L mulai di tempat terakhir dimainkan, atau di tempat yang disarankan.
     const lastM = MISSIONS.indexOf(this.game.registry.get("lastMission"));
@@ -133,6 +146,8 @@ export class City extends Phaser.Scene {
     const kid = rig(this, "kid", sp.kid.x, sp.kid.y, kh).hitArea().setDepth(30);
     const mars = rig(this, "mars", sp.mars.x, sp.mars.y, mh).hitArea().setDepth(31);
     this.mars = mars; this.kid = kid;
+    this.hero = isKidHero(this) ? kid : mars;
+    wearHat(this, this.hero);
     mars.on("pointerdown", () => {
       if (this.walking) return;
       if (mars.react("happy")){ sfx.meow(); speak(pick(["Halo! Aku Super Mars!", "Meong! Ayo main!", "Aku suka jeruk!"])); kid.lookAt(mars.x); }
@@ -182,7 +197,14 @@ export class City extends Phaser.Scene {
       this.time.addEvent({ delay: 1800, loop: true, startAt: 600, callback: () => burst(this, ab.x, ab.y, U, COLOR.merahMuda, 6) });
     } else this.time.addEvent({ delay: 6000, loop: true, callback: () => this.tweens.add({ targets: ab, angle: { from: -10, to: 10 }, duration: 120, yoyo: true, repeat: 2, onComplete: () => { ab.angle = 0; } }) });
 
-    this.party(U, horizon, s, sp);
+    // Peti harta dan tombol topi di bar atas; Awan Cemberut (bos mini) di langit.
+    this.chestBtn = chestButton(this, U * 52, U * 9, U * 12.5, () => this.hero);
+    this.hatBtn = hatButton(this, U * 66, U * 9, U * 11, () => this.hero);
+    const by = (U * 17 + horizon) / 2, bS = Math.min(U * 22, (horizon - U * 17) * 1.45);
+    this.boss = bossInSky(this, W * (landscape ? 0.34 : 0.3), by, bS);
+
+    const paraded = this.party(U, horizon, s, sp);
+    if (this.freshOpen.length) this.time.delayedCall(paraded ? 1100 + MISSIONS.length * 110 : 900, () => this.openFresh());
 
     const firstVisit = !this.game.registry.get("cityVisited");
     this.game.registry.set("cityVisited", true);
@@ -239,6 +261,7 @@ export class City extends Phaser.Scene {
         popper(this, W + U, H + U, -125, { depth: 60, quiet: true, color: COLOR.biru });
       });
       [0, 300, 600].forEach((d, i) => this.time.delayedCall(t0 + 300 + d, () => rocket(this, W * (0.2 + i * 0.3), U * (8 + (i % 2) * 5), { depth: 3, quiet: i > 0 })));
+      return true;
     } else {
       this.time.delayedCall(250, () => {
         popper(this, -U, H + U, -55, { depth: 60, n: 18 });
@@ -250,10 +273,28 @@ export class City extends Phaser.Scene {
     }
   }
 
+  // Tempat yang baru terbuka sejak kunjungan terakhir: kado dibuka satu per satu, lalu Mars dan Super L berjalan ke sana.
+  openFresh(){
+    const d = data(this.game), list = this.freshOpen.slice();
+    this.freshOpen = []; this.unlocking = true;
+    const step = k => {
+      if (k >= list.length || !this.scene.isActive()){
+        this.unlocking = false;
+        d.openSeen = MISSIONS.filter((m, i) => isOpen(d, i)); saveNow(this.game);
+        const last = list[list.length - 1];
+        if (last !== undefined && !this.entering){ this.recIdx = last; this.walkTo(last); }
+        return;
+      }
+      const i = list[k], c = this.marks[i];
+      unlockHouse(this, c, MISSIONS[i], () => { c.add(this.levelBadge(d.levels[MISSIONS[i]], this.s)); this.time.delayedCall(700, () => step(k + 1)); });
+    };
+    step(0);
+  }
+
   // Tempat yang disarankan = yang paling jarang dimainkan.
   recommend(d){
     let best = 0;
-    MISSIONS.forEach((m, i) => { if ((d.wins[m] || 0) < (d.wins[MISSIONS[best]] || 0)) best = i; });
+    MISSIONS.forEach((m, i) => { if (isOpen(d, i) && (d.wins[m] || 0) < (d.wins[MISSIONS[best]] || 0)) best = i; });
     return best;
   }
 
@@ -339,6 +380,7 @@ export class City extends Phaser.Scene {
   tapMark(i){
     if (this.entering) return;
     const c = this.marks[i], m = MISSIONS[i];
+    if (c.gift){ if (!this.unlocking) lockedTap(this, c); return; }
     if (this.hand){ this.hand.destroy(); this.hand = null; }
     if (this.sel === i){ c.poke(); this.enter(i); return; }
     c.poke();
@@ -474,6 +516,8 @@ export class City extends Phaser.Scene {
     if (!want || this.__botStarted) return;
     this.__botStarted = true;
     let m = want;
+    if (want === "bos"){ this.time.delayedCall(1500, () => this.boss.emit("pointerdown")); this.time.delayedCall(2600, () => this.boss.emit("pointerdown")); return; }
+    if (want === "peti"){ this.time.delayedCall(1500, () => this.chestBtn.emit("pointerdown")); return; }
     if (want === "semua"){ const n = this.game.registry.get("botIdx") || 0; m = MISSIONS[n % MISSIONS.length]; this.game.registry.set("botIdx", n + 1); }
     const i = MISSIONS.indexOf(m);
     if (i < 0) return;

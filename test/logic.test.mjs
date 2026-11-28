@@ -67,3 +67,20 @@ import("../src/core/stickers.js").then(({ STICKERS, stickerCount, cleanAlbum, MA
   assert.deepEqual(DEFAULTS().album, []);
   console.log("logic ok");
 });
+
+// Peta petualangan: tempat yang pernah dimainkan tidak pernah terkunci; peti dan bos ikut jumlah bintang.
+import("../src/core/adventure.js").then(A => {
+  const d = DEFAULTS();
+  assert.equal(A.openCount(d), 8);
+  assert.ok(A.isOpen(d, 7) && !A.isOpen(d, 8));
+  assert.equal(A.starsNeed(d, 8), 5); assert.equal(A.starsNeed(d, 16), 45);
+  d.wins.labirin = 1; assert.ok(A.isOpen(d, MISSIONS.indexOf("labirin")), "sudah dimainkan = terbuka");
+  d.levels.kartu[0] = 1; assert.ok(A.isOpen(d, MISSIONS.indexOf("kartu")));
+  d.stars = 10; assert.equal(A.openCount(d), 10);
+  d.stars = 999; assert.equal(A.openCount(d), MISSIONS.length);
+  const e = DEFAULTS(); e.stars = 17; assert.equal(A.chestsReady(e), 2); e.chests = 2; assert.equal(A.chestsReady(e), 0);
+  assert.ok(!A.bossReady({ stars: 19, boss: 0 })); assert.ok(A.bossReady({ stars: 20, boss: 0 })); assert.ok(!A.bossReady({ stars: 40, boss: 1 }));
+  const s2 = sanitize({ hat: 3, openSeen: ["nyamuk", "xxx", "bola"], chests: 2 });
+  assert.equal(s2.hat, 3); assert.deepEqual(s2.openSeen, ["nyamuk", "bola"]); assert.equal(sanitize({}).openSeen, null);
+  console.log("petualangan ok");
+});

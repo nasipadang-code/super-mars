@@ -22,6 +22,11 @@ export class Boot extends Phaser.Scene {
         const t = Number(params.get("tier")); if (t) for (const m of MISSIONS){ d.tiers[m] = Math.max(1, Math.min(5, t)); d.levels[m] = levelsFromTier(d.tiers[m]); }
         // ?level=N: level 1 sampai N-1 dianggap lulus (2 bintang), level N yang dimainkan.
         const lv = Number(params.get("level")); if (lv) for (const m of MISSIONS){ d.levels[m] = d.levels[m].map((_, i) => i < lv - 1 ? 2 : 0); this.game.registry.set("play", { mission: params.get("misi") || UJI, level: lv }); }
+        if (params.get("kosong") === "1") for (const m of MISSIONS){ d.levels[m] = d.levels[m].map(() => 0); d.wins[m] = 0; }
+        if (params.has("peti")) d.chests = Number(params.get("peti")) || 0;
+        if (params.has("bos")) d.boss = Number(params.get("bos")) || 0;
+        if (params.has("lihat")) d.openSeen = MISSIONS.slice(0, Number(params.get("lihat")) || 0);
+        if (params.has("topi")) d.hat = Number(params.get("topi")) || 0;
         if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
         if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
         if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);
