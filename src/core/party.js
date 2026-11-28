@@ -249,6 +249,8 @@ export function dance(scene, c, opts = {}){
     const s = c.base;
     if (step === 0 || step === 4) c.jump(c.rigH * 0.12, { quiet: true, up: 170, down: 150 });
     else if (step === 2 || step === 6) scene.tweens.add({ targets: c.extra, lean: step === 2 ? -10 : 10, head: step === 2 ? 8 : -8, duration: beat * 0.45, yoyo: true, ease: "Sine.easeInOut" });
+    else if ((step === 1 || step === 5) && c.poseFor){ c.discoSide = step === 1 ? 1 : -1; c.poseFor("disco", beat * 0.9); }
+    else if (step === 3 && c.poseFor) c.poseFor(Math.random() < 0.5 ? "cheer" : "wave", beat * 0.9);
     else if (step === 7 && Math.random() < 0.45){
       c.jumping = true; c.setFace("happy");
       scene.tweens.add({ targets: c, scaleX: { from: s, to: -s }, duration: beat * 0.35, yoyo: true, ease: "Sine.easeInOut",

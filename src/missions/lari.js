@@ -6,7 +6,7 @@
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
 import { sfx, retro, retroReady, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
-import { rig, wipeIn, goTo, ring, dust, popNumber } from "../core/anim.js";
+import { rig, wipeIn, goTo, ring, dust, popNumber, dizzy, sweat } from "../core/anim.js";
 import { homeButton, talker, endRound } from "../core/round.js";
 
 // len: lama lari (detik). speed: U per detik. gap: jeda antar-rintangan (detik). kinds: rintangan yang muncul.
@@ -166,14 +166,20 @@ export class Lari extends Phaser.Scene {
       if (n.length > 1){ retro("mulai", { fallback: () => sfx.whistle() }); this.go(); } else retro("hitung", { fallback: () => sfx.count(4 - Number(n)) });
     });
     ["3", "2", "1", "Lari!"].forEach(say);
-    this.kid.react("happy");
+    // Super L melambai, melompat gembira, lalu pasang kuda-kuda siap lari.
+    const k = this.kid;
+    k.setFace("happy"); k.poseFor("wave", 1300);
+    this.time.delayedCall(1300, () => k.react("happy"));
+    this.time.delayedCall(2600, () => { k.setFace("happy"); k.setPose("ready", 1); });
   }
 
   go(){
     this.running = true;
     this.mars.setFace("happy");
-    // Super L tertinggal di garis mulai sambil melambai, lalu menunggu di finis.
-    this.tweens.add({ targets: this.kid, x: -this.mh, duration: 2200, ease: "Quad.easeIn", onComplete: () => this.kid.setVisible(false) });
+    // Super L melesat duluan ke garis finis (kaki berlari, jubah berkibar, debu di belakang), lalu menunggu di sana.
+    const k = this.kid, { W } = unit(this);
+    k.setPose("run", 1); k.runRate = 3.6; k.setFace("happy");
+    this.tweens.add({ targets: k, x: W + this.mh * 1.5, duration: 1300, ease: "Quad.easeIn", onComplete: () => { k.setVisible(false); k.setPose("idle", 0); } });
   }
 
   press(){
@@ -298,7 +304,7 @@ export class Lari extends Phaser.Scene {
     c.add([g, tape]);
     this.finish = { c, tape, x: this.finishX + this.mx };
     this.kid.setVisible(true).setPosition(0, gy).setDepth(13);
-    this.kid.extra.lean = 0;
+    this.kid.extra.lean = 0; this.kid.setPose("idle", 0); this.kidCalled = false;
   }
 
   update(time, delta){
@@ -382,6 +388,8 @@ export class Lari extends Phaser.Scene {
       const fx = this.finish.x - this.dist;
       this.finish.c.x = fx;
       if (!this.done) this.kid.x = fx + this.mh * 1.15;
+      // Mars sudah dekat: Super L bersorak memanggil dari garis finis.
+      if (!this.done && !this.kidCalled && fx - this.mx < W * 0.55){ this.kidCalled = true; this.kid.setFace("happy"); this.kid.setPose("cheer", 0); }
       if (!this.done && fx <= this.mx) this.cross();
     }
     if (this.hand && this.slowWant >= 1){ this.hand.destroy(); this.hand = null; }
@@ -416,6 +424,9 @@ export class Lari extends Phaser.Scene {
     o.state = "hit";
     this.cameras.main.shake(130, 0.005);
     this.mars.setFace("wow"); this.time.delayedCall(900, () => { if (!this.done) this.mars.setFace("happy"); });
+    dizzy(this, this.mars, 1000); sweat(this, this.mars);
+    // Super L yang menunggu di finis ikut kaget lucu kalau terlihat.
+    if (this.kid.visible && this.finish) this.kid.react("oops");
     for (let i = 0; i < 4; i++){
       const s = this.add.star(this.mars.x, this.mars.y - this.mh, 5, U * 0.8, U * 1.8, COLOR.kuning).setStrokeStyle(U * 0.3, COLOR.garis).setDepth(30);
       this.tweens.add({ targets: s, x: s.x + Math.cos(i * 1.6) * U * 8, y: s.y + Math.sin(i * 1.6) * U * 5, angle: 180, alpha: 0, duration: 800, onComplete: () => s.destroy() });
@@ -466,8 +477,9 @@ export class Lari extends Phaser.Scene {
     burst(this, this.mars.x, this.ground - this.mh * 0.6, U, COLOR.merah, 12);
     confetti(this, U, 50);
     this.mars.setFace("happy"); this.mars.extra.lean = 0;
-    this.time.delayedCall(250, () => { this.mars.jump(this.mh * 0.4, { face: "happy" }); this.kid.jump(this.mh * 0.35, { face: "happy" }); });
-    this.time.delayedCall(900, () => { this.mars.jump(this.mh * 0.3, { face: "happy" }); this.kid.jump(this.mh * 0.25, { face: "happy" }); });
+    this.kid.setPose("idle", 0);
+    this.time.delayedCall(250, () => { this.mars.jump(this.mh * 0.4, { face: "happy" }); this.kid.react("win"); });
+    this.time.delayedCall(900, () => { this.mars.jump(this.mh * 0.3, { face: "happy" }); });
     const stars = this.hits <= 1 ? 3 : this.hits <= 3 ? 2 : 1;
     const result = this.hits <= 2 ? "win" : this.hits <= 5 ? "ok" : "fail";
     speak(stars === 3 ? "Hore! Super Mars sampai di finis! Lompatanmu hebat sekali!" : "Sampai di finis! Hebat, kamu terus berlari!");

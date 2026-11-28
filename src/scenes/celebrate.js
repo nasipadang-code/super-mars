@@ -2,7 +2,7 @@
 import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst } from "../core/ui.js";
 import { sfx, speak, angka, pick } from "../core/audio.js";
 import { data } from "../core/progress.js";
-import { rig, goTo, wipeIn } from "../core/anim.js";
+import { rig, goTo, wipeIn, sparkle } from "../core/anim.js";
 import { praise } from "../core/missions.js";
 import { firework } from "../core/juice.js";
 import { STICKERS } from "../core/stickers.js";
@@ -37,7 +37,9 @@ export class Celebrate extends Phaser.Scene {
     let beat = 0;
     this.time.addEvent({ delay: 520, loop: true, callback: () => {
       beat++;
-      if (beat % 2) mars.jump(mh * 0.14, { quiet: true, up: 200, down: 170 }); else kid.jump(mh * 0.12, { quiet: true, up: 190, down: 160 });
+      if (beat % 2){ mars.jump(mh * 0.14, { quiet: true, up: 200, down: 170 }); kid.discoSide = beat % 4 === 1 ? 1 : -1; kid.poseFor("disco", 500); }
+      else kid.jump(mh * 0.12, { quiet: true, up: 190, down: 160 });
+      if (beat % 6 === 0) sparkle(this, kid, 6, true);
     }});
 
     confetti(this, U, 70);

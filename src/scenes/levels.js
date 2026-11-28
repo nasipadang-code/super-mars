@@ -303,11 +303,12 @@ export class Levels extends Phaser.Scene {
       ]});
       // Super L mengikuti sedikit terlambat.
       this.time.delayedCall(dur * 0.5, () => {
-        this.tweens.killTweensOf(kid); kid.setScale(kid.base); kid.jumping = false;
+        this.tweens.killTweensOf(kid); kid.setScale(kid.base); kid.jumping = true; kid.jumpPhase = "up";
         this.tweens.add({ targets: kid, x: sp.kx, duration: dur * 1.6, ease: "Sine.easeInOut" });
         this.tweens.chain({ targets: kid, tweens: [
           { y: Math.min(kid.y, sp.y) - h * 0.3, duration: dur * 0.8, ease: "Quad.easeOut" },
-          { y: sp.y, duration: dur * 0.8, ease: "Quad.easeIn" }
+          { y: sp.y, duration: dur * 0.8, ease: "Quad.easeIn", onStart: () => { kid.jumpPhase = "down"; },
+            onComplete: () => { kid.jumping = false; kid.jumpPhase = null; dust(this, kid.x, kid.y, h * 0.6, 3); } }
         ]});
       });
       mars.lookAt(sp.mx + dir * 100); kid.lookAt(sp.kx + dir * 100);

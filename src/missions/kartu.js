@@ -214,7 +214,7 @@ export class Kartu extends Phaser.Scene {
   miss(a, b){
     this.misses++;
     this.open = [];
-    retro("salah", { vol: 0.8, fallback: () => sfx.boing() });
+    retro("salah", { vol: 0.8, fallback: () => sfx.boing() }); this.events.emit("miss");
     for (const c of [a, b]) this.tweens.add({ targets: c, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
     if (Math.random() < 0.35) this.mars.react("no");
     if (this.misses % 3 === 1) this.talk(pick(["Belum sama. Ingat letaknya, ya!", "Hmm, beda. Coba lagi!"]), { force: true });
@@ -229,7 +229,7 @@ export class Kartu extends Phaser.Scene {
     sfx.cheer(); confetti(this, U, 36);
     speak(pick(["Semua kartu ketemu pasangannya!", `Hore! ${cap(angka(this.P.pairs))} pasang ketemu semua!`]), { interrupt: true });
     this.mars.jump(this.mh * 0.3, { face: "happy" });
-    this.time.delayedCall(200, () => this.kid.jump(this.mh * 0.25, { face: "happy" }));
+    this.time.delayedCall(200, () => this.kid.react("win"));
     this.cards.forEach((c, i) => this.time.delayedCall(i * 70, () => { sfx.count(Math.min(10, i + 1)); this.tweens.add({ targets: c, y: c.y - U * 5, duration: 160, yoyo: true, ease: "Quad.easeOut" }); }));
     const wait = this.cards.length * 70 + 1300;
     this.time.delayedCall(wait, () => {

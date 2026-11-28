@@ -79,6 +79,15 @@ const marsSleepyFace = `${MASK}
   ${WHISKERS}`;
 
 // ---------- Super L, pahlawan cilik ----------
+// Tangan dan kaki digambar terpisah supaya bisa diayun (lari, lompat, bersorak).
+const KID_ARM = (x) => `<rect x="${x - 10}" y="140" width="20" height="44" rx="10" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
+  <circle cx="${x}" cy="189" r="10.5" fill="#FFD9B8" stroke="${L}" stroke-width="5"/>`;
+const KID_ARM_L = KID_ARM(44), KID_ARM_R = KID_ARM(116);
+const KID_LEG = (x) => `<rect x="${x - 11}" y="196" width="22" height="38" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
+  <path d="M${x - 15} 238 Q${x - 15} 226 ${x} 226 Q${x + 17} 226 ${x + 17} 238 Z" fill="#FF8A1F" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`;
+const KID_LEG_L = KID_LEG(65), KID_LEG_R = KID_LEG(95);
+const KID_TORSO = `<rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
+  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
 function kid(face){
   return `
   <defs>
@@ -86,10 +95,8 @@ function kid(face){
     <radialGradient id="skin" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#FFE0C2"/><stop offset="1" stop-color="#F0B98E"/></radialGradient>
   </defs>
   <path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
-  <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
-  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
-  <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
+  ${KID_LEG_L}${KID_LEG_R}${KID_ARM_L}${KID_ARM_R}
+  ${KID_TORSO}
   <circle cx="80" cy="78" r="54" fill="url(#skin)" stroke="${L}" stroke-width="6"/>
   <path d="M28 70 Q30 20 80 20 Q130 20 132 70 Q118 46 96 44 L104 28 L86 42 L78 24 L70 44 Q42 46 28 70 Z" fill="#3B2A22" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
   <path d="M30 74 Q80 56 130 74 L128 96 Q80 84 32 96 Z" fill="#FF8A1F" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
@@ -156,14 +163,22 @@ const kidBlinkFace = `<path d="M50 82 Q60 90 70 82" stroke="${L}" stroke-width="
 const kidHappyFace = `<path d="M50 86 Q60 74 70 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
   <path d="M90 86 Q100 74 110 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
   <path d="M64 104 Q80 128 96 104 Z" fill="#C2185B" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`;
+// Kaget: mata bulat besar dan mulut "o". Ups: mata terpejam rapat dan mulut miring, lucu bukan sedih.
+const kidWowFace = `<circle cx="60" cy="80" r="14" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="100" cy="80" r="14" fill="#fff" stroke="${L}" stroke-width="4"/>
+  <circle cx="60" cy="80" r="5" fill="${L}"/><circle cx="100" cy="80" r="5" fill="${L}"/>
+  <ellipse cx="80" cy="113" rx="8" ry="10" fill="#C2185B" stroke="${L}" stroke-width="4"/>`;
+const kidOopsFace = `<path d="M50 78 L68 86 L50 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M110 78 L92 86 L110 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 112 Q72 106 80 112 Q88 118 96 110" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 const KID_PARTS = {
   kidCape: part(14, 114, 132, 136, `${KID_DEFS}<path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
-  kidBody: part(42, 130, 76, 112, `
-  <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
-  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
-  <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>`),
-  kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace)
+  kidBody: part(42, 130, 76, 80, KID_TORSO),
+  kidArmL: part(28, 133, 32, 70, KID_ARM_L),
+  kidArmR: part(100, 133, 32, 70, KID_ARM_R),
+  kidLegL: part(46, 190, 40, 54, KID_LEG_L),
+  kidLegR: part(76, 190, 40, 54, KID_LEG_R),
+  kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace),
+  kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace)
 };
 
 // ---------- Nyamuk dan kupu-kupu ----------

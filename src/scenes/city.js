@@ -374,6 +374,7 @@ export class City extends Phaser.Scene {
     this.tweens.killTweensOf([mars, kid, mars.extra, kid.extra]); mars.setScale(mars.base); kid.setScale(kid.base); mars.jumping = kid.jumping = false;
     mars.extra.head = kid.extra.head = 0; this.arriving = false;
     mars.setFace("happy"); kid.setFace("happy");
+    kid.setPose("run", dir); kid.runRate = 3;
     const proxy = { u: from };
     let stepT = 0;
     this.walkTween = this.tweens.add({ targets: proxy, u: target, duration: dur, ease: "Sine.easeInOut",
@@ -383,7 +384,7 @@ export class City extends Phaser.Scene {
         const uk = Phaser.Math.Linear(proxy.u - dir * lag * Math.sin(k * Math.PI), proxy.u, k * k);
         const sp = this.standPoints(proxy.u, Phaser.Math.Clamp(uk, 0, 1));
         const bob = Math.abs(Math.sin(k * dur / 130)) * mh * 0.08;
-        mars.setPosition(sp.mars.x, sp.mars.y - bob); kid.setPosition(sp.kid.x, sp.kid.y - Math.abs(Math.sin(k * dur / 120 + 1)) * mh * 0.07);
+        mars.setPosition(sp.mars.x, sp.mars.y - bob); kid.setPosition(sp.kid.x, sp.kid.y);
         const ahead = this.road.getPoint(Phaser.Math.Clamp(proxy.u + dir * 0.01, 0, 1));
         mars.lookAt(ahead.x + (ahead.x - sp.mars.x) * 20); kid.lookAt(mars.x);
         mars.extra.lean = Phaser.Math.Clamp((ahead.x - sp.road.x) * 0.8, -8, 8);
@@ -392,7 +393,7 @@ export class City extends Phaser.Scene {
       },
       onComplete: () => {
         this.walking = false; this.walkTween = null;
-        mars.extra.lean = 0; kid.extra.lean = 0;
+        mars.extra.lean = 0; kid.extra.lean = 0; kid.setPose("idle", 0);
         mars.homeY = mars.y; kid.homeY = kid.y;
         const c = this.marks[i];
         mars.lookAt(c.x); kid.lookAt(c.x);

@@ -19,17 +19,21 @@ const RIGS = {
       { name: "body", key: "marsTorso", px: 100, py: 246 },
       { name: "head", key: "marsHead", px: 100, py: 150 }
     ],
-    faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy" },
+    faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow" },
     alias: { mars: "idle", marsHappy: "happy", marsWow: "wow", marsSleepy: "sleepy" }
   },
   kid: {
     w: 160, h: 250,
     parts: [
       { name: "cape", key: "kidCape", px: 80, py: 122 },
-      { name: "body", key: "kidBody", px: 80, py: 240 },
+      { name: "legL", key: "kidLegL", px: 65, py: 202 },
+      { name: "legR", key: "kidLegR", px: 95, py: 202 },
+      { name: "armL", key: "kidArmL", px: 44, py: 148 },
+      { name: "armR", key: "kidArmR", px: 116, py: 148 },
+      { name: "body", key: "kidBody", px: 80, py: 206 },
       { name: "head", key: "kidHead", px: 80, py: 128 }
     ],
-    faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHead", sleepy: "kidHeadBlink" },
+    faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops" },
     alias: { kid: "idle" }
   }
 };
@@ -73,6 +77,72 @@ export function rig(scene, type, x, y, h, face = "idle"){
   // Kepala menoleh sedikit ke arah benda (misalnya nyamuk yang terbang).
   c.lookAt = wx => { c.lookT = Phaser.Math.Clamp((wx - c.x) / (scene.scale.width * 0.5), -1, 1) * 9; };
 
+  // ---------- pose tangan dan kaki (tokoh yang punya tangan dan kaki, yaitu Super L) ----------
+  // Pose dasar (idle, run, cheer) dipasang dengan setPose; pose sementara (wave, oops, surprise) dengan poseFor.
+  // Setiap bingkai sudut tangan dan angkatan kaki bergerak halus ke sasaran pose, jadi pergantian pose tidak patah-patah.
+  const limbs = !!p.armL;
+  const J = { aL: 8, aR: -8, lL: 0, lR: 0, rL: 0, rR: 0, bob: 0, tilt: 0, flap: 0 };
+  let runPh = 0, lastStep = 0;
+  c.pose = "idle"; c.tPose = null; c.tPoseUntil = 0; c.runRate = 2.6; c.runDir = 0; c.runDust = true;
+  c.setPose = (name, dir) => { c.pose = name; if (dir !== undefined) c.runDir = dir; return c; };
+  c.poseFor = (name, ms = 900) => { c.tPose = name; c.tPoseUntil = scene.time.now + ms; return c; };
+  c.poseNow = () => {
+    if (c.tPose && scene.time.now < c.tPoseUntil && (c.tPose === "oops" || !c.jumping)) return c.tPose;
+    if (c.jumping) return "jump";
+    return c.pose;
+  };
+  const poseTarget = (name, t, dt) => {
+    const T = { aL: 8, aR: -8, lL: 0, lR: 0, rL: 0, rR: 0, bob: 0, tilt: 0, flap: 0, k: 12 };
+    if (name === "run"){
+      runPh += dt * TAU * c.runRate;
+      const sn = Math.sin(runPh);
+      T.aL = 24 + sn * 38; T.aR = -(24 - sn * 38);
+      T.lL = Math.max(0, -sn) * 0.42; T.lR = Math.max(0, sn) * 0.42;
+      T.rL = -sn * 9 - 4; T.rR = -sn * 9 + 4;
+      T.bob = -Math.abs(sn) * 9; T.tilt = sn * 3 + c.runDir * 8; T.flap = 1; T.k = 24;
+      // Debu kecil setiap kali satu kaki menapak.
+      const step = Math.sign(sn);
+      if (step && step !== lastStep){
+        lastStep = step;
+        if (c.runDust && c.visible && c.alpha > 0.5) dust(scene, c.x - c.runDir * h * 0.08 + step * h * 0.05, c.y, h * 0.55, 2);
+      }
+    } else if (name === "jump"){
+      const ph = c.jumpPhase || "up";
+      if (ph === "crouch"){ T.aL = -18; T.aR = 18; T.lL = T.lR = 0.22; T.rL = -6; T.rR = 6; T.k = 30; }
+      else if (ph === "up"){ T.aL = 155; T.aR = -155; T.lL = T.lR = 0.5; T.rL = -14; T.rR = 14; T.flap = 1; T.k = 20; }
+      else if (ph === "down"){ T.aL = 100; T.aR = -100; T.lL = T.lR = 0.08; T.rL = -5; T.rR = 5; T.flap = 0.6; T.k = 14; }
+      else { T.aL = 55; T.aR = -55; T.lL = T.lR = 0.25; T.rL = -10; T.rR = 10; T.k = 30; }
+    } else if (name === "cheer"){
+      const w = Math.sin(t * TAU * 3);
+      T.aL = 145 + w * 18; T.aR = -(145 - w * 18);
+      T.bob = -Math.abs(Math.sin(t * TAU * 1.6)) * 7; T.tilt = w * 3; T.k = 16;
+    } else if (name === "wave"){
+      T.aL = 12; T.aR = -(138 + Math.sin(t * TAU * 3.4) * 24); T.tilt = 4; T.k = 14;
+    } else if (name === "disco"){
+      const d = c.discoSide || 1;
+      T.aL = d > 0 ? 150 : 25; T.aR = d > 0 ? -25 : -150; T.lL = d > 0 ? 0 : 0.25; T.lR = d > 0 ? 0.25 : 0; T.tilt = -d * 7; T.k = 16;
+    } else if (name === "oops"){
+      const f = Math.sin(t * TAU * 5.5);
+      T.aL = 75 + f * 50; T.aR = -(75 - f * 50);
+      T.lL = Math.max(0, f) * 0.35; T.lR = Math.max(0, -f) * 0.35; T.rL = f * 12; T.rR = f * 12;
+      T.tilt = Math.sin(t * TAU * 2.6) * 10; T.flap = 0.8; T.k = 26;
+    } else if (name === "surprise"){
+      T.aL = 118; T.aR = -118; T.lL = T.lR = 0.06; T.bob = -4; T.k = 28;
+    } else if (name === "ready"){
+      // Kuda-kuda siap lari: badan merunduk, tangan ke belakang, sedikit bergoyang tidak sabar.
+      const w = Math.sin(t * TAU * 2.2);
+      T.aL = -28 + w * 4; T.aR = 28 - w * 4; T.lL = 0.2; T.lR = 0.12; T.rL = -8; T.rR = 4; T.bob = 4 + w * 1.5; T.tilt = c.runDir * 9; T.k = 10;
+    } else if (name === "shrug"){
+      T.aL = 48; T.aR = -48; T.bob = -2; T.k = 16;
+    } else if (name === "sad"){
+      T.aL = 2; T.aR = -2; T.bob = 3; T.tilt = 0; T.k = 6;
+    } else {
+      const br = Math.sin(t * TAU / 1.9);
+      T.aL = 8 + br * 3; T.aR = -(8 + br * 3);
+    }
+    return T;
+  };
+
   // Gerak diam: napas, kepala mengangguk pelan, ekor dan jubah bergoyang dengan irama berbeda.
   const phase = Math.random() * 10;
   let prevY = y, vy = 0;
@@ -93,7 +163,26 @@ export function rig(scene, type, x, y, h, face = "idle"){
     p.cape.angle = Math.sin(t * TAU / 2.4 + 1) * 2.5 * c.wagS + c.extra.lean * 0.5;
     p.cape.scaleY = p.cape.bs * (1 - move * 0.05);
     p.cape.x = p.cape.bx - move * 3;
-    c.angle = c.extra.lean;
+    let tilt = 0;
+    if (limbs){
+      const T = poseTarget(c.poseNow(), time / 1000, dt), k = Math.min(1, dt * T.k);
+      for (const n in J) J[n] += (T[n] - J[n]) * k;
+      p.armL.angle = J.aL; p.armR.angle = J.aR;
+      p.legL.angle = J.rL; p.legR.angle = J.rR;
+      p.legL.scaleY = p.legL.bs * (1 - J.lL); p.legR.scaleY = p.legR.bs * (1 - J.lR);
+      const b = J.bob;
+      for (const n of ["cape", "legL", "legR", "body"]) p[n].y = p[n].by + b;
+      p.armL.y = p.armL.by + b - br * 1.6 * deep; p.armR.y = p.armR.by + b - br * 1.6 * deep;
+      p.head.y += b * 1.08;
+      p.head.angle += J.tilt * 0.6;
+      // Jubah berkibar saat berlari dan di udara (bagian yang "tertinggal" di belakang gerak).
+      if (J.flap > 0.02){
+        p.cape.angle += (Math.sin(t * TAU * 3.1) * 7 - c.runDir * 12) * J.flap;
+        p.cape.scaleX = p.cape.bs * (1 + Math.sin(t * TAU * 2.3) * 0.07 * J.flap);
+      } else p.cape.scaleX = p.cape.bs;
+      tilt = J.tilt;
+    }
+    c.angle = c.extra.lean + tilt;
   };
   scene.events.on("update", tick);
   const off = () => scene.events.off("update", tick);
@@ -117,7 +206,14 @@ export function rig(scene, type, x, y, h, face = "idle"){
     if (!c.active) return;
     scene.time.delayedCall(2800 + Math.random() * 4000, fidget);
     if (!c.fidget || c.jumping || c.calm < 1 || c.face !== c.restFace || c.blinking) return;
-    const k = Math.floor(Math.random() * 5);
+    const k = Math.floor(Math.random() * (limbs ? 7 : 5));
+    if (k >= 5){
+      // Melambai atau menari kecil sambil tersenyum.
+      c.setFace("happy");
+      if (k === 5) c.poseFor("wave", 1500); else { c.discoSide = Math.random() < 0.5 ? 1 : -1; c.poseFor("disco", 700); }
+      scene.time.delayedCall(1500, () => { if (c.active && !c.jumping && c.face === "happy") c.setFace(c.restFace); });
+      return;
+    }
     if (k === 0){
       const d = Math.random() < 0.5 ? -1 : 1;
       c.lookT = d * 9;
@@ -146,24 +242,59 @@ export function rig(scene, type, x, y, h, face = "idle"){
     c.jumping = true;
     const y0 = c.y, s = c.base;
     if (opts.face) c.setFace(opts.face);
+    const sx = Math.sign(c.scaleX) || 1; // tokoh yang sedang menghadap ke kiri tetap menghadap ke kiri
+    c.jumpPhase = "crouch";
     scene.tweens.chain({ targets: c, tweens: [
-      { scaleX: s * 1.12, scaleY: s * 0.84, duration: 90, ease: "Quad.easeOut" },
-      { y: y0 - height, scaleX: s * 0.9, scaleY: s * 1.12, duration: opts.up || 230, ease: "Quad.easeOut" },
-      { scaleX: s, scaleY: s, duration: 70 },
-      { y: y0, scaleX: s * 0.95, scaleY: s * 1.05, duration: opts.down || 190, ease: "Quad.easeIn" },
-      { scaleX: s * 1.18, scaleY: s * 0.82, duration: 70, ease: "Quad.easeOut",
-        onStart: () => { dust(scene, c.x, y0, h); if (!opts.quiet) sfx.land(); } },
-      { scaleX: s, scaleY: s, duration: 240, ease: "Back.easeOut",
-        onComplete: () => { c.jumping = false; if (opts.face && opts.back !== false) c.setFace(c.restFace); opts.done && opts.done(); } }
+      { scaleX: sx * s * 1.12, scaleY: s * 0.84, duration: opts.crouch || 90, ease: "Quad.easeOut" },
+      { y: y0 - height, scaleX: sx * s * 0.9, scaleY: s * 1.12, duration: opts.up || 230, ease: "Quad.easeOut", onStart: () => { c.jumpPhase = "up"; } },
+      { scaleX: sx * s, scaleY: s, duration: 70, onStart: () => { c.jumpPhase = "down"; } },
+      { y: y0, scaleX: sx * s * 0.95, scaleY: s * 1.05, duration: opts.down || 190, ease: "Quad.easeIn" },
+      { scaleX: sx * s * 1.18, scaleY: s * 0.82, duration: 70, ease: "Quad.easeOut",
+        onStart: () => { c.jumpPhase = "land"; dust(scene, c.x, y0, h); if (!opts.quiet) sfx.land(); } },
+      { scaleX: sx * s, scaleY: s, duration: 240, ease: "Back.easeOut",
+        onComplete: () => { c.jumping = false; c.jumpPhase = null; if (opts.face && opts.back !== false) c.setFace(c.restFace); opts.done && opts.done(); } }
     ]});
     return true;
   };
 
-  // Reaksi singkat: "happy" melompat gembira, "wow" kaget (tersentak), "no" menggeleng lembut.
+  // Reaksi singkat: "happy" melompat gembira lalu bersorak, "wow" kaget (tersentak), "no" menggeleng lembut,
+  // "oops" tersandung lucu (tangan mengepak, oleng, bintang berputar di kepala), "win" sorakan menang besar.
+  const backFace = (f, ms) => scene.time.delayedCall(ms, () => { if (c.active && !c.jumping && c.face === f) c.setFace(c.restFace); });
   c.react = kind => {
-    if (kind === "happy") return c.jump(h * 0.2, { face: "happy" });
+    if (kind === "happy"){
+      if (!limbs) return c.jump(h * 0.2, { face: "happy" });
+      const ok = c.jump(h * 0.22, { face: "happy", back: false, done: () => { c.poseFor("cheer", 950); backFace("happy", 1000); } });
+      if (ok) scene.time.delayedCall(260, () => c.active && sparkle(scene, c, 6));
+      return ok;
+    }
+    if (kind === "win"){
+      c.setFace("happy");
+      const hop = n => c.active && c.jump(h * (n ? 0.26 : 0.36), { face: "happy", back: false, up: 260, done: () => {
+        if (n < 2) hop(n + 1); else { c.poseFor("cheer", 1600); backFace("happy", 1700); }
+      }});
+      hop(0);
+      [0, 450, 900].forEach(d => scene.time.delayedCall(d + 250, () => c.active && sparkle(scene, c, 8, true)));
+      return true;
+    }
+    if (kind === "oops"){
+      c.setFace("oops");
+      if (limbs) c.poseFor("oops", 950);
+      const s = c.base, sx = Math.sign(c.scaleX) || 1;
+      if (!c.jumping) scene.tweens.chain({ targets: c, tweens: [
+        { scaleX: sx * s * 1.14, scaleY: s * 0.82, duration: 90, ease: "Quad.easeOut" },
+        { scaleX: sx * s * 0.94, scaleY: s * 1.08, duration: 140 },
+        { scaleX: sx * s, scaleY: s, duration: 260, ease: "Back.easeOut" }
+      ]});
+      if (!limbs) scene.tweens.add({ targets: c.extra, lean: { from: -12, to: 12 }, duration: 150, yoyo: true, repeat: 2, ease: "Sine.easeInOut",
+        onComplete: () => { c.extra.lean = 0; } });
+      dizzy(scene, c, 900);
+      sweat(scene, c);
+      backFace("oops", 1050);
+      return true;
+    }
     if (kind === "wow"){
       c.setFace("wow");
+      if (limbs) c.poseFor("surprise", 650);
       if (!c.jumping){
         const s = c.base;
         scene.tweens.chain({ targets: c, tweens: [
@@ -176,6 +307,7 @@ export function rig(scene, type, x, y, h, face = "idle"){
     }
     if (kind === "no"){
       c.setFace("wow");
+      if (limbs) c.poseFor("shrug", 750);
       scene.tweens.add({ targets: c.extra, head: { from: -10, to: 10 }, duration: 110, yoyo: true, repeat: 2,
         onComplete: () => { c.extra.head = 0; if (c.active) c.setFace(c.restFace); } });
       return true;
@@ -193,6 +325,42 @@ export function dust(scene, x, y, size, n = 6){
     scene.tweens.add({ targets: d, x: d.x + dir * size * (0.15 + Math.random() * 0.22), y: d.y - size * (0.02 + Math.random() * 0.07),
       scale: 1.7, alpha: 0, duration: 380 + Math.random() * 220, ease: "Quad.easeOut", onComplete: () => d.destroy() });
   }
+}
+
+// Kilau bintang berwarna yang memancar dari atas kepala tokoh (senang, menang).
+const SPARK = [0xFFD23F, 0xFF8A1F, 0xFF8FB1, 0x8ED8FF, 0xA879F0, 0x7CE38B];
+export function sparkle(scene, c, n = 6, big = false){
+  const h = c.rigH, x = c.x, y = c.y - h * 1.02;
+  for (let i = 0; i < n; i++){
+    const a = -Math.PI * (0.08 + 0.84 * (i + Math.random() * 0.6) / n), r = h * (big ? 0.12 : 0.08);
+    const sh = i % 3 === 2 ? scene.add.circle(x, y, r * 0.35, SPARK[i % 6]) : scene.add.star(x, y, 5, r * 0.4, r, SPARK[i % 6]);
+    sh.setStrokeStyle(Math.max(1, h * 0.008), 0x2B2350).setDepth((c.depth || 0) + 1).setScale(0.2);
+    const d = h * (big ? 0.75 : 0.5) * (0.7 + Math.random() * 0.5);
+    scene.tweens.add({ targets: sh, scale: 1, duration: 140, ease: "Back.easeOut" });
+    scene.tweens.add({ targets: sh, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.8, angle: 220, duration: 650, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: sh, alpha: 0, scale: 0.3, delay: 420, duration: 380, onComplete: () => sh.destroy() });
+  }
+}
+
+// Bintang kecil berputar mengitari kepala setelah tersandung (lucu, tidak menakutkan).
+export function dizzy(scene, c, ms = 900){
+  const R = c.rigH ? c.rigH / c.base : 250, top = -R * 0.98, ring = scene.add.container(0, top);
+  const stars = [0, 1, 2].map(i => scene.add.star(0, 0, 5, R * 0.03, R * 0.07, SPARK[i]).setStrokeStyle(R * 0.012, 0x2B2350));
+  ring.add(stars); c.add(ring);
+  const o = { a: 0 };
+  scene.tweens.add({ targets: o, a: TAU * 2.2, duration: ms, onUpdate: () => {
+    stars.forEach((s, i) => { const q = o.a + i * TAU / 3; s.x = Math.cos(q) * R * 0.3; s.y = Math.sin(q) * R * 0.08; s.angle = q * 60; s.setScale(0.75 + 0.25 * Math.sin(q)); });
+  }});
+  scene.tweens.add({ targets: ring, alpha: 0, delay: ms - 200, duration: 200, onComplete: () => ring.destroy() });
+}
+
+// Tetes keringat biru yang meluncur dari samping kepala.
+export function sweat(scene, c){
+  const R = c.rigH ? c.rigH / c.base : 250;
+  const d = scene.add.ellipse(R * 0.28, -R * 0.82, R * 0.05, R * 0.075, 0x8ED8FF).setStrokeStyle(R * 0.01, 0x2B2350).setScale(0.2);
+  c.add(d);
+  scene.tweens.add({ targets: d, scale: 1, duration: 140, ease: "Back.easeOut" });
+  scene.tweens.add({ targets: d, x: d.x + R * 0.06, y: d.y + R * 0.16, alpha: 0, delay: 200, duration: 520, ease: "Quad.easeIn", onComplete: () => d.destroy() });
 }
 
 // Bintang "PLAK" bergerigi di titik tepukan: muncul cepat, membesar, lalu hilang.

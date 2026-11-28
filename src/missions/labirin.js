@@ -311,7 +311,7 @@ export class Labirin extends Phaser.Scene {
     const U = unit(this).U, cs = this.cell;
     // Menabrak pagar terkunci: gemboknya bergoyang.
     if (this.gate && this.gate.closed && !this.hasKey && open(this.m, this.mc, this.mr, dc, dr)){
-      retro("salah", { vol: 0.8, fallback: () => sfx.tick() }); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
+      retro("salah", { vol: 0.8, fallback: () => sfx.tick() }); this.events.emit("miss"); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
       this.mars.react("no");
       this.talk("Pagarnya terkunci! Cari kunci emas dulu.", { force: true });
       return;
@@ -407,7 +407,7 @@ export class Labirin extends Phaser.Scene {
     if (!b) return;
     const U = unit(this).U, cs = this.cell;
     this.hits++; this.hurtUntil = this.time.now + 1200;
-    retro("tabrak", { fallback: () => sfx.boing() }); this.cameras.main.shake(120, 0.004);
+    retro("tabrak", { fallback: () => sfx.boing() }); this.cameras.main.shake(120, 0.004); this.events.emit("miss");
     this.mars.react("wow");
     for (let i = 0; i < 4; i++){
       const s = this.add.star(this.mars.x, this.mars.y - cs * 0.8, 5, U * 0.6, U * 1.4, COLOR.kuning).setStrokeStyle(U * 0.25, COLOR.garis).setDepth(30);

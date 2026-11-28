@@ -48,8 +48,9 @@ export function sidekick(scene){
     kid.setFace("happy"); kid.wag = 2.6;
     scene.tweens.add({ targets: kid, y: showY, duration: 240, ease: "Back.easeOut", onComplete: () => {
       sfx.giggle();
-      kid.jump(h * (big ? 0.35 : 0.22), { face: "happy", quiet: true, done: () => {
-        if (big) kid.jump(h * 0.25, { face: "happy", quiet: true });
+      kid.jump(h * (big ? 0.35 : 0.22), { face: "happy", quiet: true, back: false, done: () => {
+        if (big) kid.jump(h * 0.25, { face: "happy", quiet: true, back: false, done: () => kid.poseFor("cheer", 900) });
+        else kid.poseFor(Math.random() < 0.5 ? "cheer" : "wave", 900);
       }});
       for (let i = 0; i < (big ? 7 : 4); i++){
         const s = scene.add.star(kid.x, kid.y - h * 0.9, 5, U * 1, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
@@ -66,6 +67,19 @@ export function sidekick(scene){
     });
     return true;
   };
+  // Salah sedikit: Super L mengintip dari pojok, tersandung lucu, lalu sembunyi lagi. Tidak menghukum, hanya lucu.
+  kid.oops = () => {
+    if (busy || !kid.active) return false;
+    busy = true;
+    scene.tweens.add({ targets: kid, y: showY, duration: 220, ease: "Back.easeOut", onComplete: () => {
+      kid.react("oops");
+      scene.time.delayedCall(1150, () => {
+        if (!kid.active) return;
+        scene.tweens.add({ targets: kid, y: hideY, duration: 280, ease: "Back.easeIn", onComplete: () => { kid.setFace(kid.restFace); busy = false; } });
+      });
+    }});
+    return true;
+  };
   return kid;
 }
 
@@ -74,7 +88,11 @@ function hostCheer(scene, k){
   const U = unit(scene).U;
   return { cheer(big){
     if (!k.active || k.jumping) return false;
-    k.jump(k.rigH * (big ? 0.3 : 0.2), { face: "happy", quiet: true });
+    if (!k.visible) return false;
+    k.jump(k.rigH * (big ? 0.3 : 0.2), { face: "happy", quiet: true, back: false, done: () => {
+      if (k.poseFor) k.poseFor("cheer", big ? 1200 : 800);
+      k.scene && k.scene.time.delayedCall(big ? 1250 : 850, () => { if (k.active && !k.jumping && k.face === "happy") k.setFace(k.restFace); });
+    }});
     for (let i = 0; i < (big ? 7 : 4); i++){
       const s = scene.add.star(k.x, k.y - k.rigH, 5, U, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
       const a = -Math.PI * (0.1 + 0.8 * Math.random());
@@ -82,6 +100,9 @@ function hostCheer(scene, k){
         duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
     }
     return true;
+  }, oops(){
+    if (!k.active || !k.visible || k.jumping) return false;
+    return k.react("oops");
   }};
 }
 
@@ -105,6 +126,13 @@ export function missionFlair(scene){
       if (combo >= 3) firework(scene, x, y - U * 6, U, STAR_COLORS[combo % 5]);
     }
     if (total === 1 || combo === 3 || combo === 5) kid.cheer(combo >= 5);
+  });
+  // Misi memberi tanda "miss" saat anak salah: Super L ikut tersandung lucu, paling sering sekali tiap 2,5 detik.
+  let lastMiss = -1e9;
+  scene.events.on("miss", () => {
+    if (scene.time.now - lastMiss < 2500) return;
+    lastMiss = scene.time.now; combo = 0;
+    kid.oops && kid.oops();
   });
   // Hal terakhir dikumpulkan: Super L bersorak besar.
   scene.events.on("allDone", () => scene.time.delayedCall(200, () => kid.cheer(true)));

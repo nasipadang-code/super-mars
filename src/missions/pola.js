@@ -244,7 +244,7 @@ export class Pola extends Phaser.Scene {
     if (b.t !== want){
       // Salah: gelembung bergoyang, bendanya menggeleng.
       this.mistakes++;
-      retro("salah", { vol: 0.8, fallback: () => sfx.boing() });
+      retro("salah", { vol: 0.8, fallback: () => sfx.boing() }); this.events.emit("miss");
       this.mars.react("no");
       this.tweens.add({ targets: b, angle: { from: -12, to: 12 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => b.setAngle(0) });
       this.tweens.add({ targets: b.img, scaleX: -b.img.scaleX, duration: 120, yoyo: true, repeat: 1 });
@@ -297,7 +297,7 @@ export class Pola extends Phaser.Scene {
     this.time.delayedCall(end, () => {
       sfx.cheer(); confetti(this, U, 34);
       this.mars.jump(this.mh * 0.3, { face: "happy" });
-      this.time.delayedCall(200, () => this.kid.jump(this.mh * 0.25, { face: "happy" }));
+      this.time.delayedCall(200, () => this.kid.react("win"));
     });
     this.time.delayedCall(end + 900, () => {
       // Parade berjalan keluar ke kanan.

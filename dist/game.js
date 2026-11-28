@@ -26,6 +26,7 @@ const { Pola } = __req("src/missions/pola.js");
 const { Kartu } = __req("src/missions/kartu.js");
 const { Lari } = __req("src/missions/lari.js");
 const { Labirin } = __req("src/missions/labirin.js");
+const { Panggung } = __req("src/scenes/panggung.js");
 const { setup: setupUji } = __req("src/core/testbot.js");
 const { installJuice } = __req("src/core/juice.js");
 const { missionFlair } = __req("src/core/cheer.js");
@@ -52,7 +53,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Celebrate, Album]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Celebrate, Album, Panggung]
 });
 
 let t = null;
@@ -220,6 +221,15 @@ const marsSleepyFace = `${MASK}
   ${WHISKERS}`;
 
 // ---------- Super L, pahlawan cilik ----------
+// Tangan dan kaki digambar terpisah supaya bisa diayun (lari, lompat, bersorak).
+const KID_ARM = (x) => `<rect x="${x - 10}" y="140" width="20" height="44" rx="10" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
+  <circle cx="${x}" cy="189" r="10.5" fill="#FFD9B8" stroke="${L}" stroke-width="5"/>`;
+const KID_ARM_L = KID_ARM(44), KID_ARM_R = KID_ARM(116);
+const KID_LEG = (x) => `<rect x="${x - 11}" y="196" width="22" height="38" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
+  <path d="M${x - 15} 238 Q${x - 15} 226 ${x} 226 Q${x + 17} 226 ${x + 17} 238 Z" fill="#FF8A1F" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`;
+const KID_LEG_L = KID_LEG(65), KID_LEG_R = KID_LEG(95);
+const KID_TORSO = `<rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
+  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
 function kid(face){
   return `
   <defs>
@@ -227,10 +237,8 @@ function kid(face){
     <radialGradient id="skin" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#FFE0C2"/><stop offset="1" stop-color="#F0B98E"/></radialGradient>
   </defs>
   <path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
-  <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
-  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
-  <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
+  ${KID_LEG_L}${KID_LEG_R}${KID_ARM_L}${KID_ARM_R}
+  ${KID_TORSO}
   <circle cx="80" cy="78" r="54" fill="url(#skin)" stroke="${L}" stroke-width="6"/>
   <path d="M28 70 Q30 20 80 20 Q130 20 132 70 Q118 46 96 44 L104 28 L86 42 L78 24 L70 44 Q42 46 28 70 Z" fill="#3B2A22" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
   <path d="M30 74 Q80 56 130 74 L128 96 Q80 84 32 96 Z" fill="#FF8A1F" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
@@ -297,14 +305,22 @@ const kidBlinkFace = `<path d="M50 82 Q60 90 70 82" stroke="${L}" stroke-width="
 const kidHappyFace = `<path d="M50 86 Q60 74 70 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
   <path d="M90 86 Q100 74 110 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
   <path d="M64 104 Q80 128 96 104 Z" fill="#C2185B" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`;
+// Kaget: mata bulat besar dan mulut "o". Ups: mata terpejam rapat dan mulut miring, lucu bukan sedih.
+const kidWowFace = `<circle cx="60" cy="80" r="14" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="100" cy="80" r="14" fill="#fff" stroke="${L}" stroke-width="4"/>
+  <circle cx="60" cy="80" r="5" fill="${L}"/><circle cx="100" cy="80" r="5" fill="${L}"/>
+  <ellipse cx="80" cy="113" rx="8" ry="10" fill="#C2185B" stroke="${L}" stroke-width="4"/>`;
+const kidOopsFace = `<path d="M50 78 L68 86 L50 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M110 78 L92 86 L110 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 112 Q72 106 80 112 Q88 118 96 110" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 const KID_PARTS = {
   kidCape: part(14, 114, 132, 136, `${KID_DEFS}<path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kcape)" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`),
-  kidBody: part(42, 130, 76, 112, `
-  <rect x="48" y="136" width="64" height="70" rx="28" fill="#2F7BEA" stroke="${L}" stroke-width="6"/>
-  <circle cx="80" cy="168" r="16" fill="#FFD23F" stroke="${L}" stroke-width="4"/><path d="M74 158 L74 177 L88 177" stroke="#E0610A" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="54" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>
-  <rect x="84" y="196" width="22" height="40" rx="10" fill="#2B5FC0" stroke="${L}" stroke-width="6"/>`),
-  kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace)
+  kidBody: part(42, 130, 76, 80, KID_TORSO),
+  kidArmL: part(28, 133, 32, 70, KID_ARM_L),
+  kidArmR: part(100, 133, 32, 70, KID_ARM_R),
+  kidLegL: part(46, 190, 40, 54, KID_LEG_L),
+  kidLegR: part(76, 190, 40, 54, KID_LEG_R),
+  kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace),
+  kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace)
 };
 
 // ---------- Nyamuk dan kupu-kupu ----------
@@ -1709,17 +1725,21 @@ const RIGS = {
       { name: "body", key: "marsTorso", px: 100, py: 246 },
       { name: "head", key: "marsHead", px: 100, py: 150 }
     ],
-    faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy" },
+    faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow" },
     alias: { mars: "idle", marsHappy: "happy", marsWow: "wow", marsSleepy: "sleepy" }
   },
   kid: {
     w: 160, h: 250,
     parts: [
       { name: "cape", key: "kidCape", px: 80, py: 122 },
-      { name: "body", key: "kidBody", px: 80, py: 240 },
+      { name: "legL", key: "kidLegL", px: 65, py: 202 },
+      { name: "legR", key: "kidLegR", px: 95, py: 202 },
+      { name: "armL", key: "kidArmL", px: 44, py: 148 },
+      { name: "armR", key: "kidArmR", px: 116, py: 148 },
+      { name: "body", key: "kidBody", px: 80, py: 206 },
       { name: "head", key: "kidHead", px: 80, py: 128 }
     ],
-    faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHead", sleepy: "kidHeadBlink" },
+    faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops" },
     alias: { kid: "idle" }
   }
 };
@@ -1763,6 +1783,72 @@ function rig(scene, type, x, y, h, face = "idle"){
   // Kepala menoleh sedikit ke arah benda (misalnya nyamuk yang terbang).
   c.lookAt = wx => { c.lookT = Phaser.Math.Clamp((wx - c.x) / (scene.scale.width * 0.5), -1, 1) * 9; };
 
+  // ---------- pose tangan dan kaki (tokoh yang punya tangan dan kaki, yaitu Super L) ----------
+  // Pose dasar (idle, run, cheer) dipasang dengan setPose; pose sementara (wave, oops, surprise) dengan poseFor.
+  // Setiap bingkai sudut tangan dan angkatan kaki bergerak halus ke sasaran pose, jadi pergantian pose tidak patah-patah.
+  const limbs = !!p.armL;
+  const J = { aL: 8, aR: -8, lL: 0, lR: 0, rL: 0, rR: 0, bob: 0, tilt: 0, flap: 0 };
+  let runPh = 0, lastStep = 0;
+  c.pose = "idle"; c.tPose = null; c.tPoseUntil = 0; c.runRate = 2.6; c.runDir = 0; c.runDust = true;
+  c.setPose = (name, dir) => { c.pose = name; if (dir !== undefined) c.runDir = dir; return c; };
+  c.poseFor = (name, ms = 900) => { c.tPose = name; c.tPoseUntil = scene.time.now + ms; return c; };
+  c.poseNow = () => {
+    if (c.tPose && scene.time.now < c.tPoseUntil && (c.tPose === "oops" || !c.jumping)) return c.tPose;
+    if (c.jumping) return "jump";
+    return c.pose;
+  };
+  const poseTarget = (name, t, dt) => {
+    const T = { aL: 8, aR: -8, lL: 0, lR: 0, rL: 0, rR: 0, bob: 0, tilt: 0, flap: 0, k: 12 };
+    if (name === "run"){
+      runPh += dt * TAU * c.runRate;
+      const sn = Math.sin(runPh);
+      T.aL = 24 + sn * 38; T.aR = -(24 - sn * 38);
+      T.lL = Math.max(0, -sn) * 0.42; T.lR = Math.max(0, sn) * 0.42;
+      T.rL = -sn * 9 - 4; T.rR = -sn * 9 + 4;
+      T.bob = -Math.abs(sn) * 9; T.tilt = sn * 3 + c.runDir * 8; T.flap = 1; T.k = 24;
+      // Debu kecil setiap kali satu kaki menapak.
+      const step = Math.sign(sn);
+      if (step && step !== lastStep){
+        lastStep = step;
+        if (c.runDust && c.visible && c.alpha > 0.5) dust(scene, c.x - c.runDir * h * 0.08 + step * h * 0.05, c.y, h * 0.55, 2);
+      }
+    } else if (name === "jump"){
+      const ph = c.jumpPhase || "up";
+      if (ph === "crouch"){ T.aL = -18; T.aR = 18; T.lL = T.lR = 0.22; T.rL = -6; T.rR = 6; T.k = 30; }
+      else if (ph === "up"){ T.aL = 155; T.aR = -155; T.lL = T.lR = 0.5; T.rL = -14; T.rR = 14; T.flap = 1; T.k = 20; }
+      else if (ph === "down"){ T.aL = 100; T.aR = -100; T.lL = T.lR = 0.08; T.rL = -5; T.rR = 5; T.flap = 0.6; T.k = 14; }
+      else { T.aL = 55; T.aR = -55; T.lL = T.lR = 0.25; T.rL = -10; T.rR = 10; T.k = 30; }
+    } else if (name === "cheer"){
+      const w = Math.sin(t * TAU * 3);
+      T.aL = 145 + w * 18; T.aR = -(145 - w * 18);
+      T.bob = -Math.abs(Math.sin(t * TAU * 1.6)) * 7; T.tilt = w * 3; T.k = 16;
+    } else if (name === "wave"){
+      T.aL = 12; T.aR = -(138 + Math.sin(t * TAU * 3.4) * 24); T.tilt = 4; T.k = 14;
+    } else if (name === "disco"){
+      const d = c.discoSide || 1;
+      T.aL = d > 0 ? 150 : 25; T.aR = d > 0 ? -25 : -150; T.lL = d > 0 ? 0 : 0.25; T.lR = d > 0 ? 0.25 : 0; T.tilt = -d * 7; T.k = 16;
+    } else if (name === "oops"){
+      const f = Math.sin(t * TAU * 5.5);
+      T.aL = 75 + f * 50; T.aR = -(75 - f * 50);
+      T.lL = Math.max(0, f) * 0.35; T.lR = Math.max(0, -f) * 0.35; T.rL = f * 12; T.rR = f * 12;
+      T.tilt = Math.sin(t * TAU * 2.6) * 10; T.flap = 0.8; T.k = 26;
+    } else if (name === "surprise"){
+      T.aL = 118; T.aR = -118; T.lL = T.lR = 0.06; T.bob = -4; T.k = 28;
+    } else if (name === "ready"){
+      // Kuda-kuda siap lari: badan merunduk, tangan ke belakang, sedikit bergoyang tidak sabar.
+      const w = Math.sin(t * TAU * 2.2);
+      T.aL = -28 + w * 4; T.aR = 28 - w * 4; T.lL = 0.2; T.lR = 0.12; T.rL = -8; T.rR = 4; T.bob = 4 + w * 1.5; T.tilt = c.runDir * 9; T.k = 10;
+    } else if (name === "shrug"){
+      T.aL = 48; T.aR = -48; T.bob = -2; T.k = 16;
+    } else if (name === "sad"){
+      T.aL = 2; T.aR = -2; T.bob = 3; T.tilt = 0; T.k = 6;
+    } else {
+      const br = Math.sin(t * TAU / 1.9);
+      T.aL = 8 + br * 3; T.aR = -(8 + br * 3);
+    }
+    return T;
+  };
+
   // Gerak diam: napas, kepala mengangguk pelan, ekor dan jubah bergoyang dengan irama berbeda.
   const phase = Math.random() * 10;
   let prevY = y, vy = 0;
@@ -1783,7 +1869,26 @@ function rig(scene, type, x, y, h, face = "idle"){
     p.cape.angle = Math.sin(t * TAU / 2.4 + 1) * 2.5 * c.wagS + c.extra.lean * 0.5;
     p.cape.scaleY = p.cape.bs * (1 - move * 0.05);
     p.cape.x = p.cape.bx - move * 3;
-    c.angle = c.extra.lean;
+    let tilt = 0;
+    if (limbs){
+      const T = poseTarget(c.poseNow(), time / 1000, dt), k = Math.min(1, dt * T.k);
+      for (const n in J) J[n] += (T[n] - J[n]) * k;
+      p.armL.angle = J.aL; p.armR.angle = J.aR;
+      p.legL.angle = J.rL; p.legR.angle = J.rR;
+      p.legL.scaleY = p.legL.bs * (1 - J.lL); p.legR.scaleY = p.legR.bs * (1 - J.lR);
+      const b = J.bob;
+      for (const n of ["cape", "legL", "legR", "body"]) p[n].y = p[n].by + b;
+      p.armL.y = p.armL.by + b - br * 1.6 * deep; p.armR.y = p.armR.by + b - br * 1.6 * deep;
+      p.head.y += b * 1.08;
+      p.head.angle += J.tilt * 0.6;
+      // Jubah berkibar saat berlari dan di udara (bagian yang "tertinggal" di belakang gerak).
+      if (J.flap > 0.02){
+        p.cape.angle += (Math.sin(t * TAU * 3.1) * 7 - c.runDir * 12) * J.flap;
+        p.cape.scaleX = p.cape.bs * (1 + Math.sin(t * TAU * 2.3) * 0.07 * J.flap);
+      } else p.cape.scaleX = p.cape.bs;
+      tilt = J.tilt;
+    }
+    c.angle = c.extra.lean + tilt;
   };
   scene.events.on("update", tick);
   const off = () => scene.events.off("update", tick);
@@ -1807,7 +1912,14 @@ function rig(scene, type, x, y, h, face = "idle"){
     if (!c.active) return;
     scene.time.delayedCall(2800 + Math.random() * 4000, fidget);
     if (!c.fidget || c.jumping || c.calm < 1 || c.face !== c.restFace || c.blinking) return;
-    const k = Math.floor(Math.random() * 5);
+    const k = Math.floor(Math.random() * (limbs ? 7 : 5));
+    if (k >= 5){
+      // Melambai atau menari kecil sambil tersenyum.
+      c.setFace("happy");
+      if (k === 5) c.poseFor("wave", 1500); else { c.discoSide = Math.random() < 0.5 ? 1 : -1; c.poseFor("disco", 700); }
+      scene.time.delayedCall(1500, () => { if (c.active && !c.jumping && c.face === "happy") c.setFace(c.restFace); });
+      return;
+    }
     if (k === 0){
       const d = Math.random() < 0.5 ? -1 : 1;
       c.lookT = d * 9;
@@ -1836,24 +1948,59 @@ function rig(scene, type, x, y, h, face = "idle"){
     c.jumping = true;
     const y0 = c.y, s = c.base;
     if (opts.face) c.setFace(opts.face);
+    const sx = Math.sign(c.scaleX) || 1; // tokoh yang sedang menghadap ke kiri tetap menghadap ke kiri
+    c.jumpPhase = "crouch";
     scene.tweens.chain({ targets: c, tweens: [
-      { scaleX: s * 1.12, scaleY: s * 0.84, duration: 90, ease: "Quad.easeOut" },
-      { y: y0 - height, scaleX: s * 0.9, scaleY: s * 1.12, duration: opts.up || 230, ease: "Quad.easeOut" },
-      { scaleX: s, scaleY: s, duration: 70 },
-      { y: y0, scaleX: s * 0.95, scaleY: s * 1.05, duration: opts.down || 190, ease: "Quad.easeIn" },
-      { scaleX: s * 1.18, scaleY: s * 0.82, duration: 70, ease: "Quad.easeOut",
-        onStart: () => { dust(scene, c.x, y0, h); if (!opts.quiet) sfx.land(); } },
-      { scaleX: s, scaleY: s, duration: 240, ease: "Back.easeOut",
-        onComplete: () => { c.jumping = false; if (opts.face && opts.back !== false) c.setFace(c.restFace); opts.done && opts.done(); } }
+      { scaleX: sx * s * 1.12, scaleY: s * 0.84, duration: opts.crouch || 90, ease: "Quad.easeOut" },
+      { y: y0 - height, scaleX: sx * s * 0.9, scaleY: s * 1.12, duration: opts.up || 230, ease: "Quad.easeOut", onStart: () => { c.jumpPhase = "up"; } },
+      { scaleX: sx * s, scaleY: s, duration: 70, onStart: () => { c.jumpPhase = "down"; } },
+      { y: y0, scaleX: sx * s * 0.95, scaleY: s * 1.05, duration: opts.down || 190, ease: "Quad.easeIn" },
+      { scaleX: sx * s * 1.18, scaleY: s * 0.82, duration: 70, ease: "Quad.easeOut",
+        onStart: () => { c.jumpPhase = "land"; dust(scene, c.x, y0, h); if (!opts.quiet) sfx.land(); } },
+      { scaleX: sx * s, scaleY: s, duration: 240, ease: "Back.easeOut",
+        onComplete: () => { c.jumping = false; c.jumpPhase = null; if (opts.face && opts.back !== false) c.setFace(c.restFace); opts.done && opts.done(); } }
     ]});
     return true;
   };
 
-  // Reaksi singkat: "happy" melompat gembira, "wow" kaget (tersentak), "no" menggeleng lembut.
+  // Reaksi singkat: "happy" melompat gembira lalu bersorak, "wow" kaget (tersentak), "no" menggeleng lembut,
+  // "oops" tersandung lucu (tangan mengepak, oleng, bintang berputar di kepala), "win" sorakan menang besar.
+  const backFace = (f, ms) => scene.time.delayedCall(ms, () => { if (c.active && !c.jumping && c.face === f) c.setFace(c.restFace); });
   c.react = kind => {
-    if (kind === "happy") return c.jump(h * 0.2, { face: "happy" });
+    if (kind === "happy"){
+      if (!limbs) return c.jump(h * 0.2, { face: "happy" });
+      const ok = c.jump(h * 0.22, { face: "happy", back: false, done: () => { c.poseFor("cheer", 950); backFace("happy", 1000); } });
+      if (ok) scene.time.delayedCall(260, () => c.active && sparkle(scene, c, 6));
+      return ok;
+    }
+    if (kind === "win"){
+      c.setFace("happy");
+      const hop = n => c.active && c.jump(h * (n ? 0.26 : 0.36), { face: "happy", back: false, up: 260, done: () => {
+        if (n < 2) hop(n + 1); else { c.poseFor("cheer", 1600); backFace("happy", 1700); }
+      }});
+      hop(0);
+      [0, 450, 900].forEach(d => scene.time.delayedCall(d + 250, () => c.active && sparkle(scene, c, 8, true)));
+      return true;
+    }
+    if (kind === "oops"){
+      c.setFace("oops");
+      if (limbs) c.poseFor("oops", 950);
+      const s = c.base, sx = Math.sign(c.scaleX) || 1;
+      if (!c.jumping) scene.tweens.chain({ targets: c, tweens: [
+        { scaleX: sx * s * 1.14, scaleY: s * 0.82, duration: 90, ease: "Quad.easeOut" },
+        { scaleX: sx * s * 0.94, scaleY: s * 1.08, duration: 140 },
+        { scaleX: sx * s, scaleY: s, duration: 260, ease: "Back.easeOut" }
+      ]});
+      if (!limbs) scene.tweens.add({ targets: c.extra, lean: { from: -12, to: 12 }, duration: 150, yoyo: true, repeat: 2, ease: "Sine.easeInOut",
+        onComplete: () => { c.extra.lean = 0; } });
+      dizzy(scene, c, 900);
+      sweat(scene, c);
+      backFace("oops", 1050);
+      return true;
+    }
     if (kind === "wow"){
       c.setFace("wow");
+      if (limbs) c.poseFor("surprise", 650);
       if (!c.jumping){
         const s = c.base;
         scene.tweens.chain({ targets: c, tweens: [
@@ -1866,6 +2013,7 @@ function rig(scene, type, x, y, h, face = "idle"){
     }
     if (kind === "no"){
       c.setFace("wow");
+      if (limbs) c.poseFor("shrug", 750);
       scene.tweens.add({ targets: c.extra, head: { from: -10, to: 10 }, duration: 110, yoyo: true, repeat: 2,
         onComplete: () => { c.extra.head = 0; if (c.active) c.setFace(c.restFace); } });
       return true;
@@ -1883,6 +2031,42 @@ function dust(scene, x, y, size, n = 6){
     scene.tweens.add({ targets: d, x: d.x + dir * size * (0.15 + Math.random() * 0.22), y: d.y - size * (0.02 + Math.random() * 0.07),
       scale: 1.7, alpha: 0, duration: 380 + Math.random() * 220, ease: "Quad.easeOut", onComplete: () => d.destroy() });
   }
+}
+
+// Kilau bintang berwarna yang memancar dari atas kepala tokoh (senang, menang).
+const SPARK = [0xFFD23F, 0xFF8A1F, 0xFF8FB1, 0x8ED8FF, 0xA879F0, 0x7CE38B];
+function sparkle(scene, c, n = 6, big = false){
+  const h = c.rigH, x = c.x, y = c.y - h * 1.02;
+  for (let i = 0; i < n; i++){
+    const a = -Math.PI * (0.08 + 0.84 * (i + Math.random() * 0.6) / n), r = h * (big ? 0.12 : 0.08);
+    const sh = i % 3 === 2 ? scene.add.circle(x, y, r * 0.35, SPARK[i % 6]) : scene.add.star(x, y, 5, r * 0.4, r, SPARK[i % 6]);
+    sh.setStrokeStyle(Math.max(1, h * 0.008), 0x2B2350).setDepth((c.depth || 0) + 1).setScale(0.2);
+    const d = h * (big ? 0.75 : 0.5) * (0.7 + Math.random() * 0.5);
+    scene.tweens.add({ targets: sh, scale: 1, duration: 140, ease: "Back.easeOut" });
+    scene.tweens.add({ targets: sh, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.8, angle: 220, duration: 650, ease: "Quad.easeOut" });
+    scene.tweens.add({ targets: sh, alpha: 0, scale: 0.3, delay: 420, duration: 380, onComplete: () => sh.destroy() });
+  }
+}
+
+// Bintang kecil berputar mengitari kepala setelah tersandung (lucu, tidak menakutkan).
+function dizzy(scene, c, ms = 900){
+  const R = c.rigH ? c.rigH / c.base : 250, top = -R * 0.98, ring = scene.add.container(0, top);
+  const stars = [0, 1, 2].map(i => scene.add.star(0, 0, 5, R * 0.03, R * 0.07, SPARK[i]).setStrokeStyle(R * 0.012, 0x2B2350));
+  ring.add(stars); c.add(ring);
+  const o = { a: 0 };
+  scene.tweens.add({ targets: o, a: TAU * 2.2, duration: ms, onUpdate: () => {
+    stars.forEach((s, i) => { const q = o.a + i * TAU / 3; s.x = Math.cos(q) * R * 0.3; s.y = Math.sin(q) * R * 0.08; s.angle = q * 60; s.setScale(0.75 + 0.25 * Math.sin(q)); });
+  }});
+  scene.tweens.add({ targets: ring, alpha: 0, delay: ms - 200, duration: 200, onComplete: () => ring.destroy() });
+}
+
+// Tetes keringat biru yang meluncur dari samping kepala.
+function sweat(scene, c){
+  const R = c.rigH ? c.rigH / c.base : 250;
+  const d = scene.add.ellipse(R * 0.28, -R * 0.82, R * 0.05, R * 0.075, 0x8ED8FF).setStrokeStyle(R * 0.01, 0x2B2350).setScale(0.2);
+  c.add(d);
+  scene.tweens.add({ targets: d, scale: 1, duration: 140, ease: "Back.easeOut" });
+  scene.tweens.add({ targets: d, x: d.x + R * 0.06, y: d.y + R * 0.16, alpha: 0, delay: 200, duration: 520, ease: "Quad.easeIn", onComplete: () => d.destroy() });
 }
 
 // Bintang "PLAK" bergerigi di titik tepukan: muncul cepat, membesar, lalu hilang.
@@ -2031,7 +2215,7 @@ function wipeIn(scene){
   });
 }
 
-Object.defineProperties(__exp, { rig: { get: () => rig, enumerable: true }, dust: { get: () => dust, enumerable: true }, impact: { get: () => impact, enumerable: true }, ring: { get: () => ring, enumerable: true }, popNumber: { get: () => popNumber, enumerable: true }, sway: { get: () => sway, enumerable: true }, breathe: { get: () => breathe, enumerable: true }, grass: { get: () => grass, enumerable: true }, bird: { get: () => bird, enumerable: true }, leaves: { get: () => leaves, enumerable: true }, drifting: { get: () => drifting, enumerable: true }, goTo: { get: () => goTo, enumerable: true }, wipeIn: { get: () => wipeIn, enumerable: true } });
+Object.defineProperties(__exp, { rig: { get: () => rig, enumerable: true }, dust: { get: () => dust, enumerable: true }, sparkle: { get: () => sparkle, enumerable: true }, dizzy: { get: () => dizzy, enumerable: true }, sweat: { get: () => sweat, enumerable: true }, impact: { get: () => impact, enumerable: true }, ring: { get: () => ring, enumerable: true }, popNumber: { get: () => popNumber, enumerable: true }, sway: { get: () => sway, enumerable: true }, breathe: { get: () => breathe, enumerable: true }, grass: { get: () => grass, enumerable: true }, bird: { get: () => bird, enumerable: true }, leaves: { get: () => leaves, enumerable: true }, drifting: { get: () => drifting, enumerable: true }, goTo: { get: () => goTo, enumerable: true }, wipeIn: { get: () => wipeIn, enumerable: true } });
 },
 "src/core/juice.js": function(__exp, __req){
 // Efek kecil yang membuat seluruh game terasa ajaib saat disentuh. Dipasang sekali untuk semua layar (lihat main.js).
@@ -2371,6 +2555,8 @@ function dance(scene, c, opts = {}){
     const s = c.base;
     if (step === 0 || step === 4) c.jump(c.rigH * 0.12, { quiet: true, up: 170, down: 150 });
     else if (step === 2 || step === 6) scene.tweens.add({ targets: c.extra, lean: step === 2 ? -10 : 10, head: step === 2 ? 8 : -8, duration: beat * 0.45, yoyo: true, ease: "Sine.easeInOut" });
+    else if ((step === 1 || step === 5) && c.poseFor){ c.discoSide = step === 1 ? 1 : -1; c.poseFor("disco", beat * 0.9); }
+    else if (step === 3 && c.poseFor) c.poseFor(Math.random() < 0.5 ? "cheer" : "wave", beat * 0.9);
     else if (step === 7 && Math.random() < 0.45){
       c.jumping = true; c.setFace("happy");
       scene.tweens.add({ targets: c, scaleX: { from: s, to: -s }, duration: beat * 0.35, yoyo: true, ease: "Sine.easeInOut",
@@ -2758,6 +2944,7 @@ class City extends Phaser.Scene {
     this.tweens.killTweensOf([mars, kid, mars.extra, kid.extra]); mars.setScale(mars.base); kid.setScale(kid.base); mars.jumping = kid.jumping = false;
     mars.extra.head = kid.extra.head = 0; this.arriving = false;
     mars.setFace("happy"); kid.setFace("happy");
+    kid.setPose("run", dir); kid.runRate = 3;
     const proxy = { u: from };
     let stepT = 0;
     this.walkTween = this.tweens.add({ targets: proxy, u: target, duration: dur, ease: "Sine.easeInOut",
@@ -2767,7 +2954,7 @@ class City extends Phaser.Scene {
         const uk = Phaser.Math.Linear(proxy.u - dir * lag * Math.sin(k * Math.PI), proxy.u, k * k);
         const sp = this.standPoints(proxy.u, Phaser.Math.Clamp(uk, 0, 1));
         const bob = Math.abs(Math.sin(k * dur / 130)) * mh * 0.08;
-        mars.setPosition(sp.mars.x, sp.mars.y - bob); kid.setPosition(sp.kid.x, sp.kid.y - Math.abs(Math.sin(k * dur / 120 + 1)) * mh * 0.07);
+        mars.setPosition(sp.mars.x, sp.mars.y - bob); kid.setPosition(sp.kid.x, sp.kid.y);
         const ahead = this.road.getPoint(Phaser.Math.Clamp(proxy.u + dir * 0.01, 0, 1));
         mars.lookAt(ahead.x + (ahead.x - sp.mars.x) * 20); kid.lookAt(mars.x);
         mars.extra.lean = Phaser.Math.Clamp((ahead.x - sp.road.x) * 0.8, -8, 8);
@@ -2776,7 +2963,7 @@ class City extends Phaser.Scene {
       },
       onComplete: () => {
         this.walking = false; this.walkTween = null;
-        mars.extra.lean = 0; kid.extra.lean = 0;
+        mars.extra.lean = 0; kid.extra.lean = 0; kid.setPose("idle", 0);
         mars.homeY = mars.y; kid.homeY = kid.y;
         const c = this.marks[i];
         mars.lookAt(c.x); kid.lookAt(c.x);
@@ -4001,11 +4188,12 @@ class Levels extends Phaser.Scene {
       ]});
       // Super L mengikuti sedikit terlambat.
       this.time.delayedCall(dur * 0.5, () => {
-        this.tweens.killTweensOf(kid); kid.setScale(kid.base); kid.jumping = false;
+        this.tweens.killTweensOf(kid); kid.setScale(kid.base); kid.jumping = true; kid.jumpPhase = "up";
         this.tweens.add({ targets: kid, x: sp.kx, duration: dur * 1.6, ease: "Sine.easeInOut" });
         this.tweens.chain({ targets: kid, tweens: [
           { y: Math.min(kid.y, sp.y) - h * 0.3, duration: dur * 0.8, ease: "Quad.easeOut" },
-          { y: sp.y, duration: dur * 0.8, ease: "Quad.easeIn" }
+          { y: sp.y, duration: dur * 0.8, ease: "Quad.easeIn", onStart: () => { kid.jumpPhase = "down"; },
+            onComplete: () => { kid.jumping = false; kid.jumpPhase = null; dust(this, kid.x, kid.y, h * 0.6, 3); } }
         ]});
       });
       mars.lookAt(sp.mx + dir * 100); kid.lookAt(sp.kx + dir * 100);
@@ -4078,7 +4266,7 @@ Object.defineProperties(__exp, { Levels: { get: () => Levels, enumerable: true }
 const { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst } = __req("src/core/ui.js");
 const { sfx, speak, angka, pick } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
-const { rig, goTo, wipeIn } = __req("src/core/anim.js");
+const { rig, goTo, wipeIn, sparkle } = __req("src/core/anim.js");
 const { praise } = __req("src/core/missions.js");
 const { firework } = __req("src/core/juice.js");
 const { STICKERS } = __req("src/core/stickers.js");
@@ -4113,7 +4301,9 @@ class Celebrate extends Phaser.Scene {
     let beat = 0;
     this.time.addEvent({ delay: 520, loop: true, callback: () => {
       beat++;
-      if (beat % 2) mars.jump(mh * 0.14, { quiet: true, up: 200, down: 170 }); else kid.jump(mh * 0.12, { quiet: true, up: 190, down: 160 });
+      if (beat % 2){ mars.jump(mh * 0.14, { quiet: true, up: 200, down: 170 }); kid.discoSide = beat % 4 === 1 ? 1 : -1; kid.poseFor("disco", 500); }
+      else kid.jump(mh * 0.12, { quiet: true, up: 190, down: 160 });
+      if (beat % 6 === 0) sparkle(this, kid, 6, true);
     }});
 
     confetti(this, U, 70);
@@ -4739,8 +4929,9 @@ function sidekick(scene){
     kid.setFace("happy"); kid.wag = 2.6;
     scene.tweens.add({ targets: kid, y: showY, duration: 240, ease: "Back.easeOut", onComplete: () => {
       sfx.giggle();
-      kid.jump(h * (big ? 0.35 : 0.22), { face: "happy", quiet: true, done: () => {
-        if (big) kid.jump(h * 0.25, { face: "happy", quiet: true });
+      kid.jump(h * (big ? 0.35 : 0.22), { face: "happy", quiet: true, back: false, done: () => {
+        if (big) kid.jump(h * 0.25, { face: "happy", quiet: true, back: false, done: () => kid.poseFor("cheer", 900) });
+        else kid.poseFor(Math.random() < 0.5 ? "cheer" : "wave", 900);
       }});
       for (let i = 0; i < (big ? 7 : 4); i++){
         const s = scene.add.star(kid.x, kid.y - h * 0.9, 5, U * 1, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
@@ -4757,6 +4948,19 @@ function sidekick(scene){
     });
     return true;
   };
+  // Salah sedikit: Super L mengintip dari pojok, tersandung lucu, lalu sembunyi lagi. Tidak menghukum, hanya lucu.
+  kid.oops = () => {
+    if (busy || !kid.active) return false;
+    busy = true;
+    scene.tweens.add({ targets: kid, y: showY, duration: 220, ease: "Back.easeOut", onComplete: () => {
+      kid.react("oops");
+      scene.time.delayedCall(1150, () => {
+        if (!kid.active) return;
+        scene.tweens.add({ targets: kid, y: hideY, duration: 280, ease: "Back.easeIn", onComplete: () => { kid.setFace(kid.restFace); busy = false; } });
+      });
+    }});
+    return true;
+  };
   return kid;
 }
 
@@ -4765,7 +4969,11 @@ function hostCheer(scene, k){
   const U = unit(scene).U;
   return { cheer(big){
     if (!k.active || k.jumping) return false;
-    k.jump(k.rigH * (big ? 0.3 : 0.2), { face: "happy", quiet: true });
+    if (!k.visible) return false;
+    k.jump(k.rigH * (big ? 0.3 : 0.2), { face: "happy", quiet: true, back: false, done: () => {
+      if (k.poseFor) k.poseFor("cheer", big ? 1200 : 800);
+      k.scene && k.scene.time.delayedCall(big ? 1250 : 850, () => { if (k.active && !k.jumping && k.face === "happy") k.setFace(k.restFace); });
+    }});
     for (let i = 0; i < (big ? 7 : 4); i++){
       const s = scene.add.star(k.x, k.y - k.rigH, 5, U, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
       const a = -Math.PI * (0.1 + 0.8 * Math.random());
@@ -4773,6 +4981,9 @@ function hostCheer(scene, k){
         duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
     }
     return true;
+  }, oops(){
+    if (!k.active || !k.visible || k.jumping) return false;
+    return k.react("oops");
   }};
 }
 
@@ -4796,6 +5007,13 @@ function missionFlair(scene){
       if (combo >= 3) firework(scene, x, y - U * 6, U, STAR_COLORS[combo % 5]);
     }
     if (total === 1 || combo === 3 || combo === 5) kid.cheer(combo >= 5);
+  });
+  // Misi memberi tanda "miss" saat anak salah: Super L ikut tersandung lucu, paling sering sekali tiap 2,5 detik.
+  let lastMiss = -1e9;
+  scene.events.on("miss", () => {
+    if (scene.time.now - lastMiss < 2500) return;
+    lastMiss = scene.time.now; combo = 0;
+    kid.oops && kid.oops();
   });
   // Hal terakhir dikumpulkan: Super L bersorak besar.
   scene.events.on("allDone", () => scene.time.delayedCall(200, () => kid.cheer(true)));
@@ -10387,7 +10605,7 @@ class Pola extends Phaser.Scene {
     if (b.t !== want){
       // Salah: gelembung bergoyang, bendanya menggeleng.
       this.mistakes++;
-      retro("salah", { vol: 0.8, fallback: () => sfx.boing() });
+      retro("salah", { vol: 0.8, fallback: () => sfx.boing() }); this.events.emit("miss");
       this.mars.react("no");
       this.tweens.add({ targets: b, angle: { from: -12, to: 12 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => b.setAngle(0) });
       this.tweens.add({ targets: b.img, scaleX: -b.img.scaleX, duration: 120, yoyo: true, repeat: 1 });
@@ -10440,7 +10658,7 @@ class Pola extends Phaser.Scene {
     this.time.delayedCall(end, () => {
       sfx.cheer(); confetti(this, U, 34);
       this.mars.jump(this.mh * 0.3, { face: "happy" });
-      this.time.delayedCall(200, () => this.kid.jump(this.mh * 0.25, { face: "happy" }));
+      this.time.delayedCall(200, () => this.kid.react("win"));
     });
     this.time.delayedCall(end + 900, () => {
       // Parade berjalan keluar ke kanan.
@@ -10712,7 +10930,7 @@ class Kartu extends Phaser.Scene {
   miss(a, b){
     this.misses++;
     this.open = [];
-    retro("salah", { vol: 0.8, fallback: () => sfx.boing() });
+    retro("salah", { vol: 0.8, fallback: () => sfx.boing() }); this.events.emit("miss");
     for (const c of [a, b]) this.tweens.add({ targets: c, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
     if (Math.random() < 0.35) this.mars.react("no");
     if (this.misses % 3 === 1) this.talk(pick(["Belum sama. Ingat letaknya, ya!", "Hmm, beda. Coba lagi!"]), { force: true });
@@ -10727,7 +10945,7 @@ class Kartu extends Phaser.Scene {
     sfx.cheer(); confetti(this, U, 36);
     speak(pick(["Semua kartu ketemu pasangannya!", `Hore! ${cap(angka(this.P.pairs))} pasang ketemu semua!`]), { interrupt: true });
     this.mars.jump(this.mh * 0.3, { face: "happy" });
-    this.time.delayedCall(200, () => this.kid.jump(this.mh * 0.25, { face: "happy" }));
+    this.time.delayedCall(200, () => this.kid.react("win"));
     this.cards.forEach((c, i) => this.time.delayedCall(i * 70, () => { sfx.count(Math.min(10, i + 1)); this.tweens.add({ targets: c, y: c.y - U * 5, duration: 160, yoyo: true, ease: "Quad.easeOut" }); }));
     const wait = this.cards.length * 70 + 1300;
     this.time.delayedCall(wait, () => {
@@ -10792,7 +11010,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } = __req("src/core/ui.js");
 const { sfx, retro, retroReady, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
-const { rig, wipeIn, goTo, ring, dust, popNumber } = __req("src/core/anim.js");
+const { rig, wipeIn, goTo, ring, dust, popNumber, dizzy, sweat } = __req("src/core/anim.js");
 const { homeButton, talker, endRound } = __req("src/core/round.js");
 
 // len: lama lari (detik). speed: U per detik. gap: jeda antar-rintangan (detik). kinds: rintangan yang muncul.
@@ -10952,14 +11170,20 @@ class Lari extends Phaser.Scene {
       if (n.length > 1){ retro("mulai", { fallback: () => sfx.whistle() }); this.go(); } else retro("hitung", { fallback: () => sfx.count(4 - Number(n)) });
     });
     ["3", "2", "1", "Lari!"].forEach(say);
-    this.kid.react("happy");
+    // Super L melambai, melompat gembira, lalu pasang kuda-kuda siap lari.
+    const k = this.kid;
+    k.setFace("happy"); k.poseFor("wave", 1300);
+    this.time.delayedCall(1300, () => k.react("happy"));
+    this.time.delayedCall(2600, () => { k.setFace("happy"); k.setPose("ready", 1); });
   }
 
   go(){
     this.running = true;
     this.mars.setFace("happy");
-    // Super L tertinggal di garis mulai sambil melambai, lalu menunggu di finis.
-    this.tweens.add({ targets: this.kid, x: -this.mh, duration: 2200, ease: "Quad.easeIn", onComplete: () => this.kid.setVisible(false) });
+    // Super L melesat duluan ke garis finis (kaki berlari, jubah berkibar, debu di belakang), lalu menunggu di sana.
+    const k = this.kid, { W } = unit(this);
+    k.setPose("run", 1); k.runRate = 3.6; k.setFace("happy");
+    this.tweens.add({ targets: k, x: W + this.mh * 1.5, duration: 1300, ease: "Quad.easeIn", onComplete: () => { k.setVisible(false); k.setPose("idle", 0); } });
   }
 
   press(){
@@ -11084,7 +11308,7 @@ class Lari extends Phaser.Scene {
     c.add([g, tape]);
     this.finish = { c, tape, x: this.finishX + this.mx };
     this.kid.setVisible(true).setPosition(0, gy).setDepth(13);
-    this.kid.extra.lean = 0;
+    this.kid.extra.lean = 0; this.kid.setPose("idle", 0); this.kidCalled = false;
   }
 
   update(time, delta){
@@ -11168,6 +11392,8 @@ class Lari extends Phaser.Scene {
       const fx = this.finish.x - this.dist;
       this.finish.c.x = fx;
       if (!this.done) this.kid.x = fx + this.mh * 1.15;
+      // Mars sudah dekat: Super L bersorak memanggil dari garis finis.
+      if (!this.done && !this.kidCalled && fx - this.mx < W * 0.55){ this.kidCalled = true; this.kid.setFace("happy"); this.kid.setPose("cheer", 0); }
       if (!this.done && fx <= this.mx) this.cross();
     }
     if (this.hand && this.slowWant >= 1){ this.hand.destroy(); this.hand = null; }
@@ -11202,6 +11428,9 @@ class Lari extends Phaser.Scene {
     o.state = "hit";
     this.cameras.main.shake(130, 0.005);
     this.mars.setFace("wow"); this.time.delayedCall(900, () => { if (!this.done) this.mars.setFace("happy"); });
+    dizzy(this, this.mars, 1000); sweat(this, this.mars);
+    // Super L yang menunggu di finis ikut kaget lucu kalau terlihat.
+    if (this.kid.visible && this.finish) this.kid.react("oops");
     for (let i = 0; i < 4; i++){
       const s = this.add.star(this.mars.x, this.mars.y - this.mh, 5, U * 0.8, U * 1.8, COLOR.kuning).setStrokeStyle(U * 0.3, COLOR.garis).setDepth(30);
       this.tweens.add({ targets: s, x: s.x + Math.cos(i * 1.6) * U * 8, y: s.y + Math.sin(i * 1.6) * U * 5, angle: 180, alpha: 0, duration: 800, onComplete: () => s.destroy() });
@@ -11252,8 +11481,9 @@ class Lari extends Phaser.Scene {
     burst(this, this.mars.x, this.ground - this.mh * 0.6, U, COLOR.merah, 12);
     confetti(this, U, 50);
     this.mars.setFace("happy"); this.mars.extra.lean = 0;
-    this.time.delayedCall(250, () => { this.mars.jump(this.mh * 0.4, { face: "happy" }); this.kid.jump(this.mh * 0.35, { face: "happy" }); });
-    this.time.delayedCall(900, () => { this.mars.jump(this.mh * 0.3, { face: "happy" }); this.kid.jump(this.mh * 0.25, { face: "happy" }); });
+    this.kid.setPose("idle", 0);
+    this.time.delayedCall(250, () => { this.mars.jump(this.mh * 0.4, { face: "happy" }); this.kid.react("win"); });
+    this.time.delayedCall(900, () => { this.mars.jump(this.mh * 0.3, { face: "happy" }); });
     const stars = this.hits <= 1 ? 3 : this.hits <= 3 ? 2 : 1;
     const result = this.hits <= 2 ? "win" : this.hits <= 5 ? "ok" : "fail";
     speak(stars === 3 ? "Hore! Super Mars sampai di finis! Lompatanmu hebat sekali!" : "Sampai di finis! Hebat, kamu terus berlari!");
@@ -11597,7 +11827,7 @@ class Labirin extends Phaser.Scene {
     const U = unit(this).U, cs = this.cell;
     // Menabrak pagar terkunci: gemboknya bergoyang.
     if (this.gate && this.gate.closed && !this.hasKey && open(this.m, this.mc, this.mr, dc, dr)){
-      retro("salah", { vol: 0.8, fallback: () => sfx.tick() }); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
+      retro("salah", { vol: 0.8, fallback: () => sfx.tick() }); this.events.emit("miss"); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
       this.mars.react("no");
       this.talk("Pagarnya terkunci! Cari kunci emas dulu.", { force: true });
       return;
@@ -11693,7 +11923,7 @@ class Labirin extends Phaser.Scene {
     if (!b) return;
     const U = unit(this).U, cs = this.cell;
     this.hits++; this.hurtUntil = this.time.now + 1200;
-    retro("tabrak", { fallback: () => sfx.boing() }); this.cameras.main.shake(120, 0.004);
+    retro("tabrak", { fallback: () => sfx.boing() }); this.cameras.main.shake(120, 0.004); this.events.emit("miss");
     this.mars.react("wow");
     for (let i = 0; i < 4; i++){
       const s = this.add.star(this.mars.x, this.mars.y - cs * 0.8, 5, U * 0.6, U * 1.4, COLOR.kuning).setStrokeStyle(U * 0.25, COLOR.garis).setDepth(30);
@@ -11790,6 +12020,51 @@ class Labirin extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, makeMaze: { get: () => makeMaze, enumerable: true }, open: { get: () => open, enumerable: true }, bfs: { get: () => bfs, enumerable: true }, makeRound: { get: () => makeRound, enumerable: true }, Labirin: { get: () => Labirin, enumerable: true } });
+},
+"src/scenes/panggung.js": function(__exp, __req){
+// Panggung Super L: semua gerakan Super L sekaligus, untuk diperiksa orang tua dan penguji (?uji=panggung).
+// Tidak muncul di menu anak. Setiap tokoh bisa disentuh untuk mengulang gerakannya.
+const { unit, sky, text } = __req("src/core/ui.js");
+const { rig } = __req("src/core/anim.js");
+
+const MOVES = [
+  ["Diam", k => {}],
+  ["Lari", k => k.setPose("run", 1)],
+  ["Lompat", k => k.jump(k.rigH * 0.3), 1500],
+  ["Bersorak", k => { k.setFace("happy"); k.setPose("cheer"); }],
+  ["Melambai", k => { k.setFace("happy"); k.poseFor("wave", 1600); }, 2200],
+  ["Tersandung", k => k.react("oops"), 2200],
+  ["Kaget", k => k.react("wow"), 1800],
+  ["Senang", k => k.react("happy"), 2200],
+  ["Menang", k => k.react("win"), 4200],
+  ["Siap lari", k => { k.setFace("happy"); k.setPose("ready", 1); }],
+  ["Menari", k => { k.discoSide = -(k.discoSide || 1); k.poseFor("disco", 600); }, 700],
+  ["Tidak", k => k.react("no"), 1800]
+];
+
+class Panggung extends Phaser.Scene {
+  constructor(){ super("panggung"); }
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    sky(this);
+    const cols = landscape ? 6 : 3, rows = Math.ceil(MOVES.length / cols);
+    const cw = W / cols, ch = (H - U * 6) / rows, h = Math.min(ch * 0.62, cw * 1.1);
+    MOVES.forEach(([name, act, every], i) => {
+      const x = cw * (i % cols + 0.5), y = U * 6 + ch * (Math.floor(i / cols) + 0.78);
+      this.add.ellipse(x, y + U * 0.3, h * 0.5, U * 1.8, 0x000000, 0.15);
+      const k = rig(this, "kid", x, y, h).hitArea();
+      k.fidget = i === 0;
+      text(this, x, y + U * 3.5, name, U * 3.6);
+      const go = () => act(k);
+      k.on("pointerdown", go);
+      this.time.delayedCall(400 + i * 120, go);
+      if (every) this.time.addEvent({ delay: every, loop: true, startAt: 0, callback: go });
+    });
+    text(this, W / 2, U * 3, "Panggung Super L", U * 5, "#FF8A1F");
+  }
+}
+
+Object.defineProperties(__exp, { Panggung: { get: () => Panggung, enumerable: true } });
 }
 };
 const __cache = {};
