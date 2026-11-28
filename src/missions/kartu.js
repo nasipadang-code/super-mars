@@ -7,6 +7,7 @@ import { sfx, retro, speak, pick, hush, angka } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
+import { isDuo, turnMarker, starPile, duoEndLine, DUO_NAMES } from "../core/duo.js";
 
 // pairs: pasangan kartu. preview: lama semua kartu dibuka di awal (ms). rounds: jumlah meja per level.
 export const TIERS = [
@@ -82,6 +83,20 @@ export class Kartu extends Phaser.Scene {
     this.mh = mh;
     this.mars.hitArea(); this.mars.on("pointerdown", () => { this.mars.react("happy"); this.talk("Cari dua gambar yang sama!", { force: true }); });
 
+    // Mode berdua: Super L (anak) dan Mars (Ayah atau Ibu) bergiliran. Cocok: boleh membalik lagi. Beda: giliran pindah.
+    // Pasangan yang ketemu terbang ke tumpukan pemainnya.
+    this.duo = isDuo(this, "kartu");
+    this.who = 0; this.score = [0, 0];
+    if (this.duo){
+      this.marker = turnMarker(this, U);
+      const py = landscape ? footY - mh * 1.45 : footY - mh * 1.25;
+      this.piles = [
+        starPile(this, this.kid.x + (landscape ? 0 : -U * 2), py, U, DUO_NAMES[0], "#FFD23F", -1),
+        starPile(this, this.mars.x + (landscape ? 0 : U * 2), py, U, DUO_NAMES[1], "#FF8A1F", 1)
+      ];
+      this.kid.hitArea(); this.kid.on("pointerdown", () => this.kid.react("happy"));
+    }
+
     this.dots = progressDots(this, this.P.rounds, "iconStar");
     homeButton(this, () => this.leave());
     this.idle = idleHint(this, () => this.hint(), 7000);
@@ -128,6 +143,7 @@ export class Kartu extends Phaser.Scene {
   start(){
     this.busy = false;
     this.idle.poke();
+    if (this.duo) this.setTurn(this.round === 0 ? 0 : this.who, true);
     if (this.firstTime && this.round === 0) this.time.delayedCall(800, () => this.hint());
   }
 
@@ -204,6 +220,21 @@ export class Kartu extends Phaser.Scene {
     }
     retro("benar", { fallback: () => sfx.snap() });
     if (a.pic.meow) this.time.delayedCall(200, () => sfx.meow());
+    if (this.duo){
+      // Pasangan terbang ke tumpukan pemain yang menemukannya; pemain itu boleh membalik lagi.
+      const p = this.who, pile = this.piles[p], who = p ? this.mars : this.kid;
+      this.score[p]++;
+      who.react("happy");
+      for (const c of [a, b]) this.time.delayedCall(650, () => {
+        if (!c.active) return;
+        this.tweens.add({ targets: c, x: pile.x, y: pile.y - U * 4, scale: 0.25, angle: 20, duration: 420, ease: "Cubic.easeIn", onComplete: () => { c.setVisible(false); } });
+      });
+      this.time.delayedCall(1050, () => pile.add1(pile.x, pile.y - U * 4));
+      if (this.found < this.P.pairs) this.talk(`${DUO_NAMES[p]} dapat ${a.pic.name}! Ayo ${DUO_NAMES[p]}, buka lagi!`, { force: true });
+      if (this.found >= this.P.pairs) return this.time.delayedCall(1200, () => this.boardDone());
+      this.time.delayedCall(700, () => { this.busy = false; });
+      return;
+    }
     this.kid.react("happy");
     const pairs = this.P.pairs;
     if (this.found >= pairs) return this.time.delayedCall(600, () => this.boardDone());
@@ -216,10 +247,23 @@ export class Kartu extends Phaser.Scene {
     this.open = [];
     retro("salah", { vol: 0.8, fallback: () => sfx.boing() }); this.events.emit("miss");
     for (const c of [a, b]) this.tweens.add({ targets: c, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
-    if (Math.random() < 0.35) this.mars.react("no");
-    if (this.misses % 3 === 1) this.talk(pick(["Belum sama. Ingat letaknya, ya!", "Hmm, beda. Coba lagi!"]), { force: true });
+    if (this.duo){
+      this.time.delayedCall(700, () => this.setTurn(1 - this.who));
+    } else {
+      if (Math.random() < 0.35) this.mars.react("no");
+      if (this.misses % 3 === 1) this.talk(pick(["Belum sama. Ingat letaknya, ya!", "Hmm, beda. Coba lagi!"]), { force: true });
+    }
     this.time.delayedCall(320, () => { this.flip(a, false, true); this.flip(b, false, true); });
-    this.time.delayedCall(650, () => { this.busy = false; });
+    this.time.delayedCall(this.duo ? 900 : 650, () => { this.busy = false; });
+  }
+
+  // Giliran berpindah: penanda melompat ke pemain berikutnya dan namanya dipanggil.
+  setTurn(p, first){
+    this.who = p;
+    const c = p ? this.mars : this.kid;
+    this.marker.to(c);
+    c.jump(c.rigH * 0.15, { face: "happy", quiet: true });
+    this.talk(first ? `${DUO_NAMES[p]} duluan! Balik dua kartu.` : pick([`Giliran ${DUO_NAMES[p]}!`, `Sekarang ${DUO_NAMES[p]}!`]), { force: true });
   }
 
   // Semua pasangan ketemu: kartu melompat bergelombang, lalu terbang dari meja.
@@ -227,11 +271,12 @@ export class Kartu extends Phaser.Scene {
     const { U, H } = unit(this);
     this.dots.fill(this.round);
     sfx.cheer(); confetti(this, U, 36);
-    speak(pick(["Semua kartu ketemu pasangannya!", `Hore! ${cap(angka(this.P.pairs))} pasang ketemu semua!`]), { interrupt: true });
+    if (this.duo){ this.piles.forEach(p => p.cheer()); speak(this.round + 1 >= this.P.rounds ? duoEndLine(this.score[0], this.score[1]) : "Semua kartu ketemu! Meja berikutnya!", { interrupt: true }); }
+    else speak(pick(["Semua kartu ketemu pasangannya!", `Hore! ${cap(angka(this.P.pairs))} pasang ketemu semua!`]), { interrupt: true });
     this.mars.jump(this.mh * 0.3, { face: "happy" });
     this.time.delayedCall(200, () => this.kid.react("win"));
     this.cards.forEach((c, i) => this.time.delayedCall(i * 70, () => { sfx.count(Math.min(10, i + 1)); this.tweens.add({ targets: c, y: c.y - U * 5, duration: 160, yoyo: true, ease: "Quad.easeOut" }); }));
-    const wait = this.cards.length * 70 + 1300;
+    const wait = this.cards.length * 70 + (this.duo ? 2600 : 1300);
     this.time.delayedCall(wait, () => {
       this.round++;
       this.cards.forEach((c, i) => this.tweens.add({ targets: c, y: H + this.ch, angle: (i % 2 ? 1 : -1) * 40, duration: 500, delay: i * 40, ease: "Back.easeIn", onComplete: () => c.destroy() }));
@@ -247,7 +292,8 @@ export class Kartu extends Phaser.Scene {
     if (this.hand){ this.hand.destroy(); this.hand = null; }
     const per = this.P.pairs * this.P.rounds;
     const stars = this.misses <= per ? 3 : this.misses <= per * 2 ? 2 : 1;
-    endRound(this, "kartu", stars, stars >= 2 ? "win" : "ok", { count: per, pairs: this.P.pairs }, 1200);
+    if (this.duo){ this.marker.hide(); this.kid.react("win"); this.time.delayedCall(200, () => this.mars.react("win")); }
+    endRound(this, "kartu", this.duo ? 3 : stars, this.duo || stars >= 2 ? "win" : "ok", { count: per, pairs: this.P.pairs, duo: this.duo ? this.score.slice() : null }, this.duo ? 2200 : 1200);
   }
 
   // Petunjuk: satu kartu dari pasangan yang belum ketemu berkilau dan sedikit mengintip.
@@ -269,7 +315,7 @@ export class Kartu extends Phaser.Scene {
 
   leave(){ this.done = true; goTo(this, "levels", { mission: "kartu" }); }
 
-  ujiStatus(){ return `kartu t${this.tier} L${this.level} pasang=${this.found || 0}/${this.P.pairs} kartu=${this.cards.length} ronde=${this.round}/${this.P.rounds} salah=${this.misses} buka=${this.open.length}`; }
+  ujiStatus(){ return `kartu${this.duo ? " berdua giliran=" + DUO_NAMES[this.who] + " skor=" + this.score.join(":") : ""} t${this.tier} L${this.level} pasang=${this.found || 0}/${this.P.pairs} kartu=${this.cards.length} ronde=${this.round}/${this.P.rounds} salah=${this.misses} buka=${this.open.length}`; }
   ujiBot(){
     if (this.done || this.busy) return;
     const left = this.cards.filter(c => !c.matched && !c.up);

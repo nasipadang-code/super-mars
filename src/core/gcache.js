@@ -48,7 +48,13 @@ function drop(g){
 function bake(g, game){
   g.__queued = false;
   if (!g.active || g.__gc || g.__noCache || g.__len !== g.commandBuffer.length) return;
-  const b = bounds(g.commandBuffer), W = game.scale.width, H = game.scale.height;
+  let b = bounds(g.commandBuffer);
+  const W = game.scale.width, H = game.scale.height;
+  // Latar yang diam di layar (tidak di wadah, tidak bergerak): bagian di luar layar tidak pernah terlihat, jadi dipotong.
+  if (b && !g.parentContainer && g.scaleX === 1 && g.scaleY === 1 && g.rotation === 0 && !g.scene.tweens.isTweening(g)){
+    const x0 = Math.max(b.x, -g.x - 2), y0 = Math.max(b.y, -g.y - 2), x1 = Math.min(b.x + b.w, W - g.x + 2), y1 = Math.min(b.y + b.h, H - g.y + 2);
+    b = x1 > x0 && y1 > y0 ? { x: Math.floor(x0), y: Math.floor(y0), w: Math.ceil(x1 - x0), h: Math.ceil(y1 - y0) } : null;
+  }
   if (!b || b.w < 2 || b.h < 2 || b.w > 4096 || b.h > 4096 || b.w * b.h > W * H * 1.3){ g.__noCache = true; stats.skipped++; return; }
   const key = "gc_" + (N++);
   const dt = game.textures.addDynamicTexture(key, b.w, b.h);
@@ -88,16 +94,20 @@ export function installGraphicsCache(game, off){
   P.renderWebGL = function(renderer, src, camera, parentMatrix){
     const c = !src.__baking && fresh(src);
     if (!c){ watch(src); return rW.call(this, renderer, src, camera, parentMatrix); }
-    camera.addToRenderList(src);
-    sync(src, c.img);
-    c.img.pipeline.batchSprite(c.img, camera, parentMatrix);
+    try {
+      sync(src, c.img);
+      c.img.pipeline.batchSprite(c.img, camera, parentMatrix);
+      camera.addToRenderList(src);
+    } catch (e){ OFF = true; drop(src); src.__noCache = true; return rW.call(this, renderer, src, camera, parentMatrix); }
   };
   P.renderCanvas = function(renderer, src, camera, parentMatrix){
     const c = !src.__baking && fresh(src);
     if (!c){ watch(src); return rC.call(this, renderer, src, camera, parentMatrix); }
-    camera.addToRenderList(src);
-    sync(src, c.img);
-    renderer.batchSprite(c.img, c.img.frame, camera, parentMatrix);
+    try {
+      sync(src, c.img);
+      renderer.batchSprite(c.img, c.img.frame, camera, parentMatrix);
+      camera.addToRenderList(src);
+    } catch (e){ OFF = true; drop(src); src.__noCache = true; return rC.call(this, renderer, src, camera, parentMatrix); }
   };
   P.clear = function(){
     if (this.__gc){ drop(this); if ((this.__bakes || 0) >= MAX_REBAKE) this.__noCache = true; }

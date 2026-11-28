@@ -12895,6 +12895,7 @@ const { sfx, retro, speak, pick, hush, angka } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+const { isDuo, turnMarker, starPile, duoEndLine, DUO_NAMES } = __req("src/core/duo.js");
 
 // pairs: pasangan kartu. preview: lama semua kartu dibuka di awal (ms). rounds: jumlah meja per level.
 const TIERS = [
@@ -12970,6 +12971,20 @@ class Kartu extends Phaser.Scene {
     this.mh = mh;
     this.mars.hitArea(); this.mars.on("pointerdown", () => { this.mars.react("happy"); this.talk("Cari dua gambar yang sama!", { force: true }); });
 
+    // Mode berdua: Super L (anak) dan Mars (Ayah atau Ibu) bergiliran. Cocok: boleh membalik lagi. Beda: giliran pindah.
+    // Pasangan yang ketemu terbang ke tumpukan pemainnya.
+    this.duo = isDuo(this, "kartu");
+    this.who = 0; this.score = [0, 0];
+    if (this.duo){
+      this.marker = turnMarker(this, U);
+      const py = landscape ? footY - mh * 1.45 : footY - mh * 1.25;
+      this.piles = [
+        starPile(this, this.kid.x + (landscape ? 0 : -U * 2), py, U, DUO_NAMES[0], "#FFD23F", -1),
+        starPile(this, this.mars.x + (landscape ? 0 : U * 2), py, U, DUO_NAMES[1], "#FF8A1F", 1)
+      ];
+      this.kid.hitArea(); this.kid.on("pointerdown", () => this.kid.react("happy"));
+    }
+
     this.dots = progressDots(this, this.P.rounds, "iconStar");
     homeButton(this, () => this.leave());
     this.idle = idleHint(this, () => this.hint(), 7000);
@@ -13016,6 +13031,7 @@ class Kartu extends Phaser.Scene {
   start(){
     this.busy = false;
     this.idle.poke();
+    if (this.duo) this.setTurn(this.round === 0 ? 0 : this.who, true);
     if (this.firstTime && this.round === 0) this.time.delayedCall(800, () => this.hint());
   }
 
@@ -13092,6 +13108,21 @@ class Kartu extends Phaser.Scene {
     }
     retro("benar", { fallback: () => sfx.snap() });
     if (a.pic.meow) this.time.delayedCall(200, () => sfx.meow());
+    if (this.duo){
+      // Pasangan terbang ke tumpukan pemain yang menemukannya; pemain itu boleh membalik lagi.
+      const p = this.who, pile = this.piles[p], who = p ? this.mars : this.kid;
+      this.score[p]++;
+      who.react("happy");
+      for (const c of [a, b]) this.time.delayedCall(650, () => {
+        if (!c.active) return;
+        this.tweens.add({ targets: c, x: pile.x, y: pile.y - U * 4, scale: 0.25, angle: 20, duration: 420, ease: "Cubic.easeIn", onComplete: () => { c.setVisible(false); } });
+      });
+      this.time.delayedCall(1050, () => pile.add1(pile.x, pile.y - U * 4));
+      if (this.found < this.P.pairs) this.talk(`${DUO_NAMES[p]} dapat ${a.pic.name}! Ayo ${DUO_NAMES[p]}, buka lagi!`, { force: true });
+      if (this.found >= this.P.pairs) return this.time.delayedCall(1200, () => this.boardDone());
+      this.time.delayedCall(700, () => { this.busy = false; });
+      return;
+    }
     this.kid.react("happy");
     const pairs = this.P.pairs;
     if (this.found >= pairs) return this.time.delayedCall(600, () => this.boardDone());
@@ -13104,10 +13135,23 @@ class Kartu extends Phaser.Scene {
     this.open = [];
     retro("salah", { vol: 0.8, fallback: () => sfx.boing() }); this.events.emit("miss");
     for (const c of [a, b]) this.tweens.add({ targets: c, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
-    if (Math.random() < 0.35) this.mars.react("no");
-    if (this.misses % 3 === 1) this.talk(pick(["Belum sama. Ingat letaknya, ya!", "Hmm, beda. Coba lagi!"]), { force: true });
+    if (this.duo){
+      this.time.delayedCall(700, () => this.setTurn(1 - this.who));
+    } else {
+      if (Math.random() < 0.35) this.mars.react("no");
+      if (this.misses % 3 === 1) this.talk(pick(["Belum sama. Ingat letaknya, ya!", "Hmm, beda. Coba lagi!"]), { force: true });
+    }
     this.time.delayedCall(320, () => { this.flip(a, false, true); this.flip(b, false, true); });
-    this.time.delayedCall(650, () => { this.busy = false; });
+    this.time.delayedCall(this.duo ? 900 : 650, () => { this.busy = false; });
+  }
+
+  // Giliran berpindah: penanda melompat ke pemain berikutnya dan namanya dipanggil.
+  setTurn(p, first){
+    this.who = p;
+    const c = p ? this.mars : this.kid;
+    this.marker.to(c);
+    c.jump(c.rigH * 0.15, { face: "happy", quiet: true });
+    this.talk(first ? `${DUO_NAMES[p]} duluan! Balik dua kartu.` : pick([`Giliran ${DUO_NAMES[p]}!`, `Sekarang ${DUO_NAMES[p]}!`]), { force: true });
   }
 
   // Semua pasangan ketemu: kartu melompat bergelombang, lalu terbang dari meja.
@@ -13115,11 +13159,12 @@ class Kartu extends Phaser.Scene {
     const { U, H } = unit(this);
     this.dots.fill(this.round);
     sfx.cheer(); confetti(this, U, 36);
-    speak(pick(["Semua kartu ketemu pasangannya!", `Hore! ${cap(angka(this.P.pairs))} pasang ketemu semua!`]), { interrupt: true });
+    if (this.duo){ this.piles.forEach(p => p.cheer()); speak(this.round + 1 >= this.P.rounds ? duoEndLine(this.score[0], this.score[1]) : "Semua kartu ketemu! Meja berikutnya!", { interrupt: true }); }
+    else speak(pick(["Semua kartu ketemu pasangannya!", `Hore! ${cap(angka(this.P.pairs))} pasang ketemu semua!`]), { interrupt: true });
     this.mars.jump(this.mh * 0.3, { face: "happy" });
     this.time.delayedCall(200, () => this.kid.react("win"));
     this.cards.forEach((c, i) => this.time.delayedCall(i * 70, () => { sfx.count(Math.min(10, i + 1)); this.tweens.add({ targets: c, y: c.y - U * 5, duration: 160, yoyo: true, ease: "Quad.easeOut" }); }));
-    const wait = this.cards.length * 70 + 1300;
+    const wait = this.cards.length * 70 + (this.duo ? 2600 : 1300);
     this.time.delayedCall(wait, () => {
       this.round++;
       this.cards.forEach((c, i) => this.tweens.add({ targets: c, y: H + this.ch, angle: (i % 2 ? 1 : -1) * 40, duration: 500, delay: i * 40, ease: "Back.easeIn", onComplete: () => c.destroy() }));
@@ -13135,7 +13180,8 @@ class Kartu extends Phaser.Scene {
     if (this.hand){ this.hand.destroy(); this.hand = null; }
     const per = this.P.pairs * this.P.rounds;
     const stars = this.misses <= per ? 3 : this.misses <= per * 2 ? 2 : 1;
-    endRound(this, "kartu", stars, stars >= 2 ? "win" : "ok", { count: per, pairs: this.P.pairs }, 1200);
+    if (this.duo){ this.marker.hide(); this.kid.react("win"); this.time.delayedCall(200, () => this.mars.react("win")); }
+    endRound(this, "kartu", this.duo ? 3 : stars, this.duo || stars >= 2 ? "win" : "ok", { count: per, pairs: this.P.pairs, duo: this.duo ? this.score.slice() : null }, this.duo ? 2200 : 1200);
   }
 
   // Petunjuk: satu kartu dari pasangan yang belum ketemu berkilau dan sedikit mengintip.
@@ -13157,7 +13203,7 @@ class Kartu extends Phaser.Scene {
 
   leave(){ this.done = true; goTo(this, "levels", { mission: "kartu" }); }
 
-  ujiStatus(){ return `kartu t${this.tier} L${this.level} pasang=${this.found || 0}/${this.P.pairs} kartu=${this.cards.length} ronde=${this.round}/${this.P.rounds} salah=${this.misses} buka=${this.open.length}`; }
+  ujiStatus(){ return `kartu${this.duo ? " berdua giliran=" + DUO_NAMES[this.who] + " skor=" + this.score.join(":") : ""} t${this.tier} L${this.level} pasang=${this.found || 0}/${this.P.pairs} kartu=${this.cards.length} ronde=${this.round}/${this.P.rounds} salah=${this.misses} buka=${this.open.length}`; }
   ujiBot(){
     if (this.done || this.busy) return;
     const left = this.cards.filter(c => !c.matched && !c.up);
@@ -13172,6 +13218,129 @@ class Kartu extends Phaser.Scene {
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, CARDS: { get: () => CARDS, enumerable: true }, bestGrid: { get: () => bestGrid, enumerable: true }, Kartu: { get: () => Kartu, enumerable: true } });
+},
+"src/core/duo.js": function(__exp, __req){
+// Mode berdua orang tua dan anak: Super L (anak) lawan Mars (Ayah, Ibu, atau kakak) bergiliran di layar yang sama.
+// Dipakai Tiru Gerakan dan Kartu Ingat. Tidak ada yang kalah: tiap pemain mengumpulkan tumpukan bintang tanpa angka,
+// dan di akhir keduanya dirayakan.
+const { fit, text, COLOR, burst } = __req("src/core/ui.js");
+const { sfx, speak } = __req("src/core/audio.js");
+const { params } = __req("src/core/testbot.js");
+
+const DUO_GAMES = ["tiru", "kartu"];
+const DUO_NAMES = ["Super L", "Mars"];
+
+function duoOn(game){
+  if (params.has("duo")) return params.get("duo") !== "0";
+  return !!game.registry.get("duo");
+}
+function isDuo(scene, mission){ return DUO_GAMES.includes(mission) && duoOn(scene.game); }
+function setDuo(game, on){ game.registry.set("duo", !!on); }
+
+// Tombol "Berdua": dua kepala (Super L dan Mars) di kapsul. Menyala kuning saat mode berdua aktif.
+function duoButton(scene, x, y, size, onChange){
+  const c = scene.add.container(x, y);
+  const g = scene.add.graphics();
+  const w = size * 1.7, h = size;
+  const kid = fit(scene.add.image(-w * 0.2, -h * 0.02, "kidHeadHappy"), h * 0.72);
+  const mars = fit(scene.add.image(w * 0.2, h * 0.02, "marsHeadHappy"), h * 0.66);
+  const plus = scene.add.star(0, h * 0.28, 5, h * 0.07, h * 0.15, 0xFFD23F).setStrokeStyle(Math.max(1.5, h * 0.03), COLOR.garis);
+  const tick = scene.add.container(w * 0.46, -h * 0.4);
+  const tg = scene.add.graphics();
+  tg.fillStyle(0x7ED36B, 1); tg.fillCircle(0, 0, h * 0.2); tg.lineStyle(Math.max(2, h * 0.05), COLOR.garis, 1); tg.strokeCircle(0, 0, h * 0.2);
+  tg.lineStyle(Math.max(2, h * 0.06), 0xffffff, 1); tg.beginPath(); tg.moveTo(-h * 0.09, 0); tg.lineTo(-h * 0.02, h * 0.07); tg.lineTo(h * 0.1, -h * 0.07); tg.strokePath();
+  tick.add(tg);
+  c.add([g, kid, mars, plus, tick]);
+  const paint = on => {
+    g.clear();
+    g.fillStyle(COLOR.garis, 0.22); g.fillRoundedRect(-w / 2, -h / 2 + h * 0.07, w, h, h / 2);
+    g.fillStyle(on ? COLOR.kuning : 0xffffff, 1); g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    g.lineStyle(Math.max(3, h * 0.06), COLOR.garis, 1); g.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    g.fillStyle(0xffffff, 0.4); g.fillEllipse(-w * 0.2, -h * 0.28, w * 0.4, h * 0.14);
+    tick.setVisible(on);
+    kid.setAlpha(on ? 1 : 0.85); mars.setAlpha(on ? 1 : 0.85);
+  };
+  let on = duoOn(scene.game);
+  paint(on);
+  c.setSize(w * 1.1, h * 1.2).setInteractive({ useHandCursor: true });
+  // Kedua kepala bergantian mengangguk, mengajak main bersama.
+  scene.tweens.add({ targets: kid, angle: { from: -10, to: 10 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  scene.tweens.add({ targets: mars, angle: { from: 10, to: -10 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 300 });
+  c.on("pointerdown", () => {
+    on = !on; setDuo(scene.game, on); paint(on);
+    scene.tweens.add({ targets: c, scale: { from: 0.85, to: 1 }, duration: 260, ease: "Back.easeOut" });
+    if (on){ sfx.star(); burst(scene, x, y, h * 0.12, COLOR.kuning, 10); speak("Main berdua! Super L lawan Mars. Ajak Ayah atau Ibu jadi Mars!", { interrupt: true }); }
+    else { sfx.pop(); speak("Main sendiri.", { interrupt: true }); }
+    onChange && onChange(on);
+  });
+  c.isOn = () => on;
+  return c;
+}
+
+// Penanda giliran: lingkaran cahaya di kaki pemain dan panah yang memantul di atas kepalanya.
+function turnMarker(scene, U){
+  const glow = scene.add.ellipse(0, 0, U * 20, U * 5, 0xFFF4A0, 0.75).setDepth(9).setVisible(false);
+  const arrow = scene.add.container(0, 0).setDepth(45).setVisible(false);
+  const g = scene.add.graphics();
+  g.fillStyle(COLOR.kuning, 1); g.lineStyle(Math.max(2, U * 0.5), COLOR.garis, 1);
+  const pts = [{ x: -U * 2.6, y: -U * 2 }, { x: U * 2.6, y: -U * 2 }, { x: 0, y: U * 2 }];
+  g.fillTriangle(pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y); g.strokeTriangle(pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y);
+  arrow.add(g);
+  scene.tweens.add({ targets: glow, alpha: { from: 0.45, to: 0.85 }, duration: 500, yoyo: true, repeat: -1 });
+  const bob = { v: 0 };
+  scene.tweens.add({ targets: bob, v: 1, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  let who = null, top = 0;
+  scene.events.on("update", () => {
+    if (!who || !who.active) return;
+    glow.setPosition(who.x, who.homeY !== undefined ? who.homeY : who.y);
+    arrow.setPosition(who.x, top - bob.v * U * 2);
+  });
+  return {
+    to(c, w = c.rigH * 1.1){
+      who = c; top = (c.homeY !== undefined ? c.homeY : c.y) - c.rigH * 1.18;
+      glow.setVisible(true).setSize(w, w * 0.25); glow.width = w; glow.height = w * 0.25;
+      arrow.setVisible(true).setScale(0.2);
+      scene.tweens.add({ targets: arrow, scale: 1, duration: 300, ease: "Back.easeOut" });
+      sfx.tap();
+    },
+    hide(){ who = null; glow.setVisible(false); arrow.setVisible(false); }
+  };
+}
+
+// Tumpukan bintang tanpa angka untuk satu pemain: bintang terbang masuk dan menumpuk jadi menara kecil.
+function starPile(scene, x, y, U, label, color = "#FFD23F", dir = 1){
+  const c = scene.add.container(x, y).setDepth(40);
+  const base = scene.add.graphics();
+  base.fillStyle(0xffffff, 0.85); base.fillRoundedRect(-U * 6, -U * 1.2, U * 12, U * 2.6, U * 1.3);
+  base.lineStyle(U * 0.4, COLOR.garis, 1); base.strokeRoundedRect(-U * 6, -U * 1.2, U * 12, U * 2.6, U * 1.3);
+  const tag = text(scene, 0, U * 3.6, label, U * 3.2, color);
+  c.add([base, tag]);
+  c.count = 0;
+  const stars = [];
+  c.add1 = (fx, fy) => {
+    const k = c.count++;
+    // Menara: 3 bintang per baris, bergeser sedikit supaya tampak ditumpuk tangan.
+    const row = Math.floor(k / 3), col = k % 3;
+    const tx = (col - 1) * U * 3.2 + (row % 2 ? dir * U * 1.2 : 0), ty = -U * 2.6 - row * U * 2.6;
+    const s = scene.add.star(fx - c.x, fy - c.y, 5, U * 0.9, U * 1.9, 0xFFD23F).setStrokeStyle(U * 0.35, 0xE0A800);
+    c.add(s); stars.push(s);
+    scene.tweens.add({ targets: s, x: tx, y: ty, angle: 360, duration: 520, ease: "Cubic.easeOut", onComplete: () => {
+      sfx.pop(); burst(scene, c.x + tx, c.y + ty, U * 0.6, COLOR.kuning, 4);
+      scene.tweens.add({ targets: c, scaleY: 0.9, duration: 70, yoyo: true });
+    } });
+    return s;
+  };
+  c.cheer = () => stars.forEach((s, i) => scene.tweens.add({ targets: s, scale: 1.5, duration: 140, yoyo: true, delay: i * 50 }));
+  return c;
+}
+
+// Kalimat akhir yang merayakan keduanya, tanpa kata kalah.
+function duoEndLine(a, b){
+  if (a === b) return "Sama banyak! Super L dan Mars sama-sama hebat!";
+  return `${a > b ? "Super L" : "Mars"} dapat paling banyak bintang! ${a > b ? "Mars" : "Super L"} juga hebat! Tos dulu!`;
+}
+
+Object.defineProperties(__exp, { DUO_GAMES: { get: () => DUO_GAMES, enumerable: true }, DUO_NAMES: { get: () => DUO_NAMES, enumerable: true }, duoOn: { get: () => duoOn, enumerable: true }, isDuo: { get: () => isDuo, enumerable: true }, setDuo: { get: () => setDuo, enumerable: true }, duoButton: { get: () => duoButton, enumerable: true }, turnMarker: { get: () => turnMarker, enumerable: true }, starPile: { get: () => starPile, enumerable: true }, duoEndLine: { get: () => duoEndLine, enumerable: true } });
 },
 "src/missions/lari.js": function(__exp, __req){
 // Misi Lari Super Mars: Mars berlari sendiri di jalan Kota Jeruk menuju garis finis tempat Super L menunggu.
@@ -14772,7 +14941,13 @@ function drop(g){
 function bake(g, game){
   g.__queued = false;
   if (!g.active || g.__gc || g.__noCache || g.__len !== g.commandBuffer.length) return;
-  const b = bounds(g.commandBuffer), W = game.scale.width, H = game.scale.height;
+  let b = bounds(g.commandBuffer);
+  const W = game.scale.width, H = game.scale.height;
+  // Latar yang diam di layar (tidak di wadah, tidak bergerak): bagian di luar layar tidak pernah terlihat, jadi dipotong.
+  if (b && !g.parentContainer && g.scaleX === 1 && g.scaleY === 1 && g.rotation === 0 && !g.scene.tweens.isTweening(g)){
+    const x0 = Math.max(b.x, -g.x - 2), y0 = Math.max(b.y, -g.y - 2), x1 = Math.min(b.x + b.w, W - g.x + 2), y1 = Math.min(b.y + b.h, H - g.y + 2);
+    b = x1 > x0 && y1 > y0 ? { x: Math.floor(x0), y: Math.floor(y0), w: Math.ceil(x1 - x0), h: Math.ceil(y1 - y0) } : null;
+  }
   if (!b || b.w < 2 || b.h < 2 || b.w > 4096 || b.h > 4096 || b.w * b.h > W * H * 1.3){ g.__noCache = true; stats.skipped++; return; }
   const key = "gc_" + (N++);
   const dt = game.textures.addDynamicTexture(key, b.w, b.h);
@@ -14812,16 +14987,20 @@ function installGraphicsCache(game, off){
   P.renderWebGL = function(renderer, src, camera, parentMatrix){
     const c = !src.__baking && fresh(src);
     if (!c){ watch(src); return rW.call(this, renderer, src, camera, parentMatrix); }
-    camera.addToRenderList(src);
-    sync(src, c.img);
-    c.img.pipeline.batchSprite(c.img, camera, parentMatrix);
+    try {
+      sync(src, c.img);
+      c.img.pipeline.batchSprite(c.img, camera, parentMatrix);
+      camera.addToRenderList(src);
+    } catch (e){ OFF = true; drop(src); src.__noCache = true; return rW.call(this, renderer, src, camera, parentMatrix); }
   };
   P.renderCanvas = function(renderer, src, camera, parentMatrix){
     const c = !src.__baking && fresh(src);
     if (!c){ watch(src); return rC.call(this, renderer, src, camera, parentMatrix); }
-    camera.addToRenderList(src);
-    sync(src, c.img);
-    renderer.batchSprite(c.img, c.img.frame, camera, parentMatrix);
+    try {
+      sync(src, c.img);
+      renderer.batchSprite(c.img, c.img.frame, camera, parentMatrix);
+      camera.addToRenderList(src);
+    } catch (e){ OFF = true; drop(src); src.__noCache = true; return rC.call(this, renderer, src, camera, parentMatrix); }
   };
   P.clear = function(){
     if (this.__gc){ drop(this); if ((this.__bakes || 0) >= MAX_REBAKE) this.__noCache = true; }
