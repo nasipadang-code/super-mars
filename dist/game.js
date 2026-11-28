@@ -849,7 +849,8 @@ Object.defineProperties(__exp, { MISSIONS: { get: () => MISSIONS, enumerable: tr
 "src/core/difficulty.js": function(__exp, __req){
 // Tingkat kesulitan adaptif. Murni logika supaya bisa diuji di node.
 // Aturan GDD: 3 keberhasilan beruntun -> naik satu tingkat; 2 kegagalan beruntun -> turun satu tingkat.
-const MIN_TIER = 1, MAX_TIER = 5;
+const MIN_TIER = 1;
+const MAX_TIER = 5;
 
 function createTracker(tier){
   return { tier: clamp(tier || 1), wins: 0, fails: 0 };
@@ -874,7 +875,7 @@ function clamp(t){
   return Math.max(MIN_TIER, Math.min(MAX_TIER, t));
 }
 
-Object.defineProperties(__exp, { MIN_TIER: { get: () => MIN_TIER, enumerable: true }, createTracker: { get: () => createTracker, enumerable: true }, record: { get: () => record, enumerable: true }, clamp: { get: () => clamp, enumerable: true } });
+Object.defineProperties(__exp, { MIN_TIER: { get: () => MIN_TIER, enumerable: true }, MAX_TIER: { get: () => MAX_TIER, enumerable: true }, createTracker: { get: () => createTracker, enumerable: true }, record: { get: () => record, enumerable: true }, clamp: { get: () => clamp, enumerable: true } });
 },
 "src/core/levels.js": function(__exp, __req){
 // Level per permainan: 10 level, terbuka satu per satu. Murni logika supaya bisa diuji di node.
@@ -3829,9 +3830,11 @@ Object.defineProperties(__exp, { nextGoal: { get: () => nextGoal, enumerable: tr
 // sesudahnya satu tempat baru terbuka setiap OPEN_EVERY bintang, supaya selalu ada yang dinanti.
 const { MISSIONS } = __req("src/core/save.js");
 
-const OPEN_START = 8, OPEN_EVERY = 5;
+const OPEN_START = 8;
+const OPEN_EVERY = 5;
 const CHEST_EVERY = 8;
-const BOSS_FIRST = 20, BOSS_NEXT = 20;
+const BOSS_FIRST = 20;
+const BOSS_NEXT = 20;
 
 const played = (d, m) => (d.wins[m] || 0) > 0 || (d.levels[m] || []).some(v => v > 0);
 const openCount = d => Math.min(MISSIONS.length, OPEN_START + Math.floor(d.stars / OPEN_EVERY));
@@ -3853,7 +3856,7 @@ const chestProgress = d => (d.stars % CHEST_EVERY) / CHEST_EVERY;
 const bossNeed = d => BOSS_FIRST + (d.boss || 0) * BOSS_NEXT;
 const bossReady = d => d.stars >= bossNeed(d);
 
-Object.defineProperties(__exp, { OPEN_START: { get: () => OPEN_START, enumerable: true }, CHEST_EVERY: { get: () => CHEST_EVERY, enumerable: true }, BOSS_FIRST: { get: () => BOSS_FIRST, enumerable: true }, played: { get: () => played, enumerable: true }, openCount: { get: () => openCount, enumerable: true }, isOpen: { get: () => isOpen, enumerable: true }, starsNeed: { get: () => starsNeed, enumerable: true }, openSet: { get: () => openSet, enumerable: true }, chestsEarned: { get: () => chestsEarned, enumerable: true }, chestsReady: { get: () => chestsReady, enumerable: true }, chestProgress: { get: () => chestProgress, enumerable: true }, bossNeed: { get: () => bossNeed, enumerable: true }, bossReady: { get: () => bossReady, enumerable: true } });
+Object.defineProperties(__exp, { OPEN_START: { get: () => OPEN_START, enumerable: true }, OPEN_EVERY: { get: () => OPEN_EVERY, enumerable: true }, CHEST_EVERY: { get: () => CHEST_EVERY, enumerable: true }, BOSS_FIRST: { get: () => BOSS_FIRST, enumerable: true }, BOSS_NEXT: { get: () => BOSS_NEXT, enumerable: true }, played: { get: () => played, enumerable: true }, openCount: { get: () => openCount, enumerable: true }, isOpen: { get: () => isOpen, enumerable: true }, starsNeed: { get: () => starsNeed, enumerable: true }, openSet: { get: () => openSet, enumerable: true }, chestsEarned: { get: () => chestsEarned, enumerable: true }, chestsReady: { get: () => chestsReady, enumerable: true }, chestProgress: { get: () => chestProgress, enumerable: true }, bossNeed: { get: () => bossNeed, enumerable: true }, bossReady: { get: () => bossReady, enumerable: true } });
 },
 "src/core/bosses.js": function(__exp, __req){
 // Galeri bos mini yang datang bergiliran setiap 20 bintang: Awan Cemberut, Raja Nyamuk, Robot Karat (lalu kembali, lebih kuat).

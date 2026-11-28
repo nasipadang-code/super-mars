@@ -19,6 +19,9 @@ function add(file){
     const binds = names.split(",").map(s => s.trim()).filter(Boolean).map(s => s.replace(/\s+as\s+/, ": ")).join(", ");
     return `const { ${binds} } = __req(${JSON.stringify(dep)});`;
   });
+  // Satu nama per baris export: "export const A = 1, B = 2;" hanya akan mengekspor A, jadi ditolak.
+  const multi = src.match(/^export (const|let) [A-Za-z_$][\w$]* = [^;(\[{]*, [A-Za-z_$][\w$]* =.*$/m);
+  if (multi) throw new Error("satu export per baris, pisahkan: " + multi[0] + " di " + id);
   src = src.replace(/^export (const|let|function|class) ([A-Za-z_$][\w$]*)/gm, (_, kind, name) => { exportsList.push(name); return `${kind} ${name}`; });
   if (/^\s*(import|export)\b/m.test(src)) throw new Error("bentuk import/export tidak dikenal di " + id);
   const getters = exportsList.map(n => `${n}: { get: () => ${n}, enumerable: true }`).join(", ");

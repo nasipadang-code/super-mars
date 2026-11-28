@@ -3,9 +3,11 @@
 // sesudahnya satu tempat baru terbuka setiap OPEN_EVERY bintang, supaya selalu ada yang dinanti.
 import { MISSIONS } from "./save.js";
 
-export const OPEN_START = 8, OPEN_EVERY = 5;
+export const OPEN_START = 8;
+export const OPEN_EVERY = 5;
 export const CHEST_EVERY = 8;
-export const BOSS_FIRST = 20, BOSS_NEXT = 20;
+export const BOSS_FIRST = 20;
+export const BOSS_NEXT = 20;
 
 export const played = (d, m) => (d.wins[m] || 0) > 0 || (d.levels[m] || []).some(v => v > 0);
 export const openCount = d => Math.min(MISSIONS.length, OPEN_START + Math.floor(d.stars / OPEN_EVERY));

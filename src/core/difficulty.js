@@ -1,6 +1,7 @@
 // Tingkat kesulitan adaptif. Murni logika supaya bisa diuji di node.
 // Aturan GDD: 3 keberhasilan beruntun -> naik satu tingkat; 2 kegagalan beruntun -> turun satu tingkat.
-export const MIN_TIER = 1, MAX_TIER = 5;
+export const MIN_TIER = 1;
+export const MAX_TIER = 5;
 
 export function createTracker(tier){
   return { tier: clamp(tier || 1), wins: 0, fails: 0 };
