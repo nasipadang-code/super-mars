@@ -50,7 +50,7 @@ const size = () => ({ w: Math.max(320, window.innerWidth), h: Math.max(320, wind
 const s = size();
 
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: Q.get("gl") === "1" ? Phaser.WEBGL : Q.get("gl") === "0" ? Phaser.CANVAS : Phaser.AUTO,
   parent: "game",
   backgroundColor: "#E6F7FF",
   width: Math.round(s.w * DPR),
