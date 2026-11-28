@@ -195,12 +195,12 @@ export function profiler(game){
   setTimeout(async () => {
     const s = game.scene.getScenes(true)[0];
     const top = s.children.list.slice();
-    const types = {}; let gcmd = 0; const gs = [];
-    walk(top, o => { types[o.type] = (types[o.type] || 0) + 1; if (o.type === "Graphics"){ gcmd += o.commandBuffer.length; gs.push(o); } });
+    const types = {}; let gcmd = 0, live = 0, baked = 0; const gs = [];
+    walk(top, o => { types[o.type] = (types[o.type] || 0) + 1; if (o.type === "Graphics"){ gcmd += o.commandBuffer.length; gs.push(o); if (o.__gc) baked++; else if (o.visible) live += o.commandBuffer.length; } });
     say(`layar=${s.scene.key} ${game.renderer.type === 2 ? "webgl" : "canvas"} kanvas=${game.scale.width}x${game.scale.height} tween=${s.tweens.getTweens().length} timer=${s.time.getAllEvents ? s.time.getAllEvents().length : "?"} ringan=${!!window.__lite}`);
     say("jenis: " + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + "=" + v).join(" "));
-    say(`perintah Graphics total=${gcmd} di ${gs.length} Graphics`);
-    gs.sort((a, b) => b.commandBuffer.length - a.commandBuffer.length).slice(0, 10).forEach(g => say(`  G cmd=${g.commandBuffer.length} d=${g.depth} xy=${Math.round(g.x)},${Math.round(g.y)} di=${g.parentContainer ? "wadah" : "atas"} tampak=${g.visible}`));
+    say(`perintah Graphics total=${gcmd} di ${gs.length} Graphics; dipotret=${baked}; masih digambar ulang tiap bingkai=${live} perintah`);
+    gs.sort((a, b) => b.commandBuffer.length - a.commandBuffer.length).slice(0, 10).forEach(g => say(`  G cmd=${g.commandBuffer.length}${g.__gc ? " [potret]" : g.__noCache ? " [tidak]" : ""} d=${g.depth} xy=${Math.round(g.x)},${Math.round(g.y)} di=${g.parentContainer ? "wadah" : "atas"} tampak=${g.visible}`));
     const base = await frames(90);
     say(`dasar: gambar=${base.r.toFixed(2)}ms hitung=${base.u.toFixed(2)}ms`);
     const groups = { Graphics: o => o.type === "Graphics", Teks: o => o.type === "Text", Bentuk: o => ["Arc", "Star", "Triangle", "Rectangle", "Ellipse", "Polygon"].includes(o.type), Gambar: o => o.type === "Image" || o.type === "Sprite" };
