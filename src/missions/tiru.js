@@ -44,7 +44,7 @@ export function poseTextures(scene){
   for (const m in POSE){
     const key = "tiruPose_" + m;
     if (scene.textures.exists(key)) continue;
-    const P = POSE[m], c = rig(scene, "kid", 0, 0, S * 0.7, "happy"), p = c.parts;
+    const P = POSE[m], c = rig(scene, "kid", 0, 0, S * 0.7, "happy", { plain: true }), p = c.parts;
     c.fidget = false;
     p.armL.angle = P.aL; p.armR.angle = P.aR; p.legL.angle = P.rL; p.legR.angle = P.rR;
     p.legL.scaleY = p.legL.bs * (1 - P.lL); p.legR.scaleY = p.legR.bs * (1 - P.lR);

@@ -79,7 +79,7 @@ import("../src/core/adventure.js").then(A => {
   d.stars = 10; assert.equal(A.openCount(d), 10);
   d.stars = 999; assert.equal(A.openCount(d), MISSIONS.length);
   const e = DEFAULTS(); e.stars = 17; assert.equal(A.chestsReady(e), 2); e.chests = 2; assert.equal(A.chestsReady(e), 0);
-  assert.ok(!A.bossReady({ stars: 19, boss: 0 })); assert.ok(A.bossReady({ stars: 20, boss: 0 })); assert.ok(!A.bossReady({ stars: 40, boss: 1 }));
+  assert.ok(!A.bossReady({ stars: 19, boss: 0 })); assert.ok(A.bossReady({ stars: 20, boss: 0 })); assert.ok(!A.bossReady({ stars: 39, boss: 1 })); assert.ok(A.bossReady({ stars: 40, boss: 1 }));
   const s2 = sanitize({ hat: 3, openSeen: ["nyamuk", "xxx", "bola"], chests: 2 });
   assert.equal(s2.hat, 3); assert.deepEqual(s2.openSeen, ["nyamuk", "bola"]); assert.equal(sanitize({}).openSeen, null);
   console.log("petualangan ok");

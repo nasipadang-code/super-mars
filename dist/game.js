@@ -337,6 +337,28 @@ const KID_PARTS = {
   kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace), kidHeadNo: kidHeadPart(kidNoFace)
 };
 
+// ---------- Warna jubah ----------
+// Jubah pahlawan bisa diganti warnanya di lemari baju. Setiap warna jadi tekstur sendiri (kidCape_<k>, marsCape_<k>)
+// dengan gradasi SVG, supaya tetap tampak lembut dan bergaris tepi seperti jubah asli.
+const CAPE_COLORS = {
+  oranye:    ["#FFA640", "#E0610A"],
+  merah:     ["#FF7A7A", "#D93A3A"],
+  merahMuda: ["#FFB3CB", "#F06A96"],
+  ungu:      ["#C9A5FF", "#8455D9"],
+  biru:      ["#8ED8FF", "#2F7BEA"],
+  hijau:     ["#A8E98F", "#3F9E3A"],
+  emas:      ["#FFF1A8", "#FFD23F", "#D99A00"],
+  pelangi:   ["#FF5A5A", "#FF8A1F", "#FFD23F", "#7ED36B", "#5BC0F8", "#A879F0"]
+};
+const capeDefs = (id, cols) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${cols.map((c, i) => `<stop offset="${(i / (cols.length - 1)).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>`;
+const capeShine = (k, kid) => k === "emas" ? (kid
+  ? `<path d="M60 150 l5 10 11 1 -8 7 3 11 -11 -6 -10 6 3 -11 -8 -7 11 -1 z M96 196 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1 z" fill="#fff" opacity="0.85"/>`
+  : `<path d="M70 150 l5 10 11 1 -8 7 3 11 -11 -6 -10 6 3 -11 -8 -7 11 -1 z M124 186 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1 z" fill="#fff" opacity="0.85"/>`) : "";
+const CAPE_PARTS = Object.fromEntries(Object.entries(CAPE_COLORS).flatMap(([k, cols]) => [
+  [`kidCape_${k}`, part(14, 114, 132, 136, `${capeDefs("kc_" + k, cols)}<path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kc_${k})" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>${capeShine(k, true)}`)],
+  [`marsCape_${k}`, part(16, 106, 170, 144, `${capeDefs("mc_" + k, cols)}<path d="M58 128 Q100 112 142 128 L176 226 Q100 246 24 226 Z" fill="url(#mc_${k})" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>${capeShine(k, false)}`)]
+]));
+
 // ---------- Nyamuk dan kupu-kupu ----------
 function mosquito(eyes, tint){
   const body = tint || "#6E5BA8";
@@ -488,7 +510,7 @@ const ART = {
   iconCheck:   { w: 100, h: 100, svg: ICONS.check },
   iconZzz:     { w: 100, h: 100, svg: ICONS.zzz },
   crane:       { w: 160, h: 160, svg: ICONS.crane },
-  ...MARS_PARTS, ...KID_PARTS, ...ART2,
+  ...MARS_PARTS, ...KID_PARTS, ...CAPE_PARTS, ...ART2,
   ...Object.fromEntries(Object.entries(CRATE_EYES).map(([k, v]) => [k, { w: 64, h: 32, svg: v }]))
 };
 
@@ -515,7 +537,7 @@ function loadArt(scene, scale){
   })));
 }
 
-Object.defineProperties(__exp, { PALETTE: { get: () => PALETTE, enumerable: true }, ART: { get: () => ART, enumerable: true }, svgUrl: { get: () => svgUrl, enumerable: true }, loadArt: { get: () => loadArt, enumerable: true } });
+Object.defineProperties(__exp, { PALETTE: { get: () => PALETTE, enumerable: true }, CAPE_COLORS: { get: () => CAPE_COLORS, enumerable: true }, ART: { get: () => ART, enumerable: true }, svgUrl: { get: () => svgUrl, enumerable: true }, loadArt: { get: () => loadArt, enumerable: true } });
 },
 "src/core/art2.js": function(__exp, __req){
 // Gambar untuk enam misi baru (balon, bebek, buah, kereta, awan petir, kucing pelanggan, rumah misi).
@@ -750,6 +772,7 @@ const DEFAULTS = () => ({
   boss: 0,
   best: {},
   hat: 0,          // topi yang dipakai (0 = tanpa topi, n = topi ke n-1 di hats.js)
+  cape: 0,         // warna jubah (indeks di capes.js; 0 = oranye)
   openSeen: null   // tempat bermain yang sudah anak lihat terbuka (null = belum dicatat; diisi diam-diam pertama kali)
 });
 
@@ -778,6 +801,7 @@ function sanitize(raw){
   d.chests = Math.min(n(raw.chests), 999);
   d.boss = Math.min(n(raw.boss), 999);
   d.hat = Math.min(n(raw.hat), 20);
+  d.cape = Math.min(n(raw.cape), 20);
   if (Array.isArray(raw.openSeen)) d.openSeen = MISSIONS.filter(m => raw.openSeen.includes(m));
   if (raw.best && typeof raw.best === "object") for (const [k, v] of Object.entries(raw.best).slice(0, 400)) if (/^[a-z]+\d{1,2}[a-z]?$/.test(k) && n(v) > 0) d.best[k] = Math.min(n(v), 9999);
   return d;
@@ -1558,7 +1582,7 @@ Object.defineProperties(__exp, { params: { get: () => params, enumerable: true }
 },
 "src/scenes/title.js": function(__exp, __req){
 const { tickle } = __req("src/core/tickle.js");
-const { wearHat } = __req("src/core/hats.js");
+const { wearHat, takeOff } = __req("src/core/hats.js");
 const { unit, sky, fit, text, COLOR, onResize, burst } = __req("src/core/ui.js");
 const { unlock, setPrefs, startMusic, speak, sfx } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
@@ -1645,7 +1669,7 @@ class Title extends Phaser.Scene {
     wearHat(this, chosen);
     const pickOrTickle = (c, other, t, snd) => {
       this.__partyTap = this.time.now;
-      if (choose(c)){ other.setHat(null); wearHat(this, c); spin(c, snd); }
+      if (choose(c)){ takeOff(other); wearHat(this, c); spin(c, snd); }
       else t();
     };
     mars.on("pointerdown", () => pickOrTickle(mars, kid, tm, () => sfx.meow()));
@@ -1797,6 +1821,9 @@ Object.defineProperties(__exp, { tickle: { get: () => tickle, enumerable: true }
 const { ART } = __req("src/core/art.js");
 const { unit, COLOR, text } = __req("src/core/ui.js");
 const { sfx } = __req("src/core/audio.js");
+const { capeKey } = __req("src/core/capes.js");
+const { wearHat } = __req("src/core/hats.js");
+const { heroType } = __req("src/core/hero.js");
 
 const TAU = Math.PI * 2;
 
@@ -1834,7 +1861,7 @@ const RIGS = {
 
 // Membuat tokoh di (x, y) = titik di bawah kaki, setinggi h piksel.
 // Hasilnya Container dengan: setFace / setTexture (nama lama tetap bisa dipakai), jump, react, lookAt, hitArea.
-function rig(scene, type, x, y, h, face = "idle"){
+function rig(scene, type, x, y, h, face = "idle", opts = {}){
   const R = RIGS[type];
   const c = scene.add.container(x, y);
   const p = {};
@@ -1863,6 +1890,13 @@ function rig(scene, type, x, y, h, face = "idle"){
     if (c.hat) c.hat.destroy();
     c.hat = hat;
     if (hat){ hat.setScale(R.hat.s); c.addAt(hat, c.getIndex(p.head) + 1); }
+    return c;
+  };
+  // Warna jubah (lihat capes.js): ganti tekstur jubah; ukuran dan titik putarnya sama untuk semua warna.
+  c.setCape = i => {
+    if (!p.cape) return c;
+    const k = capeKey(type, i || 0);
+    p.cape.setTexture(scene.textures.exists(k) ? k : capeKey(type, 0));
     return c;
   };
 
@@ -2144,6 +2178,9 @@ function rig(scene, type, x, y, h, face = "idle"){
       return true;
     }
   };
+  // Pahlawan selalu memakai topi dan jubah pilihan anak, di semua game dan layar hadiah.
+  // opts.plain: tokoh polos (misalnya untuk membuat gambar pose di tombol).
+  if (!opts.plain && type === heroType(scene) && scene.game) wearHat(scene, c);
   return c;
 }
 
@@ -2342,10 +2379,104 @@ function wipeIn(scene){
 
 Object.defineProperties(__exp, { rig: { get: () => rig, enumerable: true }, dust: { get: () => dust, enumerable: true }, sparkle: { get: () => sparkle, enumerable: true }, dizzy: { get: () => dizzy, enumerable: true }, sweat: { get: () => sweat, enumerable: true }, impact: { get: () => impact, enumerable: true }, ring: { get: () => ring, enumerable: true }, popNumber: { get: () => popNumber, enumerable: true }, sway: { get: () => sway, enumerable: true }, breathe: { get: () => breathe, enumerable: true }, grass: { get: () => grass, enumerable: true }, bird: { get: () => bird, enumerable: true }, leaves: { get: () => leaves, enumerable: true }, drifting: { get: () => drifting, enumerable: true }, goTo: { get: () => goTo, enumerable: true }, wipeIn: { get: () => wipeIn, enumerable: true } });
 },
+"src/core/capes.js": function(__exp, __req){
+// Warna jubah pahlawan. Enam warna bebas dipilih sejak awal; dua jubah istimewa didapat dari bos:
+// jubah emas dari Raja Nyamuk (bos ke-2) dan jubah pelangi dari Robot Karat (bos ke-3).
+// Teksturnya dibuat di art.js (kidCape_<key>, marsCape_<key>). Simpanan: d.cape = indeks jubah yang dipakai.
+const { data, saveNow } = __req("src/core/progress.js");
+
+const CAPES = [
+  { key: "oranye", name: "jubah oranye", col: 0xFF8A1F },
+  { key: "merah", name: "jubah merah", col: 0xFF5A5A },
+  { key: "merahMuda", name: "jubah merah muda", col: 0xFF8FB1 },
+  { key: "ungu", name: "jubah ungu", col: 0xA879F0 },
+  { key: "biru", name: "jubah biru", col: 0x2F7BEA },
+  { key: "hijau", name: "jubah hijau", col: 0x4FA84A },
+  { key: "emas", name: "jubah emas", col: 0xFFD23F, boss: 2 },
+  { key: "pelangi", name: "jubah pelangi", col: 0x7ED36B, boss: 3 }
+];
+// boss: jumlah bos yang harus dikalahkan dulu (d.boss).
+const ownedCapes = d => CAPES.map((c, i) => i).filter(i => !CAPES[i].boss || (d.boss || 0) >= CAPES[i].boss);
+const wornCape = game => { const d = data(game); const i = d && Number.isInteger(d.cape) ? d.cape : 0; return d && ownedCapes(d).includes(i) ? i : 0; };
+function setCape(game, i){ const d = data(game); d.cape = i; saveNow(game); }
+const capeKey = (type, i) => (type === "kid" ? "kidCape" : "marsCape") + (i > 0 ? "_" + CAPES[i].key : "");
+
+Object.defineProperties(__exp, { CAPES: { get: () => CAPES, enumerable: true }, ownedCapes: { get: () => ownedCapes, enumerable: true }, wornCape: { get: () => wornCape, enumerable: true }, setCape: { get: () => setCape, enumerable: true }, capeKey: { get: () => capeKey, enumerable: true } });
+},
+"src/core/progress.js": function(__exp, __req){
+// Menyimpan hasil satu ronde: bintang, tingkat kesulitan adaptif, dan jumlah kemenangan.
+const { save, unlockedDecor } = __req("src/core/save.js");
+const { createTracker, record } = __req("src/core/difficulty.js");
+const { stickerCount } = __req("src/core/stickers.js");
+const { recordLevel, unlockedLevel, tierOfLevel, paramsFor } = __req("src/core/levels.js");
+
+function data(game){ return game.registry.get("save"); }
+
+// result: "win" | "fail" | "ok" (ok = tidak mengubah tingkat). stars: 1 sampai 3.
+function finishRound(game, mission, stars, result){
+  const d = data(game);
+  const L = playLevel(game, mission);
+  const before = unlockedDecor(d.stars), stickersBefore = stickerCount(d.levels);
+  // Anak kecil tidak boleh terjebak: kalau level yang sama belum berhasil dua kali berturut-turut, yang kedua dihitung lulus.
+  const fails = game.registry.get("fails") || {}, key = mission + L;
+  let res = result;
+  if (result === "fail"){ fails[key] = (fails[key] || 0) + 1; if (fails[key] >= 2){ res = "ok"; fails[key] = 0; } }
+  else fails[key] = 0;
+  game.registry.set("fails", fails);
+  const unlocked = recordLevel(d.levels[mission], L, stars, res);
+  // Tingkat ikut level tertinggi yang terbuka (dipakai simpanan lama dan uji).
+  d.tiers[mission] = tierOfLevel(unlockedLevel(d.levels[mission]));
+  d.stars += stars;
+  d.wins[mission] += 1;
+  // Mode Jagoan: catat waktu ronde dan rekor pribadi per level (detik, makin cepat makin baik).
+  const st = game.registry.get("roundStart");
+  game.registry.set("lastRecord", null);
+  if (mode(d) === "jagoan" && st && st.mission === mission && timed(mission)){
+    const secs = Math.max(1, Math.round((Date.now() - st.t) / 1000)), key = mission + L, best = d.best[key] || 0;
+    const record = res !== "fail" && (!best || secs < best);
+    if (record) d.best[key] = secs;
+    game.registry.set("lastRecord", { mission, level: L, secs, best, record });
+  }
+  save(d);
+  return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before,
+    newSticker: stickerCount(d.levels) > stickersBefore ? stickersBefore : -1 };
+}
+
+// Level yang sedang dimainkan: yang dipilih di peta level, atau level terbaru yang terbuka.
+function playLevel(game, mission){
+  const p = game.registry.get("play"), d = data(game);
+  const top = unlockedLevel(d.levels[mission]);
+  const L = p && p.mission === mission ? p.level : top;
+  return Math.max(1, Math.min(top, L | 0 || 1));
+}
+
+// Dipanggil di awal setiap misi: tentukan level, tingkat, dan parameternya.
+function setupLevel(scene, mission, TIERS, step){
+  const L = playLevel(scene.game, mission);
+  scene.game.registry.set("play", { mission, level: L });
+  scene.game.registry.set("roundStart", { mission, t: Date.now() });
+  // Mode tantangan dari area orang tua: Kecil memakai aturan dua level lebih mudah, Jagoan dua level lebih sulit.
+  const eff = Math.max(1, Math.min(10, L + MODE_SHIFT[mode(data(scene.game))]));
+  const { tier, P } = paramsFor(TIERS, eff, step);
+  scene.level = L; scene.tier = tier; scene.P = P;
+  return P;
+}
+
+const MODE_SHIFT = { kecil: -2, biasa: 0, jagoan: 2 };
+const mode = d => (d && d.settings && MODE_SHIFT[d.settings.mode] !== undefined) ? d.settings.mode : "biasa";
+const modeOf = game => mode(data(game));
+// Permainan kreatif (mewarnai, menggambar) tidak diberi stopwatch.
+const timed = m => m !== "warna" && m !== "gambar";
+
+function saveNow(game){ save(data(game)); }
+
+Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, playLevel: { get: () => playLevel, enumerable: true }, setupLevel: { get: () => setupLevel, enumerable: true }, MODE_SHIFT: { get: () => MODE_SHIFT, enumerable: true }, mode: { get: () => mode, enumerable: true }, modeOf: { get: () => modeOf, enumerable: true }, timed: { get: () => timed, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
+},
 "src/core/hats.js": function(__exp, __req){
 // Topi hadiah dari peti harta. Digambar sendiri dengan Graphics dalam satuan tokoh (tinggi tokoh = 250),
 // titik (0,0) = dasar topi di puncak kepala. Beberapa topi punya bagian yang bergerak (baling-baling, telinga kelinci).
 const { data, saveNow } = __req("src/core/progress.js");
+const { wornCape } = __req("src/core/capes.js");
 
 const L = 0x2B2350, W5 = 5;
 const HATS = [
@@ -2466,83 +2597,17 @@ function hatIcon(scene, idx, h){
   return c;
 }
 
-// Pasang topi yang sedang dipakai ke tokoh pahlawan (kalau ada).
+// Pasang baju pahlawan yang sedang dipakai: topi (kalau ada) dan warna jubah. Dipanggil otomatis oleh rig() untuk pahlawan.
 function wearHat(scene, c){
   const i = wornHat(scene.game);
   c.setHat(i >= 0 ? drawHat(scene, i) : null);
+  if (c.setCape) c.setCape(wornCape(scene.game));
   return i;
 }
+// Lepas semua (untuk tokoh yang bukan pahlawan, misalnya setelah anak mengganti pahlawan di Home).
+function takeOff(c){ c.setHat(null); if (c.setCape) c.setCape(0); }
 
-Object.defineProperties(__exp, { HATS: { get: () => HATS, enumerable: true }, ownedHats: { get: () => ownedHats, enumerable: true }, hatFromChest: { get: () => hatFromChest, enumerable: true }, wornHat: { get: () => wornHat, enumerable: true }, setWorn: { get: () => setWorn, enumerable: true }, nextHat: { get: () => nextHat, enumerable: true }, drawHat: { get: () => drawHat, enumerable: true }, hatIcon: { get: () => hatIcon, enumerable: true }, wearHat: { get: () => wearHat, enumerable: true } });
-},
-"src/core/progress.js": function(__exp, __req){
-// Menyimpan hasil satu ronde: bintang, tingkat kesulitan adaptif, dan jumlah kemenangan.
-const { save, unlockedDecor } = __req("src/core/save.js");
-const { createTracker, record } = __req("src/core/difficulty.js");
-const { stickerCount } = __req("src/core/stickers.js");
-const { recordLevel, unlockedLevel, tierOfLevel, paramsFor } = __req("src/core/levels.js");
-
-function data(game){ return game.registry.get("save"); }
-
-// result: "win" | "fail" | "ok" (ok = tidak mengubah tingkat). stars: 1 sampai 3.
-function finishRound(game, mission, stars, result){
-  const d = data(game);
-  const L = playLevel(game, mission);
-  const before = unlockedDecor(d.stars), stickersBefore = stickerCount(d.levels);
-  // Anak kecil tidak boleh terjebak: kalau level yang sama belum berhasil dua kali berturut-turut, yang kedua dihitung lulus.
-  const fails = game.registry.get("fails") || {}, key = mission + L;
-  let res = result;
-  if (result === "fail"){ fails[key] = (fails[key] || 0) + 1; if (fails[key] >= 2){ res = "ok"; fails[key] = 0; } }
-  else fails[key] = 0;
-  game.registry.set("fails", fails);
-  const unlocked = recordLevel(d.levels[mission], L, stars, res);
-  // Tingkat ikut level tertinggi yang terbuka (dipakai simpanan lama dan uji).
-  d.tiers[mission] = tierOfLevel(unlockedLevel(d.levels[mission]));
-  d.stars += stars;
-  d.wins[mission] += 1;
-  // Mode Jagoan: catat waktu ronde dan rekor pribadi per level (detik, makin cepat makin baik).
-  const st = game.registry.get("roundStart");
-  game.registry.set("lastRecord", null);
-  if (mode(d) === "jagoan" && st && st.mission === mission && timed(mission)){
-    const secs = Math.max(1, Math.round((Date.now() - st.t) / 1000)), key = mission + L, best = d.best[key] || 0;
-    const record = res !== "fail" && (!best || secs < best);
-    if (record) d.best[key] = secs;
-    game.registry.set("lastRecord", { mission, level: L, secs, best, record });
-  }
-  save(d);
-  return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before,
-    newSticker: stickerCount(d.levels) > stickersBefore ? stickersBefore : -1 };
-}
-
-// Level yang sedang dimainkan: yang dipilih di peta level, atau level terbaru yang terbuka.
-function playLevel(game, mission){
-  const p = game.registry.get("play"), d = data(game);
-  const top = unlockedLevel(d.levels[mission]);
-  const L = p && p.mission === mission ? p.level : top;
-  return Math.max(1, Math.min(top, L | 0 || 1));
-}
-
-// Dipanggil di awal setiap misi: tentukan level, tingkat, dan parameternya.
-function setupLevel(scene, mission, TIERS, step){
-  const L = playLevel(scene.game, mission);
-  scene.game.registry.set("play", { mission, level: L });
-  scene.game.registry.set("roundStart", { mission, t: Date.now() });
-  // Mode tantangan dari area orang tua: Kecil memakai aturan dua level lebih mudah, Jagoan dua level lebih sulit.
-  const eff = Math.max(1, Math.min(10, L + MODE_SHIFT[mode(data(scene.game))]));
-  const { tier, P } = paramsFor(TIERS, eff, step);
-  scene.level = L; scene.tier = tier; scene.P = P;
-  return P;
-}
-
-const MODE_SHIFT = { kecil: -2, biasa: 0, jagoan: 2 };
-const mode = d => (d && d.settings && MODE_SHIFT[d.settings.mode] !== undefined) ? d.settings.mode : "biasa";
-const modeOf = game => mode(data(game));
-// Permainan kreatif (mewarnai, menggambar) tidak diberi stopwatch.
-const timed = m => m !== "warna" && m !== "gambar";
-
-function saveNow(game){ save(data(game)); }
-
-Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, playLevel: { get: () => playLevel, enumerable: true }, setupLevel: { get: () => setupLevel, enumerable: true }, MODE_SHIFT: { get: () => MODE_SHIFT, enumerable: true }, mode: { get: () => mode, enumerable: true }, modeOf: { get: () => modeOf, enumerable: true }, timed: { get: () => timed, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
+Object.defineProperties(__exp, { HATS: { get: () => HATS, enumerable: true }, ownedHats: { get: () => ownedHats, enumerable: true }, hatFromChest: { get: () => hatFromChest, enumerable: true }, wornHat: { get: () => wornHat, enumerable: true }, setWorn: { get: () => setWorn, enumerable: true }, nextHat: { get: () => nextHat, enumerable: true }, drawHat: { get: () => drawHat, enumerable: true }, hatIcon: { get: () => hatIcon, enumerable: true }, wearHat: { get: () => wearHat, enumerable: true }, takeOff: { get: () => takeOff, enumerable: true } });
 },
 "src/core/hero.js": function(__exp, __req){
 // Jagoan yang dimainkan anak: Super Mars (kucing) atau Super L. Dipilih di Home, tersimpan di perangkat.
@@ -4359,7 +4424,7 @@ const { MISSIONS } = __req("src/core/save.js");
 
 const OPEN_START = 8, OPEN_EVERY = 5;
 const CHEST_EVERY = 8;
-const BOSS_FIRST = 20, BOSS_NEXT = 25;
+const BOSS_FIRST = 20, BOSS_NEXT = 20;
 
 const played = (d, m) => (d.wins[m] || 0) > 0 || (d.levels[m] || []).some(v => v > 0);
 const openCount = d => Math.min(MISSIONS.length, OPEN_START + Math.floor(d.stars / OPEN_EVERY));
@@ -4377,7 +4442,7 @@ const chestsEarned = d => Math.floor(d.stars / CHEST_EVERY);
 const chestsReady = d => Math.max(0, chestsEarned(d) - (d.chests || 0));
 const chestProgress = d => (d.stars % CHEST_EVERY) / CHEST_EVERY;
 
-// Bos mini Awan Cemberut: muncul pertama kali di BOSS_FIRST bintang, lalu kembali setiap BOSS_NEXT bintang lebih kuat.
+// Bos mini bergiliran (Awan Cemberut, Raja Nyamuk, Robot Karat): bos pertama di BOSS_FIRST bintang, lalu bos baru setiap BOSS_NEXT bintang.
 const bossNeed = d => BOSS_FIRST + (d.boss || 0) * BOSS_NEXT;
 const bossReady = d => d.stars >= bossNeed(d);
 
@@ -4395,7 +4460,7 @@ const { MISSIONS } = __req("src/core/save.js");
 const { chestsReady, chestProgress, CHEST_EVERY, bossReady, bossNeed } = __req("src/core/adventure.js");
 const { HATS, hatFromChest, ownedHats, wornHat, nextHat, setWorn, drawHat, hatIcon, wearHat } = __req("src/core/hats.js");
 const { sunburst, popper, confettiRain } = __req("src/core/party.js");
-const { grumpyCloud } = __req("src/scenes/bos.js");
+const { BOSSES, bossKind, makeBoss } = __req("src/core/bosses.js");
 
 const L = 0x2B2350;
 let lastTalk = 0;
@@ -4658,18 +4723,27 @@ function hatButton(scene, x, y, size, getHero){
 // ---------- Awan Cemberut di langit kota ----------
 function bossInSky(scene, x, y, S){
   const { U } = unit(scene), d = data(scene.game);
-  const ready = bossReady(d), friend = (d.boss || 0) > 0 && !ready;
-  const c = grumpyCloud(scene, S).setPosition(x, y).setDepth(4);
-  c.setMood(ready ? "grumpy" : friend ? "happy" : "sleep").setTint(ready ? 0 : friend ? 1 : 0.45);
-  c.setSize(S * 1.1, S * 0.8).setInteractive({ useHandCursor: true });
+  // Selalu tampil bos berikutnya dalam giliran: tidur sampai bintangnya cukup, lalu bangun dan berbuat ulah.
+  const ready = bossReady(d), B = BOSSES[bossKind(d.boss || 0)];
+  const c = makeBoss(scene, bossKind(d.boss || 0), S).setPosition(x, y).setDepth(4);
+  c.setMood(ready ? "grumpy" : "sleep").setTint(ready ? 0 : 0.45);
+  c.setSize(S * 1.1, S * 0.95).setInteractive({ useHandCursor: true });
   const base = { x, y };
   scene.tweens.add({ targets: c, y: y - U * 1.5, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   if (ready){
-    // Gerimis kecil dan alis yang sesekali makin marah, supaya anak penasaran.
-    scene.time.addEvent({ delay: 320, loop: true, callback: () => {
+    // Ulah kecil yang sesuai bosnya (gerimis, nyamuk kecil, uap dan baut) dan alis yang sesekali makin marah.
+    scene.time.addEvent({ delay: B.key === "awan" ? 320 : 520, loop: true, callback: () => {
       const dx = c.x + (Math.random() - 0.5) * S * 0.7, dy = c.y + S * 0.25;
-      const dr = scene.add.ellipse(dx, dy, U * 1.1, U * 1.8, 0x5BC0F8).setDepth(3).setAlpha(0.85);
-      scene.tweens.add({ targets: dr, y: dy + U * 14, alpha: 0, duration: 700, ease: "Quad.easeIn", onComplete: () => dr.destroy() });
+      if (B.key === "awan"){
+        const dr = scene.add.ellipse(dx, dy, U * 1.1, U * 1.8, 0x5BC0F8).setDepth(3).setAlpha(0.85);
+        scene.tweens.add({ targets: dr, y: dy + U * 14, alpha: 0, duration: 700, ease: "Quad.easeIn", onComplete: () => dr.destroy() });
+      } else if (B.key === "nyamuk"){
+        const m = fit(scene.add.image(c.x, c.y, "mosquito"), U * 4).setDepth(5);
+        scene.tweens.add({ targets: m, x: dx + (Math.random() - 0.5) * S, y: dy - Math.random() * S * 0.6, alpha: 0, duration: 1100, ease: "Sine.easeOut", onComplete: () => m.destroy() });
+      } else {
+        const p = scene.add.circle(c.x + (Math.random() - 0.5) * S * 0.3, c.y - S * 0.45, U * 1.6, 0xffffff, 0.7).setDepth(3);
+        scene.tweens.add({ targets: p, y: p.y - U * 10, scale: 2.2, alpha: 0, duration: 900, onComplete: () => p.destroy() });
+      }
     }});
     scene.time.addEvent({ delay: 2600, loop: true, callback: () => {
       if (scene.bossArmed) return;
@@ -4681,12 +4755,10 @@ function bossInSky(scene, x, y, S){
     scene.tweens.add({ targets: bang, scale: { from: 0.8, to: 1.2 }, duration: 380, yoyo: true, repeat: -1 });
     c.bang = bang;
   } else {
-    // Belum waktunya: tidur (zzz) atau, setelah pernah dikalahkan, melayang ceria. Label = bintang menuju kedatangannya.
-    const tag = scene.add.container(x, y + S * 0.4).setDepth(5);
-    const tg = scene.add.graphics(); tg.fillStyle(0xffffff, 0.95); tg.fillRoundedRect(-S * 0.26, -S * 0.09, S * 0.52, S * 0.18, S * 0.09);
-    tg.lineStyle(Math.max(2, S * 0.02), L, 1); tg.strokeRoundedRect(-S * 0.26, -S * 0.09, S * 0.52, S * 0.18, S * 0.09);
-    tag.add([tg, fit(scene.add.image(-S * 0.12, 0, "iconStar"), S * 0.13), text(scene, S * 0.07, 0, String(bossNeed(d)), S * 0.12, "#E0610A", "#ffffff")]);
-    if (!friend) scene.time.addEvent({ delay: 1400, loop: true, callback: () => {
+    // Belum waktunya: bos tidur (zzz). Di bawahnya bilah bintang tanpa angka yang terisi menuju kedatangannya.
+    const prev = d.boss ? bossNeed({ boss: d.boss - 1 }) : 0, k = Phaser.Math.Clamp((d.stars - prev) / (bossNeed(d) - prev), 0, 1);
+    c.progress = starBar(scene, x, y + S * 0.48, S * 0.62, S * 0.12, k).setDepth(5);
+    scene.time.addEvent({ delay: 1400, loop: true, callback: () => {
       const z = text(scene, c.x + S * 0.3, c.y - S * 0.2, "z", S * 0.16, "#ffffff").setDepth(5);
       scene.tweens.add({ targets: z, x: z.x + S * 0.15, y: z.y - S * 0.3, alpha: 0, scale: 1.6, duration: 1300, onComplete: () => z.destroy() });
     }});
@@ -4696,15 +4768,16 @@ function bossInSky(scene, x, y, S){
     if (!ready){
       sfx.soft();
       scene.tweens.add({ targets: c.body, scaleX: 1.1, scaleY: 0.9, duration: 120, yoyo: true });
-      if (friend){ c.setMood("happy"); talk(scene, `Awan Ceria sedang senang. Dia kembali lagi setelah ${bossNeed(d)} bintang!`); }
-      else { c.setMood("sleep"); talk(scene, `Awan Cemberut masih tidur. Kumpulkan ${bossNeed(d) - d.stars} bintang lagi!`); }
+      c.setMood("sleep");
+      if (c.progress) c.progress.poke();
+      talk(scene, pick([`${B.name} masih tidur. Kumpulkan bintang untuk membangunkannya!`, `Sst, ${B.name} sedang tidur. Kalau bintangnya penuh, dia bangun!`]));
       return;
     }
     if (!scene.bossArmed){
       scene.bossArmed = true; sfx.thud();
       c.setMood("angry");
       scene.tweens.add({ targets: c, scale: { from: 1.15, to: 1 }, duration: 300, ease: "Back.easeOut" });
-      speak("Awan Cemberut bikin hujan! Ketuk lagi untuk menolong Kota Jeruk!");
+      speak(`${B.name} datang! Ketuk lagi untuk menolong Kota Jeruk!`);
       scene.time.delayedCall(6000, () => { scene.bossArmed = false; if (c.active) c.setMood("grumpy"); });
       return;
     }
@@ -4714,25 +4787,38 @@ function bossInSky(scene, x, y, S){
   return c;
 }
 
+// Bilah bintang tanpa angka: kapsul putih yang terisi kuning, dengan bintang di ujungnya.
+// k = 0..1. Ketuk (poke) membuat isinya berkilau dan bintangnya memantul.
+function starBar(scene, x, y, w, h, k){
+  const c = scene.add.container(x, y), g = scene.add.graphics(), lw = Math.max(2, h * 0.16);
+  g.fillStyle(0xffffff, 0.95); g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  const fill = scene.add.graphics();
+  const fw = Math.max(h * 0.7, (w - h * 0.3) * k);
+  fill.fillStyle(COLOR.kuning, 1); fill.fillRoundedRect(-w / 2 + h * 0.15, -h / 2 + h * 0.15, fw, h * 0.7, h * 0.35);
+  fill.fillStyle(0xffffff, 0.55); fill.fillRoundedRect(-w / 2 + h * 0.3, -h / 2 + h * 0.22, Math.max(0, fw - h * 0.3), h * 0.18, h * 0.09);
+  const line = scene.add.graphics(); line.lineStyle(lw, L, 1); line.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  const st = fit(scene.add.image(w / 2, 0, "iconStar"), h * 1.7);
+  c.add([g, fill, line, st]);
+  scene.tweens.add({ targets: st, angle: { from: -10, to: 10 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  c.poke = () => {
+    sfx.tick();
+    scene.tweens.add({ targets: st, scale: st.scale * 1.4, duration: 140, yoyo: true, ease: "Back.easeOut" });
+    const sh = scene.add.rectangle(-w / 2 + h * 0.15, 0, h * 0.5, h * 0.7, 0xffffff, 0.8);
+    c.add(sh);
+    scene.tweens.add({ targets: sh, x: -w / 2 + h * 0.15 + fw, alpha: 0, duration: 450, onComplete: () => sh.destroy() });
+  };
+  return c;
+}
+
 function goToBoss(scene, c){ goTo(scene, "bos", null, c.x, c.y); }
 
-Object.defineProperties(__exp, { giftCover: { get: () => giftCover, enumerable: true }, lockedTap: { get: () => lockedTap, enumerable: true }, unlockHouse: { get: () => unlockHouse, enumerable: true }, chestButton: { get: () => chestButton, enumerable: true }, openChest: { get: () => openChest, enumerable: true }, hatButton: { get: () => hatButton, enumerable: true }, bossInSky: { get: () => bossInSky, enumerable: true } });
+Object.defineProperties(__exp, { giftCover: { get: () => giftCover, enumerable: true }, lockedTap: { get: () => lockedTap, enumerable: true }, unlockHouse: { get: () => unlockHouse, enumerable: true }, chestButton: { get: () => chestButton, enumerable: true }, openChest: { get: () => openChest, enumerable: true }, hatButton: { get: () => hatButton, enumerable: true }, bossInSky: { get: () => bossInSky, enumerable: true }, starBar: { get: () => starBar, enumerable: true } });
 },
-"src/scenes/bos.js": function(__exp, __req){
-// Bos mini: Awan Cemberut. Ia marah dan membuat hujan di Kota Jeruk.
-// Anak mengetuk awan: pahlawan melempar bintang yang menggelitik awan sampai ia tertawa dan berubah jadi Awan Ceria.
-// Tetes hujan yang jatuh bisa diketuk supaya pecah jadi kilau; tetes yang mengenai pahlawan hanya membuatnya basah (tidak ada kalah).
-// Setiap tiga gelitikan awan merajuk: bergetar, kilat lembut menyambar jauh dari pahlawan, dan hujan turun lebih banyak.
-// Setiap kali dikalahkan, Awan Cemberut kembali nanti dengan lebih kuat (lebih banyak gelitikan, hujan lebih cepat).
-const { unit, sky, fit, COLOR, burst, onResize, text, hintHand } = __req("src/core/ui.js");
-const { sfx, speak, pick, startMusic } = __req("src/core/audio.js");
-const { data, saveNow } = __req("src/core/progress.js");
-const { rig, goTo, wipeIn, impact, ring, sparkle, grass } = __req("src/core/anim.js");
-const { heroType, buddyType, heroShort, isKidHero } = __req("src/core/hero.js");
-const { wearHat, HATS, setWorn, drawHat } = __req("src/core/hats.js");
-const { confettiRain, popper, rocket, bloom } = __req("src/core/party.js");
-const { homeButton } = __req("src/core/round.js");
-
+"src/core/bosses.js": function(__exp, __req){
+// Galeri bos mini yang datang bergiliran setiap 20 bintang: Awan Cemberut, Raja Nyamuk, Robot Karat (lalu kembali, lebih kuat).
+// Setiap bos digambar sendiri dengan Graphics, ukuran S = lebar bos. Semua punya antarmuka sama:
+// setMood(grumpy | angry | ouch | happy | sleep), setTint(0 = masih nakal, 1 = sudah ceria dan bersih), mood(), body, S, anim(t).
+// Setiap bos juga punya "peluru" sendiri yang bisa diketuk anak: tetes hujan, nyamuk kecil, mur dan baut.
 const L = 0x2B2350;
 const lerpCol = (a, b, t) => {
   const ca = Phaser.Display.Color.ValueToColor(a), cb = Phaser.Display.Color.ValueToColor(b);
@@ -4796,564 +4882,164 @@ function grumpyCloud(scene, S){
   return c;
 }
 
-class Bos extends Phaser.Scene {
-  constructor(){ super("bos"); }
-  create(){
-    const { W, H, U, landscape } = unit(this);
-    const d = data(this.game), mode = d.settings.mode || "biasa";
-    wipeIn(this); startMusic();
-    this.done = false; this.hits = 0; this.popped = 0; this.wet = 0; this.drops = []; this.__bot = null; this.leaving = false; this.canLeave = false;
-    const lvl = this.lvl = d.boss || 0;
-    const mk = { kecil: 0.7, biasa: 1, jagoan: 1.35 }[mode] || 1;
-    this.maxHp = Math.round((mode === "kecil" ? 6 : mode === "jagoan" ? 12 : 8) + lvl * (mode === "kecil" ? 1 : 2));
-    this.hp = this.maxHp;
-    this.dropEvery = Math.max(550, (mode === "kecil" ? 2300 : mode === "jagoan" ? 1150 : 1600) - lvl * 120);
-    this.dropSpeed = U * (24 + lvl * 3) * mk;
 
-    // Langit mendung yang pelan-pelan cerah saat awan tertawa.
-    this.skyG = this.add.graphics().setDepth(-10);
-    this.paintSky(0);
-    const groundY = this.groundY = H * (landscape ? 0.84 : 0.85);
-    const g = this.add.graphics().setDepth(1);
-    g.fillStyle(0x6FBF5E, 1); g.fillEllipse(W * 0.25, groundY + U * 2, W * 0.9, U * 16); g.fillEllipse(W * 0.85, groundY + U * 3, W * 0.8, U * 14);
-    g.fillStyle(COLOR.hijau, 1); g.fillRect(0, groundY + U * 3, W, H);
-    for (let x = U * 5; x < W; x += Math.max(U * 22, W / 6)) grass(this, x, groundY + U * 6, U, 0x5BB54E);
-
-    const hh = Math.min(H * 0.2, W * 0.32);
-    const hero = this.hero = rig(this, heroType(this), W * 0.42, groundY + U * 2, hh).setDepth(20);
-    wearHat(this, hero);
-    const buddy = this.buddy = rig(this, buddyType(this), W * 0.64, groundY + U * 3, hh * 0.85).setDepth(19);
-    buddy.lookAt(W * 0.5); hero.lookAt(W * 0.5);
-    if (isKidHero(this)) hero.setPose("ready", 0);
-
-    const S = this.S = Math.min(W * (landscape ? 0.36 : 0.6), H * 0.4);
-    this.cloudY = Math.max(U * 26, H * (landscape ? 0.3 : 0.27));
-    const cloud = this.cloud = grumpyCloud(this, S).setPosition(W / 2, this.cloudY).setDepth(10);
-    cloud.setScale(0.1);
-    this.tweens.add({ targets: cloud, scale: 1, duration: 700, ease: "Back.easeOut", delay: 300 });
-    this.t = 0; this.angry = 0;
-
-    // Meteran ceria: pelangi yang terisi setiap kali awan tertawa.
-    this.meter = this.add.graphics().setDepth(60);
-    this.mw = Math.min(W * 0.55, U * 70); this.mx = W / 2 - this.mw / 2; this.my = U * 9;
-    this.sunIcon = fit(this.add.image(this.mx + this.mw + U * 4, this.my, "sun"), U * 9).setDepth(61);
-    this.drawMeter();
-
-    homeButton(this, () => { if (!this.leaving){ this.leaving = true; goTo(this, "city"); } });
-
-    this.input.on("pointerdown", (p, objs) => { if (!objs.length) this.tap(p.x, p.y); });
-    this.time.delayedCall(600, () => speak(lvl ? "Awan Cemberut datang lagi, lebih kuat! Lempar bintang supaya dia tertawa!" : "Awan Cemberut bikin hujan! Ketuk awannya, lempar bintang supaya dia tertawa!"));
-    this.hand = hintHand(this, U).setPosition(W / 2 + U * 4, this.cloudY + U * 4).setDepth(70);
-    this.dropTimer = this.time.addEvent({ delay: this.dropEvery, startAt: 0, loop: true, callback: () => this.drop() });
-    onResize(this, () => this.scene.restart());
-  }
-
-  paintSky(t){
-    const { W, H } = unit(this), g = this.skyG;
-    g.clear();
-    // Pita-pita warna (gradasi buatan sendiri, supaya juga tampil di HP yang memakai kanvas biasa).
-    const top = lerpCol(0x6F7A9E, 0x8ED8FF, t), bot = lerpCol(0xC5CCDC, 0xFFF4E0, t), n = 16;
-    for (let i = 0; i < n; i++){ g.fillStyle(lerpCol(top, bot, i / (n - 1)), 1); g.fillRect(0, H * i / n, W, H / n + 1); }
-  }
-
-  drawMeter(){
-    const { U } = unit(this), g = this.meter, k = (this.maxHp - this.hp) / this.maxHp, h = U * 5;
-    g.clear();
-    g.fillStyle(0xffffff, 0.9); g.fillRoundedRect(this.mx, this.my - h / 2, this.mw, h, h / 2);
-    const cols = [0xFF5A5A, 0xFF8A1F, 0xFFD23F, 0x7ED36B, 0x5BC0F8, 0xA879F0];
-    const fw = this.mw * k;
-    if (fw > 1){
-      const seg = this.mw / cols.length;
-      cols.forEach((col, i) => { const x0 = this.mx + i * seg, w = Math.min(seg, fw - i * seg); if (w > 0){ g.fillStyle(col, 1); g.fillRect(x0, this.my - h / 2 + U * 0.5, w, h - U); } });
+// ---------- Raja Nyamuk ----------
+// Nyamuk raksasa bermahkota dengan sayap mengepak. Saat ceria warnanya jadi lilac cerah dan belalainya melengkung senyum.
+function mosquitoKing(scene, S){
+  const c = scene.add.container(0, 0);
+  const shadow = scene.add.graphics(), wings = scene.add.graphics(), body = scene.add.graphics(), face = scene.add.graphics(), crown = scene.add.graphics();
+  c.add([shadow, wings, body, face, crown]);
+  let tint = 0, mood = "grumpy";
+  const lw = Math.max(3, S * 0.022);
+  const drawWings = () => {
+    wings.clear(); wings.lineStyle(lw * 0.8, L, 1); wings.fillStyle(0xDDF3FF, 0.85);
+    for (const s of [-1, 1]){ wings.fillEllipse(s * S * 0.2, -S * 0.2, S * 0.36, S * 0.2); wings.strokeEllipse(s * S * 0.2, -S * 0.2, S * 0.36, S * 0.2); }
+    wings.fillStyle(0xffffff, 0.6); wings.fillEllipse(-S * 0.24, -S * 0.23, S * 0.14, S * 0.05); wings.fillEllipse(S * 0.16, -S * 0.23, S * 0.14, S * 0.05);
+  };
+  const drawBody = () => {
+    const col = lerpCol(0x6E5C8F, 0xC8A8F0, tint), dark = lerpCol(0x4A3D63, 0xA27AD8, tint);
+    shadow.clear(); shadow.fillStyle(L, 0.15); shadow.fillEllipse(0, S * 0.36, S * 0.7, S * 0.1);
+    body.clear(); body.lineStyle(lw, L, 1);
+    // Kaki tipis.
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++){ const x0 = s * S * (0.06 + k * 0.05); body.lineBetween(x0, S * 0.08, x0 + s * S * 0.12, S * 0.3); }
+    // Perut bergaris di belakang, dada, kepala.
+    body.fillStyle(col, 1); body.fillEllipse(S * 0.26, S * 0.06, S * 0.42, S * 0.24); body.strokeEllipse(S * 0.26, S * 0.06, S * 0.42, S * 0.24);
+    body.fillStyle(dark, 1); for (const x of [0.2, 0.3, 0.4]) body.fillRect(S * x - S * 0.018, -S * 0.04, S * 0.036, S * 0.2);
+    body.lineStyle(lw, L, 1); body.strokeEllipse(S * 0.26, S * 0.06, S * 0.42, S * 0.24);
+    body.fillStyle(col, 1); body.fillCircle(0, 0, S * 0.15); body.strokeCircle(0, 0, S * 0.15);
+    body.fillCircle(-S * 0.17, -S * 0.08, S * 0.17); body.strokeCircle(-S * 0.17, -S * 0.08, S * 0.17);
+    body.fillStyle(0xffffff, 0.3 + tint * 0.3); body.fillEllipse(-S * 0.22, -S * 0.17, S * 0.1, S * 0.05);
+  };
+  const drawFace = () => {
+    const f = face, ex = -S * 0.17, ey = -S * 0.1, e = S * 0.045;
+    f.clear(); f.lineStyle(lw, L, 1);
+    // Belalai: lurus menunjuk saat nakal, melengkung senyum saat ceria.
+    if (mood === "happy"){ f.beginPath(); f.arc(-S * 0.36, -S * 0.02, S * 0.06, -0.4, 2.4, false); f.strokePath(); }
+    else f.lineBetween(-S * 0.3, -S * 0.02, -S * 0.5, S * (mood === "sleep" ? 0.1 : 0.03));
+    for (const s of [-1, 1]){
+      const x = ex + s * S * 0.065;
+      if (mood === "happy"){ f.beginPath(); f.arc(x, ey + e * 0.4, e, Math.PI * 1.1, Math.PI * 1.9, false); f.strokePath(); }
+      else if (mood === "sleep") f.lineBetween(x - e, ey, x + e, ey);
+      else if (mood === "ouch"){ f.lineBetween(x - e * 0.7, ey - e * 0.7, x + e * 0.7, ey + e * 0.7); f.lineBetween(x - e * 0.7, ey + e * 0.7, x + e * 0.7, ey - e * 0.7); }
+      else {
+        f.fillStyle(0xFFE07A, 1); f.fillCircle(x, ey, e * 1.1); f.strokeCircle(x, ey, e * 1.1);
+        f.fillStyle(mood === "angry" ? 0xFF5A5A : L, 1); f.fillCircle(x - e * 0.2, ey + e * 0.15, e * 0.5);
+        f.lineBetween(x - s * e * 1.3, ey - e * (mood === "angry" ? 2 : 1.6), x + s * e * 1.1, ey - e * (mood === "angry" ? 1.1 : 1.3));
+      }
     }
-    g.lineStyle(U * 0.6, L, 1); g.strokeRoundedRect(this.mx, this.my - h / 2, this.mw, h, h / 2);
-  }
+    if (mood === "happy"){ f.fillStyle(0xFF8FB1, 0.8); f.fillCircle(ex - S * 0.11, ey + S * 0.07, S * 0.03); f.fillCircle(ex + S * 0.12, ey + S * 0.07, S * 0.03); }
+  };
+  const drawCrown = () => {
+    crown.clear(); crown.fillStyle(0xFFD23F, 1); crown.lineStyle(lw * 0.8, L, 1);
+    const x = -S * 0.17, y = -S * 0.22, w = S * 0.18;
+    crown.beginPath(); crown.moveTo(x - w / 2, y); crown.lineTo(x - w / 2, y - S * 0.08); crown.lineTo(x - w / 4, y - S * 0.04); crown.lineTo(x, y - S * 0.1);
+    crown.lineTo(x + w / 4, y - S * 0.04); crown.lineTo(x + w / 2, y - S * 0.08); crown.lineTo(x + w / 2, y); crown.closePath(); crown.fillPath(); crown.strokePath();
+    crown.fillStyle(0xFF5A5A, 1); crown.fillCircle(x, y - S * 0.03, S * 0.018);
+  };
+  c.setMood = m => { mood = m; drawFace(); return c; };
+  c.setTint = t => { tint = t; drawBody(); return c; };
+  c.mood = () => mood;
+  c.anim = t => { const k = mood === "sleep" ? 0.25 : 1; wings.scaleY = 1 - Math.abs(Math.sin(t * 22 * k)) * 0.55; wings.y = -S * 0.2 * (1 - wings.scaleY); };
+  c.body = body; c.S = S;
+  drawWings(); drawBody(); drawFace(); drawCrown();
+  return c;
+}
 
-  update(time, delta){
-    if (!this.cloud) return;
-    const { W, U } = unit(this), dt = Math.min(delta, 50) / 1000;
-    this.t += dt;
-    const c = this.cloud;
-    if (!this.done){
-      const sp = 0.55 + this.lvl * 0.08 + (this.hits / this.maxHp) * 0.35;
-      c.x = W / 2 + Math.sin(this.t * sp) * (W / 2 - this.S * 0.64) + (this.angry > 0 ? Math.sin(this.t * 60) * U * 1.2 : 0);
-      c.y = this.cloudY + Math.sin(this.t * 1.7) * U * 2.5;
-      c.angle = Math.sin(this.t * sp) * -4;
-      if (this.angry > 0) this.angry -= dt;
-      if (this.hand) this.hand.setPosition(c.x + U * 4, c.y + U * 4);
+// ---------- Robot Karat ----------
+// Robot kotak berkarat dengan layar wajah. Setiap gelitikan menggosok karat; saat ceria ia jadi Robot Kilap biru mengilap.
+function rustyRobot(scene, S){
+  const c = scene.add.container(0, 0);
+  const shadow = scene.add.graphics(), body = scene.add.graphics(), rust = scene.add.graphics(), face = scene.add.graphics(), bulb = scene.add.circle(0, -S * 0.5, S * 0.04, 0xFF5A5A);
+  c.add([shadow, body, rust, face, bulb]);
+  let tint = 0, mood = "grumpy";
+  const lw = Math.max(3, S * 0.022);
+  const spots = [[-0.22, 0.12, 0.07], [0.18, 0.2, 0.06], [0.05, 0.02, 0.05], [-0.12, -0.32, 0.05], [0.2, -0.22, 0.045], [-0.3, -0.1, 0.04]];
+  const drawBody = () => {
+    const col = lerpCol(0x9C7A5E, 0x8FC3EA, tint), dark = lerpCol(0x6E5240, 0x4E86B8, tint);
+    shadow.clear(); shadow.fillStyle(L, 0.15); shadow.fillEllipse(0, S * 0.42, S * 0.7, S * 0.1);
+    body.clear(); body.lineStyle(lw, L, 1);
+    body.lineBetween(0, -S * 0.36, 0, -S * 0.47);
+    // Tangan, badan, kepala.
+    body.fillStyle(dark, 1);
+    for (const s of [-1, 1]){ body.fillRoundedRect(s > 0 ? S * 0.32 : -S * 0.42, -S * 0.02, S * 0.1, S * 0.3, S * 0.05); body.strokeRoundedRect(s > 0 ? S * 0.32 : -S * 0.42, -S * 0.02, S * 0.1, S * 0.3, S * 0.05); }
+    body.fillStyle(col, 1); body.fillRoundedRect(-S * 0.32, -S * 0.04, S * 0.64, S * 0.42, S * 0.06); body.strokeRoundedRect(-S * 0.32, -S * 0.04, S * 0.64, S * 0.42, S * 0.06);
+    body.fillRoundedRect(-S * 0.3, -S * 0.38, S * 0.6, S * 0.32, S * 0.07); body.strokeRoundedRect(-S * 0.3, -S * 0.38, S * 0.6, S * 0.32, S * 0.07);
+    body.fillStyle(0x2B3550, 1); body.fillRoundedRect(-S * 0.23, -S * 0.32, S * 0.46, S * 0.2, S * 0.04);
+    body.fillStyle(dark, 1); for (const [x, y] of [[-0.26, 0.0], [0.26, 0.0], [-0.26, 0.33], [0.26, 0.33]]) body.fillCircle(S * x, S * y, S * 0.02);
+    body.fillStyle(lerpCol(0xC9A47E, 0xFFD23F, tint), 1); body.fillCircle(0, S * 0.16, S * 0.07); body.strokeCircle(0, S * 0.16, S * 0.07);
+    body.fillStyle(0xffffff, 0.2 + tint * 0.45); body.fillRect(-S * 0.27, -S * 0.36, S * 0.08, S * 0.28);
+    rust.clear(); rust.fillStyle(0xB5582A, 1 - tint);
+    for (const [x, y, r] of spots){ rust.fillCircle(S * x, S * y, S * r); rust.fillCircle(S * (x + r * 0.7), S * (y + r * 0.4), S * r * 0.6); }
+  };
+  const drawFace = () => {
+    const f = face, ey = -S * 0.23, ex = S * 0.1, cyan = mood === "angry" ? 0xFF5A5A : 0x6CF0FF;
+    f.clear(); f.lineStyle(lw * 1.1, cyan, 1); f.fillStyle(cyan, 1);
+    for (const s of [-1, 1]){
+      const x = s * ex;
+      if (mood === "happy"){ f.beginPath(); f.arc(x, ey + S * 0.02, S * 0.035, Math.PI * 1.1, Math.PI * 1.9, false); f.strokePath(); }
+      else if (mood === "sleep") f.lineBetween(x - S * 0.035, ey, x + S * 0.035, ey);
+      else if (mood === "ouch"){ f.lineBetween(x - S * 0.03, ey - S * 0.03, x + S * 0.03, ey + S * 0.03); f.lineBetween(x - S * 0.03, ey + S * 0.03, x + S * 0.03, ey - S * 0.03); }
+      else { f.fillRect(x - S * 0.035, ey - S * 0.015, S * 0.07, S * 0.03); f.lineBetween(x - s * S * 0.04, ey - S * (mood === "angry" ? 0.06 : 0.045), x + s * S * 0.04, ey - S * 0.03); }
     }
-    // Tetes hujan jatuh; yang mengenai pahlawan membuatnya basah, yang jatuh ke tanah menumbuhkan bunga kecil.
-    const hero = this.hero, top = hero.y - hero.rigH * 0.85;
-    for (const dr of this.drops){
-      if (!dr.active) continue;
-      dr.y += dr.vy * dt; dr.x += dr.vx * dt;
-      if (dr.y > top && Math.abs(dr.x - hero.x) < hero.rigH * 0.28){ this.splash(dr, true); continue; }
-      if (dr.y > this.groundY + U * 2) this.splash(dr, false);
-    }
-    this.drops = this.drops.filter(x => x.active);
-  }
+    if (mood === "happy"){ f.beginPath(); f.arc(0, -S * 0.17, S * 0.05, 0.2, Math.PI - 0.2, false); f.strokePath(); }
+    else if (mood !== "sleep") f.lineBetween(-S * 0.05, -S * 0.155, S * 0.05, -S * 0.155);
+  };
+  c.setMood = m => { mood = m; drawFace(); return c; };
+  c.setTint = t => { tint = t; drawBody(); return c; };
+  c.mood = () => mood;
+  c.anim = t => { bulb.setFillStyle(mood === "happy" ? 0x7ED36B : mood === "sleep" ? 0x8899AA : 0xFF5A5A, 1); bulb.setAlpha(mood === "sleep" ? 0.5 : 0.6 + Math.sin(t * 8) * 0.4); };
+  c.body = body; c.S = S;
+  drawBody(); drawFace();
+  return c;
+}
 
-  drop(){
-    if (this.done || !this.cloud) return;
-    const { U } = unit(this), c = this.cloud;
-    const x = c.x + (Math.random() - 0.5) * this.S * 0.7, y = c.y + this.S * 0.22;
-    const dr = this.add.container(x, y).setDepth(15);
-    const g = this.add.graphics();
+const BOSSES = [
+  { key: "awan", name: "Awan Cemberut", friend: "Awan Ceria", make: grumpyCloud, proj: "drop", projName: "tetes hujannya",
+    sky: [0x6F7A9E, 0xC5CCDC], hit: ["Hihihi!", "Geli!", "Hahaha!", "Hihi, berhenti!"],
+    intro: "Awan Cemberut bikin hujan! Ketuk awannya, lempar bintang supaya dia tertawa!",
+    phase2: "Awannya bersembunyi di gelembung! Pecahkan tetes hujannya!", phase3: "Ketuk titik bintang yang bersinar di awan!" },
+  { key: "nyamuk", name: "Raja Nyamuk", friend: "Raja Nyamuk yang baik", make: mosquitoKing, proj: "mosquito", projName: "nyamuk kecilnya",
+    sky: [0x5E4E7E, 0xC7B9D8], hit: ["Hihi, geli!", "Nguing! Geli!", "Hahaha!", "Ampun, geli!"],
+    intro: "Raja Nyamuk datang membawa pasukan! Ketuk rajanya, lempar bintang supaya dia tertawa!",
+    phase2: "Raja Nyamuk bersembunyi! Tangkap nyamuk-nyamuk kecilnya!", phase3: "Ketuk titik bintang yang bersinar di Raja Nyamuk!" },
+  { key: "robot", name: "Robot Karat", friend: "Robot Kilap", make: rustyRobot, proj: "nut", projName: "mur dan bautnya",
+    sky: [0x7A6A5A, 0xD8C9B5], hit: ["Bip! Geli!", "Hihi, bip bip!", "Kriet... hahaha!", "Bzzt! Geli!"],
+    intro: "Robot Karat menjatuhkan mur dan baut! Ketuk robotnya, lempar bintang untuk menggosok karatnya!",
+    phase2: "Robot Karat memasang perisai! Tangkap mur dan bautnya!", phase3: "Ketuk titik bintang yang bersinar di robot!" }
+];
+const bossKind = n => ((n || 0) % BOSSES.length + BOSSES.length) % BOSSES.length;
+function makeBoss(scene, kind, S){
+  const c = BOSSES[kind].make(scene, S);
+  if (c.anim){
+    const tick = time => { if (c.active) c.anim(time / 1000); };
+    scene.events.on("update", tick); c.once("destroy", () => scene.events.off("update", tick));
+  }
+  return c;
+}
+
+// Peluru bos yang bisa diketuk. Wadah di (x, y); kind: drop, mosquito, nut.
+function projectile(scene, kind, x, y, U){
+  const dr = scene.add.container(x, y);
+  if (kind === "mosquito"){
+    const m = scene.add.image(0, 0, "mosquito"); m.setScale(U * 9 / m.width); dr.add(m); dr.wobble = 1;
+  } else if (kind === "nut"){
+    const g = scene.add.graphics(), r = U * 2.4;
+    g.fillStyle(0xB8C2CC, 1); g.lineStyle(U * 0.5, L, 1);
+    const pts = Array.from({ length: 6 }, (_, k) => ({ x: Math.cos(k * Math.PI / 3) * r, y: Math.sin(k * Math.PI / 3) * r }));
+    g.fillPoints(pts, true); g.strokePoints(pts, true);
+    g.fillStyle(0x6B7785, 1); g.fillCircle(0, 0, r * 0.42); g.strokeCircle(0, 0, r * 0.42);
+    dr.add(g); dr.spin = 1;
+  } else {
+    const g = scene.add.graphics();
     g.fillStyle(0x5BC0F8, 1); g.lineStyle(U * 0.5, L, 1);
     g.fillTriangle(-U * 1.8, 0, U * 1.8, 0, 0, -U * 4); g.fillCircle(0, U * 0.6, U * 2); g.strokeCircle(0, U * 0.6, U * 2);
     g.fillStyle(0xffffff, 0.7); g.fillCircle(-U * 0.7, 0, U * 0.6);
-    dr.add(g); dr.setScale(0.2);
-    this.tweens.add({ targets: dr, scale: 1.25, duration: 200, ease: "Back.easeOut" });
-    // Sebagian tetes membidik pahlawan, supaya anak terdorong mengetuknya.
-    const aim = Math.random() < 0.55 ? this.hero.x : x;
-    const fall = (this.groundY - y) / this.dropSpeed;
-    dr.vy = this.dropSpeed; dr.vx = (aim - x) / Math.max(0.6, fall) * 0.8;
-    this.drops.push(dr);
+    dr.add(g);
   }
-
-  splash(dr, onHero){
-    const { U } = unit(this);
-    for (let i = 0; i < 5; i++){
-      const p = this.add.circle(dr.x, dr.y, U * 0.8, 0x8ED8FF).setDepth(16);
-      this.tweens.add({ targets: p, x: p.x + (i - 2) * U * 2.2, y: p.y - U * (2 + Math.random() * 3), alpha: 0, duration: 380, ease: "Quad.easeOut", onComplete: () => p.destroy() });
-    }
-    if (onHero){
-      this.wet++; sfx.splash();
-      this.hero.react("oops");
-      if (this.wet % 3 === 1) speak(pick(["Brrr, basah!", "Aduh, kena hujan!", "Ketuk tetes hujannya!"]));
-    } else if (Math.random() < 0.5) bloom(this, dr.x, this.groundY + U * 4, Phaser.Utils.Array.GetRandom([COLOR.merahMuda, COLOR.kuning, COLOR.ungu]), { depth: 3 });
-    dr.destroy();
-  }
-
-  tap(x, y){
-    if (this.done){ if (this.canLeave && !this.leaving){ this.leaving = true; goTo(this, "city"); } return; }
-    const { U } = unit(this);
-    // Tetes hujan dulu (lebih kecil, butuh ketukan tepat), lalu awan. Kotak sentuh dibuat longgar untuk jari kecil.
-    let best = null, bd = U * 9;
-    for (const dr of this.drops){ const dd = Math.hypot(dr.x - x, dr.y - y); if (dd < bd){ bd = dd; best = dr; } }
-    if (best){ this.pop(best); return; }
-    const c = this.cloud;
-    if (Math.abs(x - c.x) < this.S * 0.58 && Math.abs(y - c.y) < this.S * 0.38) this.throwStar(x, y);
-    else ring(this, x, y, U, 0xffffff, 2);
-  }
-
-  pop(dr){
-    const { U } = unit(this);
-    this.popped++; sfx.pop(); ring(this, dr.x, dr.y, U, 0x8ED8FF, 2.5); burst(this, dr.x, dr.y, U, COLOR.kuning, 5);
-    this.drops = this.drops.filter(x => x !== dr); dr.destroy();
-  }
-
-  throwStar(tx, ty){
-    const { U } = unit(this), hero = this.hero;
-    if (this.hand){ this.hand.destroy(); this.hand = null; }
-    const dir = tx < hero.x ? -1 : 1;
-    if (isKidHero(this)){ hero.pointDir = dir; hero.poseFor("point", 380); }
-    else hero.jump(hero.rigH * 0.12, { quiet: true });
-    hero.lookAt(tx);
-    const sx = hero.x + dir * hero.rigH * 0.25, sy = hero.y - hero.rigH * 0.62;
-    const st = this.add.star(sx, sy, 5, U * 1.6, U * 3.6, COLOR.kuning).setStrokeStyle(U * 0.5, L).setDepth(30);
-    sfx.whoosh();
-    const trail = this.time.addEvent({ delay: 40, loop: true, callback: () => {
-      const p = this.add.circle(st.x, st.y, U * 0.9, 0xFFF4A0, 0.9).setDepth(29);
-      this.tweens.add({ targets: p, scale: 0.1, alpha: 0, duration: 260, onComplete: () => p.destroy() });
-    }});
-    // Bintang terbang melengkung ke titik ketukan, sambil berputar.
-    const mid = { x: (sx + tx) / 2, y: Math.min(sy, ty) - U * 10 };
-    const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(sx, sy), new Phaser.Math.Vector2(mid.x, mid.y), new Phaser.Math.Vector2(tx, ty));
-    const o = { k: 0 };
-    this.tweens.add({ targets: o, k: 1, duration: 260, ease: "Quad.easeIn", onUpdate: () => { const p = curve.getPoint(o.k); st.setPosition(p.x, p.y); st.angle += 25; },
-      onComplete: () => { trail.remove(); st.destroy(); this.hit(tx, ty); } });
-  }
-
-  hit(x, y){
-    if (this.done) return;
-    const { U } = unit(this), c = this.cloud;
-    impact(this, x, y, U); sparkle(this, { x, y: y + U * 12, rigH: U * 14, depth: 20 }, 5);
-    this.hp = Math.max(0, this.hp - 1); this.hits++;
-    c.setTint(this.hits / this.maxHp * 0.85);
-    this.paintSky(this.hits / this.maxHp * 0.6);
-    this.drawMeter();
-    this.tweens.killTweensOf(c.body);
-    this.tweens.add({ targets: c.body, scaleX: 1.12, scaleY: 0.86, duration: 90, yoyo: true, ease: "Quad.easeOut" });
-    const was = c.mood();
-    c.setMood("ouch");
-    (this.hits % 2 ? sfx.giggle : sfx.boing)();
-    const lines = ["Hihihi!", "Geli!", "Hahaha!", "Hihi, berhenti!"];
-    const t = text(this, c.x, c.y - this.S * 0.4, pick(lines), U * 6, "#FFD23F").setDepth(40).setScale(0.3);
-    this.tweens.add({ targets: t, scale: 1, duration: 160, ease: "Back.easeOut" });
-    this.tweens.add({ targets: t, y: t.y - U * 8, alpha: 0, delay: 450, duration: 500, onComplete: () => t.destroy() });
-    if (this.hp <= 0) return this.win();
-    this.time.delayedCall(320, () => { if (!this.done && c.mood() === "ouch") c.setMood(was === "angry" && this.angry > 0 ? "angry" : "grumpy"); });
-    if (this.hits % 3 === 0) this.time.delayedCall(350, () => this.tantrum());
-  }
-
-  // Awan merajuk: bergetar, kilat lembut menyambar jauh dari pahlawan, lalu hujan deras sebentar.
-  tantrum(){
-    if (this.done) return;
-    const { W, H, U } = unit(this), c = this.cloud;
-    c.setMood("angry"); this.angry = 1.1; sfx.thud();
-    const flash = this.add.rectangle(0, 0, W, H, 0xffffff, 0.35).setOrigin(0).setDepth(50);
-    this.tweens.add({ targets: flash, alpha: 0, duration: 380, onComplete: () => flash.destroy() });
-    const bx = this.hero.x < W / 2 ? W * (0.75 + Math.random() * 0.15) : W * (0.1 + Math.random() * 0.15);
-    const bolt = this.add.graphics().setDepth(12);
-    bolt.lineStyle(U * 2, COLOR.kuning, 1);
-    const pts = [[c.x, c.y + this.S * 0.2]];
-    for (let k = 1; k <= 5; k++) pts.push([Phaser.Math.Linear(c.x, bx, k / 5) + (k % 2 ? 1 : -1) * U * 3, Phaser.Math.Linear(c.y + this.S * 0.2, this.groundY, k / 5)]);
-    bolt.beginPath(); bolt.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(p => bolt.lineTo(p[0], p[1])); bolt.strokePath();
-    sfx.zap();
-    this.tweens.add({ targets: bolt, alpha: 0, duration: 420, delay: 120, onComplete: () => bolt.destroy() });
-    burst(this, bx, this.groundY, U, COLOR.kuning, 8);
-    this.hero.react("wow"); this.buddy.react("wow");
-    const n = 3 + Math.min(4, this.lvl);
-    for (let k = 0; k < n; k++) this.time.delayedCall(150 + k * 170, () => this.drop());
-    if (this.hits === 3) speak("Awannya merajuk! Ketuk tetes hujannya!");
-    this.time.delayedCall(1100, () => { if (!this.done && c.mood() === "angry") c.setMood("grumpy"); });
-  }
-
-  win(){
-    this.done = true;
-    const { W, H, U } = unit(this), c = this.cloud, d = data(this.game);
-    if (this.dropTimer){ this.dropTimer.remove(); this.dropTimer = null; }
-    this.drops.forEach(dr => this.pop(dr)); this.drops = [];
-    c.setMood("happy"); c.setTint(1); this.paintSky(1);
-    this.tweens.add({ targets: c, x: W / 2, y: this.cloudY + U * 4, angle: 0, duration: 700, ease: "Sine.easeInOut" });
-    this.tweens.add({ targets: c, scale: 1.12, duration: 300, yoyo: true, repeat: 3, delay: 700 });
-    // Pelangi melengkung dari balik awan dan matahari muncul.
-    const rb = this.add.graphics().setDepth(5).setPosition(W / 2, this.groundY);
-    const R = Math.min(W * 0.48, (this.groundY - U * 14));
-    [COLOR.merahMuda, COLOR.oranye, COLOR.kuning, COLOR.hijau, COLOR.biru, COLOR.ungu].forEach((col, k) => {
-      rb.lineStyle(U * 2.6, col, 1); rb.beginPath(); rb.arc(0, 0, R - k * U * 2.5, Math.PI, 0); rb.strokePath();
-    });
-    rb.setScale(0.01); this.tweens.add({ targets: rb, scale: 1, duration: 900, ease: "Back.easeOut", delay: 300 });
-    const sun = fit(this.add.image(W * 0.85, this.cloudY + U * 20, "sun"), U * 22).setDepth(4).setAlpha(0);
-    this.tweens.add({ targets: sun, y: U * 22, alpha: 1, angle: 90, duration: 1200, ease: "Back.easeOut", delay: 400 });
-    sfx.cheer(); sfx.star();
-    confettiRain(this, { every: 220, max: 30, depth: 55 });
-    popper(this, -U, H + U, -55, { depth: 60 }); popper(this, W + U, H + U, -125, { depth: 60, quiet: true, color: COLOR.biru });
-    [0, 400, 800].forEach((t, i) => this.time.delayedCall(600 + t, () => rocket(this, W * (0.2 + i * 0.3), U * (10 + (i % 2) * 6), { depth: 6, quiet: i > 0 })));
-    this.hero.setPose("idle", 0); this.hero.react("win"); this.time.delayedCall(300, () => this.buddy.react("happy"));
-    const first = !d.boss;
-    d.boss = (d.boss || 0) + 1;
-    speak(`Hore! Awan Cemberut jadi Awan Ceria! Terima kasih, ${heroShort(this)}!`);
-    if (first){
-      // Hadiah pertama kali: mahkota raja terbang dari awan ke kepala pahlawan.
-      const ci = HATS.findIndex(h => h.boss);
-      setWorn(this.game, ci);
-      const crown = drawHat(this, ci).setDepth(45).setPosition(c.x, c.y).setScale(U * 0.12);
-      this.tweens.add({ targets: crown, scale: U * 0.22, angle: 360, duration: 600, delay: 1400, ease: "Back.easeOut" });
-      this.tweens.add({ targets: crown, x: this.hero.x, y: this.hero.y - this.hero.rigH * 1.05, scale: this.hero.base * 1, angle: 720, duration: 700, delay: 2300, ease: "Quad.easeIn",
-        onComplete: () => { crown.destroy(); wearHat(this, this.hero); sparkle(this, this.hero, 10, true); sfx.ding(); speak("Kamu dapat mahkota raja!"); } });
-    }
-    saveNow(this.game);
-    this.time.delayedCall(2600, () => { this.canLeave = true; });
-    this.time.delayedCall(first ? 7500 : 6000, () => { if (!this.leaving){ this.leaving = true; goTo(this, "city"); } });
-  }
-
-  ujiStatus(){ return `bos hp=${this.hp}/${this.maxHp} lvl=${this.lvl} gelitik=${this.hits} pecah=${this.popped} basah=${this.wet} selesai=${this.done}`; }
-  ujiBot(){
-    if (this.__bot) return;
-    this.__bot = this.time.addEvent({ delay: 600, loop: true, callback: () => {
-      if (this.done) return;
-      const dr = this.drops.find(x => x.y > this.cloud.y + this.S * 0.3);
-      if (dr && Math.random() < 0.6) this.tap(dr.x, dr.y);
-      else this.tap(this.cloud.x + (Math.random() - 0.5) * this.S * 0.3, this.cloud.y);
-    }});
-  }
+  return dr;
 }
 
-Object.defineProperties(__exp, { grumpyCloud: { get: () => grumpyCloud, enumerable: true }, Bos: { get: () => Bos, enumerable: true } });
-},
-"src/core/round.js": function(__exp, __req){
-// Bagian yang sama di semua misi baru: baris hitungan di atas, tombol pulang, bicara yang tidak berebut, dan akhir ronde.
-const { unit, fit, COLOR, iconButton, burst } = __req("src/core/ui.js");
-const { speak } = __req("src/core/audio.js");
-const { finishRound } = __req("src/core/progress.js");
-const { goTo } = __req("src/core/anim.js");
-const { pulseLast } = __req("src/core/cheer.js");
-
-// Baris lingkaran di atas layar: satu lingkaran untuk setiap hal yang harus dikumpulkan.
-// iconKey boleh berupa fungsi (i) => kunci tekstur, supaya tiap lingkaran bisa berbeda.
-function progressDots(scene, n, iconKey, opts = {}){
-  const { W, U } = unit(scene);
-  const y = opts.y || U * 9;
-  const slot = Math.min(U * 10, (W - U * 40) / n);
-  const x0 = W / 2 - (n - 1) * slot / 2;
-  const slots = [];
-  for (let i = 0; i < n; i++){
-    const b = scene.add.circle(x0 + i * slot, y, slot * 0.42, 0xffffff, 0.85).setStrokeStyle(U * 0.6, COLOR.garis).setDepth(60);
-    const key = typeof iconKey === "function" ? iconKey(i) : iconKey;
-    const m = fit(scene.add.image(b.x, b.y, key), slot * 0.62).setAlpha(0.3).setDepth(61);
-    slots.push({ b, m, bs: b.scale, ms: m.scale });
-  }
-  return {
-    slots,
-    fill(i, tex){
-      const s = slots[i]; if (!s || s.full) return;
-      s.full = true;
-      if (s.pulsing){ s.pulsing.stop(); s.pulsing = null; s.b.setScale(s.bs); s.m.setScale(s.ms); }
-      if (tex) s.m.setTexture(tex);
-      s.m.setAlpha(1); s.b.setFillStyle(COLOR.kuning, 1);
-      scene.tweens.add({ targets: [s.b, s.m], scale: "*=1.3", duration: 140, yoyo: true });
-      scene.time.delayedCall(150, () => burst(scene, s.b.x, s.b.y, U, COLOR.oranye, 6));
-      const empty = slots.filter(o => !o.full);
-      if (empty.length === 1 && slots.length > 2) scene.time.delayedCall(400, () => pulseLast(scene, empty[0]));
-      if (!empty.length) scene.events.emit("allDone");
-    },
-    pos(i){ const s = slots[Math.min(i, slots.length - 1)]; return { x: s.b.x, y: s.b.y }; }
-  };
-}
-
-// Tombol pulang di misi: kembali ke peta level permainan itu.
-function homeButton(scene, onLeave){
-  const U = unit(scene).U;
-  return iconButton(scene, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, onLeave).setDepth(70);
-}
-
-// Bicara yang tidak menumpuk: kalimat yang sama jenisnya paling cepat sekali tiap `gap` milidetik.
-function talker(scene, gap = 4500){
-  let last = -1e9;
-  return (line, opts = {}) => {
-    const now = scene.time.now;
-    if (!opts.force && now - last < gap) return false;
-    last = now; speak(line, { interrupt: opts.interrupt !== false ? true : false, lang: opts.lang });
-    return true;
-  };
-}
-
-// Mengakhiri ronde: simpan bintang dan tingkat, lalu pindah ke layar perayaan.
-function endRound(scene, mission, stars, result, info = {}, delay = 1600){
-  const r = finishRound(scene.game, mission, stars, result);
-  if (r.newDecor) scene.game.registry.set("newDecor", true);
-  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, newSticker: r.newSticker, ...info }));
-  return r;
-}
-
-// Petunjuk bila anak diam 5 detik (aturan GDD). fn dipanggil setiap kali anak diam selama itu.
-function idleHint(scene, fn, ms = 5000){
-  let lastAct = scene.time.now;
-  scene.input.on("pointerdown", () => { lastAct = scene.time.now; });
-  const ev = scene.time.addEvent({ delay: 500, loop: true, callback: () => {
-    if (scene.time.now - lastAct >= ms){ lastAct = scene.time.now; fn(); }
-  }});
-  return { poke(){ lastAct = scene.time.now; }, stop(){ ev.remove(); } };
-}
-
-Object.defineProperties(__exp, { progressDots: { get: () => progressDots, enumerable: true }, homeButton: { get: () => homeButton, enumerable: true }, talker: { get: () => talker, enumerable: true }, endRound: { get: () => endRound, enumerable: true }, idleHint: { get: () => idleHint, enumerable: true } });
-},
-"src/core/cheer.js": function(__exp, __req){
-// Semangat bersama di semua misi: papan "Level N" di awal, Super L yang muncul dari pojok untuk bersorak,
-// dan rentetan berhasil (combo) yang makin meriah. Misi cukup memanggil popNumber seperti biasa:
-// popNumber mengirim tanda "good" dan modul ini yang menanggapinya.
-const { unit, text, COLOR, burst } = __req("src/core/ui.js");
-const { sfx } = __req("src/core/audio.js");
-const { rig, ring } = __req("src/core/anim.js");
-const { firework } = __req("src/core/juice.js");
-const { modeOf, timed } = __req("src/core/progress.js");
-
-const STAR_COLORS = [0xFFD23F, 0xFF8A1F, 0xFF8FB1, 0x8ED8FF, 0xA879F0];
-
-// Papan "Level N" yang meluncur masuk, memantul, lalu terbang ke atas.
-function levelBanner(scene, L){
-  const { W, H, U } = unit(scene);
-  const y = H * 0.34, w = U * 46, h = U * 15;
-  const c = scene.add.container(W / 2, y).setDepth(900).setScale(0.1).setAngle(-12);
-  const g = scene.add.graphics();
-  g.fillStyle(0x000000, 0.15); g.fillRoundedRect(-w / 2 + U, -h / 2 + U * 1.4, w, h, h / 2);
-  g.fillStyle(COLOR.oranye, 1); g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-  g.fillStyle(0xFFB347, 1); g.fillRoundedRect(-w / 2 + U * 2, -h / 2 + U * 1.2, w - U * 4, h * 0.32, h * 0.16);
-  g.lineStyle(U * 0.8, COLOR.garis, 1); g.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-  const t = text(scene, 0, 0, "Level " + L, U * 9);
-  const stars = [];
-  for (let i = 0; i < 5; i++){
-    const a = -Math.PI * (0.15 + 0.7 * i / 4);
-    const s = scene.add.star(Math.cos(a) * w * 0.62, Math.sin(a) * h * 1.15, 5, U * 1.3, U * 3, STAR_COLORS[i]).setStrokeStyle(U * 0.4, COLOR.garis).setScale(0);
-    stars.push(s);
-  }
-  c.add([g, t, ...stars]);
-  sfx.swoosh();
-  scene.tweens.add({ targets: c, scale: 1, angle: 0, duration: 520, ease: "Back.easeOut" });
-  stars.forEach((s, i) => scene.tweens.add({ targets: s, scale: 1, angle: 144, duration: 300, delay: 300 + i * 70, ease: "Back.easeOut",
-    onStart: () => i === 2 && sfx.star() }));
-  scene.tweens.add({ targets: t, scaleX: 1.08, scaleY: 0.94, duration: 260, yoyo: true, repeat: 2, delay: 520, ease: "Sine.easeInOut" });
-  scene.tweens.add({ targets: c, y: -h * 2, scale: 0.6, angle: 8, duration: 420, delay: 1900, ease: "Back.easeIn", onComplete: () => c.destroy() });
-  return c;
-}
-
-// Super L di pojok kanan bawah: biasanya bersembunyi, lalu meloncat keluar untuk bersorak.
-function sidekick(scene){
-  const { W, H, U } = unit(scene);
-  const h = U * 24, x = W - U * 11, hideY = H + h * 1.05, showY = H - U * 0.5;
-  const kid = rig(scene, "kid", x, hideY, h, "idle").setDepth(880);
-  kid.fidget = false;
-  let busy = false;
-  kid.cheer = (big = false) => {
-    if (busy || !kid.active) return false;
-    busy = true;
-    kid.setFace("happy"); kid.wag = 2.6;
-    scene.tweens.add({ targets: kid, y: showY, duration: 240, ease: "Back.easeOut", onComplete: () => {
-      sfx.giggle();
-      kid.jump(h * (big ? 0.35 : 0.22), { face: "happy", quiet: true, back: false, done: () => {
-        if (big) kid.jump(h * 0.25, { face: "happy", quiet: true, back: false, done: () => kid.poseFor("cheer", 900) });
-        else kid.poseFor(Math.random() < 0.5 ? "cheer" : "wave", 900);
-      }});
-      for (let i = 0; i < (big ? 7 : 4); i++){
-        const s = scene.add.star(kid.x, kid.y - h * 0.9, 5, U * 1, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
-        const a = -Math.PI * (0.15 + 0.7 * Math.random());
-        scene.tweens.add({ targets: s, x: s.x + Math.cos(a) * U * 14, y: s.y + Math.sin(a) * U * 12, angle: 200, alpha: 0, scale: 0.4,
-          duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
-      }
-    }});
-    scene.time.delayedCall(big ? 1900 : 1300, () => {
-      if (!kid.active) return;
-      scene.tweens.add({ targets: kid, y: hideY, duration: 300, ease: "Back.easeIn", onComplete: () => {
-        kid.wag = 1; kid.setFace(kid.restFace); busy = false;
-      }});
-    });
-    return true;
-  };
-  // Salah sedikit: Super L mengintip dari pojok, tersandung lucu, lalu sembunyi lagi. Tidak menghukum, hanya lucu.
-  kid.oops = () => {
-    if (busy || !kid.active) return false;
-    busy = true;
-    scene.tweens.add({ targets: kid, y: showY, duration: 220, ease: "Back.easeOut", onComplete: () => {
-      kid.react("oops");
-      scene.time.delayedCall(1150, () => {
-        if (!kid.active) return;
-        scene.tweens.add({ targets: kid, y: hideY, duration: 280, ease: "Back.easeIn", onComplete: () => { kid.setFace(kid.restFace); busy = false; } });
-      });
-    }});
-    return true;
-  };
-  return kid;
-}
-
-// Super L yang sudah ada di layar: cukup melompat gembira dengan bintang.
-function hostCheer(scene, k){
-  const U = unit(scene).U;
-  return { cheer(big){
-    if (!k.active || k.jumping) return false;
-    if (!k.visible) return false;
-    k.jump(k.rigH * (big ? 0.3 : 0.2), { face: "happy", quiet: true, back: false, done: () => {
-      if (k.poseFor) k.poseFor("cheer", big ? 1200 : 800);
-      k.scene && k.scene.time.delayedCall(big ? 1250 : 850, () => { if (k.active && !k.jumping && k.face === "happy") k.setFace(k.restFace); });
-    }});
-    for (let i = 0; i < (big ? 7 : 4); i++){
-      const s = scene.add.star(k.x, k.y - k.rigH, 5, U, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
-      const a = -Math.PI * (0.1 + 0.8 * Math.random());
-      scene.tweens.add({ targets: s, x: s.x + Math.cos(a) * U * 14, y: s.y + Math.sin(a) * U * 12, angle: 200, alpha: 0, scale: 0.4,
-        duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
-    }
-    return true;
-  }, oops(){
-    if (!k.active || !k.visible || k.jumping) return false;
-    return k.react("oops");
-  }};
-}
-
-// Dipasang di setiap misi setelah misi itu selesai dibuat.
-function missionFlair(scene){
-  if (scene.noFlair) return;
-  const { U } = unit(scene);
-  if (scene.level) scene.time.delayedCall(250, () => levelBanner(scene, scene.level));
-  const jagoan = modeOf(scene.game) === "jagoan";
-  if (jagoan && timed(scene.scene.key)) stopwatch(scene);
-  // Misi yang sudah punya Super L sendiri (Balon) memakai tokoh itu, supaya tidak ada dua Super L.
-  const kid = scene.kid && scene.kid.jump ? hostCheer(scene, scene.kid) : sidekick(scene);
-  let combo = 0, last = -1e9, total = 0;
-  const cam = scene.cameras.main;
-  scene.events.on("good", (x, y) => {
-    const now = scene.time.now;
-    combo = now - last < 3200 ? combo + 1 : 1;
-    last = now; total++;
-    // Dorongan kecil di kamera: layar ikut "berdetak" senang.
-    if (!cam.shakeEffect.isRunning) cam.zoomTo(1.018, 70, "Quad.easeOut", true, (c, p) => { if (p === 1) cam.zoomTo(1, 200, "Back.easeOut", true); });
-    if (combo >= 2){
-      ring(scene, x, y, U, STAR_COLORS[combo % 5], 4 + combo);
-      if (combo >= 3) firework(scene, x, y - U * 6, U, STAR_COLORS[combo % 5]);
-    }
-    if (total === 1 || combo === 3 || combo === 5) kid.cheer(combo >= 5);
-    if (combo >= 3) comboText(scene, x, y, combo, jagoan);
-  });
-  // Misi memberi tanda "miss" saat anak salah: Super L ikut tersandung lucu, paling sering sekali tiap 2,5 detik.
-  let lastMiss = -1e9;
-  scene.events.on("miss", () => {
-    if (scene.time.now - lastMiss < 2500) return;
-    lastMiss = scene.time.now; combo = 0;
-    kid.oops && kid.oops();
-  });
-  // Hal terakhir dikumpulkan: Super L bersorak besar.
-  scene.events.on("allDone", () => scene.time.delayedCall(200, () => kid.cheer(true)));
-}
-
-// Tulisan "Combo xN!" yang meletup dan bergoyang; di mode Jagoan lebih besar dan berbunyi.
-function comboText(scene, x, y, n, big){
-  const { W, U } = unit(scene);
-  const t = text(scene, Phaser.Math.Clamp(x, U * 22, W - U * 22), Math.max(U * 24, y - U * 16), `Combo x${n}!`, U * (big ? 8 : 6), "#FFD23F").setDepth(46).setScale(0.2).setAngle(-10);
-  if (big) sfx.ding();
-  scene.tweens.chain({ targets: t, tweens: [
-    { scale: 1.25, angle: 6, duration: 160, ease: "Back.easeOut" },
-    { scale: 1, angle: 0, duration: 140 },
-    { y: t.y - U * 10, alpha: 0, delay: 500, duration: 450, ease: "Quad.easeIn", onComplete: () => t.destroy() }
-  ]});
-}
-
-// Stopwatch mode Jagoan di pojok kanan atas: jarum berputar dan angka detik berjalan.
-function stopwatch(scene){
-  const { W, U } = unit(scene), t0 = Date.now();
-  const c = scene.add.container(W - U * 13, U * 9).setDepth(75);
-  const g = scene.add.graphics();
-  g.fillStyle(0xffffff, 1); g.fillRoundedRect(-U * 11, -U * 5, U * 22, U * 10, U * 5);
-  g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-U * 11, -U * 5, U * 22, U * 10, U * 5);
-  g.fillStyle(COLOR.oranye, 1); g.fillCircle(-U * 6, 0, U * 3.6); g.strokeCircle(-U * 6, 0, U * 3.6); g.fillRect(-U * 6.8, -U * 5.4, U * 1.6, U * 1.4);
-  const hand = scene.add.rectangle(-U * 6, 0, U * 0.6, U * 2.8, COLOR.garis).setOrigin(0.5, 1);
-  const tx = scene.add.text(U * 3, 0, "0", { fontFamily: '"Arial Rounded MT Bold", Arial, sans-serif', fontSize: Math.round(U * 5) + "px", fontStyle: "bold", color: "#2B2350" }).setOrigin(0.5);
-  c.add([g, hand, tx]);
-  scene.time.addEvent({ delay: 200, loop: true, callback: () => {
-    const sec = Math.floor((Date.now() - t0) / 1000);
-    hand.angle = (Date.now() - t0) / 1000 * 360 / 4;
-    if (tx.text !== String(sec)){ tx.setText(String(sec)); if (sec % 10 === 0 && sec) scene.tweens.add({ targets: c, scale: 1.15, duration: 120, yoyo: true }); }
-  }});
-  return c;
-}
-
-// Lingkaran terakhir yang masih kosong ikut berdenyut, supaya anak tahu tinggal satu lagi.
-function pulseLast(scene, slot){
-  if (!slot || slot.pulsing) return;
-  slot.pulsing = scene.tweens.add({ targets: [slot.b, slot.m], scale: "*=1.18", duration: 380, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-  burst(scene, slot.b.x, slot.b.y, unit(scene).U, COLOR.kuning, 5);
-}
-
-// Benda diam ikut hidup: sesekali satu benda (buah, kotak, mainan) melompat kecil atau bergoyang sendiri.
-// getItems mengembalikan daftar objek; benda yang sedang dipakai (sedang ber-tween) dilewati.
-function lively(scene, getItems, opts = {}){
-  const { U } = unit(scene);
-  return scene.time.addEvent({ delay: opts.every || 1300, loop: true, callback: () => {
-    if (scene.done || Math.random() < 0.25) return;
-    const list = getItems().filter(o => o && o.active && o.visible && !o.__hop && !scene.tweens.isTweening(o));
-    if (!list.length) return;
-    hop(scene, list[(Math.random() * list.length) | 0], (opts.height || 3) * U);
-  }});
-}
-
-function hop(scene, o, h){
-  o.__hop = true;
-  const y0 = o.y, sx = o.scaleX, sy = o.scaleY;
-  const end = () => { o.__hop = false; };
-  if (Math.random() < 0.65){
-    scene.tweens.chain({ targets: o, tweens: [
-      { scaleX: sx * 1.14, scaleY: sy * 0.86, duration: 90, ease: "Quad.easeOut" },
-      { y: y0 - h, scaleX: sx * 0.92, scaleY: sy * 1.1, duration: 200, ease: "Quad.easeOut" },
-      { y: y0, scaleX: sx, scaleY: sy, duration: 180, ease: "Quad.easeIn" },
-      { scaleX: sx * 1.1, scaleY: sy * 0.9, duration: 70 },
-      { scaleX: sx, scaleY: sy, duration: 170, ease: "Back.easeOut", onComplete: end }
-    ]});
-  } else {
-    const a0 = o.angle;
-    scene.tweens.add({ targets: o, angle: { from: a0 - 9, to: a0 + 9 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => { o.setAngle(a0); end(); } });
-  }
-}
-
-Object.defineProperties(__exp, { levelBanner: { get: () => levelBanner, enumerable: true }, sidekick: { get: () => sidekick, enumerable: true }, missionFlair: { get: () => missionFlair, enumerable: true }, pulseLast: { get: () => pulseLast, enumerable: true }, lively: { get: () => lively, enumerable: true }, hop: { get: () => hop, enumerable: true } });
+Object.defineProperties(__exp, { lerpCol: { get: () => lerpCol, enumerable: true }, grumpyCloud: { get: () => grumpyCloud, enumerable: true }, mosquitoKing: { get: () => mosquitoKing, enumerable: true }, rustyRobot: { get: () => rustyRobot, enumerable: true }, BOSSES: { get: () => BOSSES, enumerable: true }, bossKind: { get: () => bossKind, enumerable: true }, makeBoss: { get: () => makeBoss, enumerable: true }, projectile: { get: () => projectile, enumerable: true } });
 },
 "src/scenes/levels.js": function(__exp, __req){
 // Peta level satu permainan: 10 batu loncatan di jalan berkelok. Batu yang sudah terbuka berwarna dan bisa disentuh,
@@ -6369,6 +6055,221 @@ class Album extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { Album: { get: () => Album, enumerable: true } });
+},
+"src/core/cheer.js": function(__exp, __req){
+// Semangat bersama di semua misi: papan "Level N" di awal, Super L yang muncul dari pojok untuk bersorak,
+// dan rentetan berhasil (combo) yang makin meriah. Misi cukup memanggil popNumber seperti biasa:
+// popNumber mengirim tanda "good" dan modul ini yang menanggapinya.
+const { unit, text, COLOR, burst } = __req("src/core/ui.js");
+const { sfx } = __req("src/core/audio.js");
+const { rig, ring } = __req("src/core/anim.js");
+const { firework } = __req("src/core/juice.js");
+const { modeOf, timed } = __req("src/core/progress.js");
+
+const STAR_COLORS = [0xFFD23F, 0xFF8A1F, 0xFF8FB1, 0x8ED8FF, 0xA879F0];
+
+// Papan "Level N" yang meluncur masuk, memantul, lalu terbang ke atas.
+function levelBanner(scene, L){
+  const { W, H, U } = unit(scene);
+  const y = H * 0.34, w = U * 46, h = U * 15;
+  const c = scene.add.container(W / 2, y).setDepth(900).setScale(0.1).setAngle(-12);
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.15); g.fillRoundedRect(-w / 2 + U, -h / 2 + U * 1.4, w, h, h / 2);
+  g.fillStyle(COLOR.oranye, 1); g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  g.fillStyle(0xFFB347, 1); g.fillRoundedRect(-w / 2 + U * 2, -h / 2 + U * 1.2, w - U * 4, h * 0.32, h * 0.16);
+  g.lineStyle(U * 0.8, COLOR.garis, 1); g.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  const t = text(scene, 0, 0, "Level " + L, U * 9);
+  const stars = [];
+  for (let i = 0; i < 5; i++){
+    const a = -Math.PI * (0.15 + 0.7 * i / 4);
+    const s = scene.add.star(Math.cos(a) * w * 0.62, Math.sin(a) * h * 1.15, 5, U * 1.3, U * 3, STAR_COLORS[i]).setStrokeStyle(U * 0.4, COLOR.garis).setScale(0);
+    stars.push(s);
+  }
+  c.add([g, t, ...stars]);
+  sfx.swoosh();
+  scene.tweens.add({ targets: c, scale: 1, angle: 0, duration: 520, ease: "Back.easeOut" });
+  stars.forEach((s, i) => scene.tweens.add({ targets: s, scale: 1, angle: 144, duration: 300, delay: 300 + i * 70, ease: "Back.easeOut",
+    onStart: () => i === 2 && sfx.star() }));
+  scene.tweens.add({ targets: t, scaleX: 1.08, scaleY: 0.94, duration: 260, yoyo: true, repeat: 2, delay: 520, ease: "Sine.easeInOut" });
+  scene.tweens.add({ targets: c, y: -h * 2, scale: 0.6, angle: 8, duration: 420, delay: 1900, ease: "Back.easeIn", onComplete: () => c.destroy() });
+  return c;
+}
+
+// Super L di pojok kanan bawah: biasanya bersembunyi, lalu meloncat keluar untuk bersorak.
+function sidekick(scene){
+  const { W, H, U } = unit(scene);
+  const h = U * 24, x = W - U * 11, hideY = H + h * 1.05, showY = H - U * 0.5;
+  const kid = rig(scene, "kid", x, hideY, h, "idle").setDepth(880);
+  kid.fidget = false;
+  let busy = false;
+  kid.cheer = (big = false) => {
+    if (busy || !kid.active) return false;
+    busy = true;
+    kid.setFace("happy"); kid.wag = 2.6;
+    scene.tweens.add({ targets: kid, y: showY, duration: 240, ease: "Back.easeOut", onComplete: () => {
+      sfx.giggle();
+      kid.jump(h * (big ? 0.35 : 0.22), { face: "happy", quiet: true, back: false, done: () => {
+        if (big) kid.jump(h * 0.25, { face: "happy", quiet: true, back: false, done: () => kid.poseFor("cheer", 900) });
+        else kid.poseFor(Math.random() < 0.5 ? "cheer" : "wave", 900);
+      }});
+      for (let i = 0; i < (big ? 7 : 4); i++){
+        const s = scene.add.star(kid.x, kid.y - h * 0.9, 5, U * 1, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
+        const a = -Math.PI * (0.15 + 0.7 * Math.random());
+        scene.tweens.add({ targets: s, x: s.x + Math.cos(a) * U * 14, y: s.y + Math.sin(a) * U * 12, angle: 200, alpha: 0, scale: 0.4,
+          duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
+      }
+    }});
+    scene.time.delayedCall(big ? 1900 : 1300, () => {
+      if (!kid.active) return;
+      scene.tweens.add({ targets: kid, y: hideY, duration: 300, ease: "Back.easeIn", onComplete: () => {
+        kid.wag = 1; kid.setFace(kid.restFace); busy = false;
+      }});
+    });
+    return true;
+  };
+  // Salah sedikit: Super L mengintip dari pojok, tersandung lucu, lalu sembunyi lagi. Tidak menghukum, hanya lucu.
+  kid.oops = () => {
+    if (busy || !kid.active) return false;
+    busy = true;
+    scene.tweens.add({ targets: kid, y: showY, duration: 220, ease: "Back.easeOut", onComplete: () => {
+      kid.react("oops");
+      scene.time.delayedCall(1150, () => {
+        if (!kid.active) return;
+        scene.tweens.add({ targets: kid, y: hideY, duration: 280, ease: "Back.easeIn", onComplete: () => { kid.setFace(kid.restFace); busy = false; } });
+      });
+    }});
+    return true;
+  };
+  return kid;
+}
+
+// Super L yang sudah ada di layar: cukup melompat gembira dengan bintang.
+function hostCheer(scene, k){
+  const U = unit(scene).U;
+  return { cheer(big){
+    if (!k.active || k.jumping) return false;
+    if (!k.visible) return false;
+    k.jump(k.rigH * (big ? 0.3 : 0.2), { face: "happy", quiet: true, back: false, done: () => {
+      if (k.poseFor) k.poseFor("cheer", big ? 1200 : 800);
+      k.scene && k.scene.time.delayedCall(big ? 1250 : 850, () => { if (k.active && !k.jumping && k.face === "happy") k.setFace(k.restFace); });
+    }});
+    for (let i = 0; i < (big ? 7 : 4); i++){
+      const s = scene.add.star(k.x, k.y - k.rigH, 5, U, U * 2.4, STAR_COLORS[i % 5]).setDepth(881);
+      const a = -Math.PI * (0.1 + 0.8 * Math.random());
+      scene.tweens.add({ targets: s, x: s.x + Math.cos(a) * U * 14, y: s.y + Math.sin(a) * U * 12, angle: 200, alpha: 0, scale: 0.4,
+        duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
+    }
+    return true;
+  }, oops(){
+    if (!k.active || !k.visible || k.jumping) return false;
+    return k.react("oops");
+  }};
+}
+
+// Dipasang di setiap misi setelah misi itu selesai dibuat.
+function missionFlair(scene){
+  if (scene.noFlair) return;
+  const { U } = unit(scene);
+  if (scene.level) scene.time.delayedCall(250, () => levelBanner(scene, scene.level));
+  const jagoan = modeOf(scene.game) === "jagoan";
+  if (jagoan && timed(scene.scene.key)) stopwatch(scene);
+  // Misi yang sudah punya Super L sendiri (Balon) memakai tokoh itu, supaya tidak ada dua Super L.
+  const kid = scene.kid && scene.kid.jump ? hostCheer(scene, scene.kid) : sidekick(scene);
+  let combo = 0, last = -1e9, total = 0;
+  const cam = scene.cameras.main;
+  scene.events.on("good", (x, y) => {
+    const now = scene.time.now;
+    combo = now - last < 3200 ? combo + 1 : 1;
+    last = now; total++;
+    // Dorongan kecil di kamera: layar ikut "berdetak" senang.
+    if (!cam.shakeEffect.isRunning) cam.zoomTo(1.018, 70, "Quad.easeOut", true, (c, p) => { if (p === 1) cam.zoomTo(1, 200, "Back.easeOut", true); });
+    if (combo >= 2){
+      ring(scene, x, y, U, STAR_COLORS[combo % 5], 4 + combo);
+      if (combo >= 3) firework(scene, x, y - U * 6, U, STAR_COLORS[combo % 5]);
+    }
+    if (total === 1 || combo === 3 || combo === 5) kid.cheer(combo >= 5);
+    if (combo >= 3) comboText(scene, x, y, combo, jagoan);
+  });
+  // Misi memberi tanda "miss" saat anak salah: Super L ikut tersandung lucu, paling sering sekali tiap 2,5 detik.
+  let lastMiss = -1e9;
+  scene.events.on("miss", () => {
+    if (scene.time.now - lastMiss < 2500) return;
+    lastMiss = scene.time.now; combo = 0;
+    kid.oops && kid.oops();
+  });
+  // Hal terakhir dikumpulkan: Super L bersorak besar.
+  scene.events.on("allDone", () => scene.time.delayedCall(200, () => kid.cheer(true)));
+}
+
+// Tulisan "Combo xN!" yang meletup dan bergoyang; di mode Jagoan lebih besar dan berbunyi.
+function comboText(scene, x, y, n, big){
+  const { W, U } = unit(scene);
+  const t = text(scene, Phaser.Math.Clamp(x, U * 22, W - U * 22), Math.max(U * 24, y - U * 16), `Combo x${n}!`, U * (big ? 8 : 6), "#FFD23F").setDepth(46).setScale(0.2).setAngle(-10);
+  if (big) sfx.ding();
+  scene.tweens.chain({ targets: t, tweens: [
+    { scale: 1.25, angle: 6, duration: 160, ease: "Back.easeOut" },
+    { scale: 1, angle: 0, duration: 140 },
+    { y: t.y - U * 10, alpha: 0, delay: 500, duration: 450, ease: "Quad.easeIn", onComplete: () => t.destroy() }
+  ]});
+}
+
+// Stopwatch mode Jagoan di pojok kanan atas: jarum berputar dan angka detik berjalan.
+function stopwatch(scene){
+  const { W, U } = unit(scene), t0 = Date.now();
+  const c = scene.add.container(W - U * 13, U * 9).setDepth(75);
+  const g = scene.add.graphics();
+  g.fillStyle(0xffffff, 1); g.fillRoundedRect(-U * 11, -U * 5, U * 22, U * 10, U * 5);
+  g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-U * 11, -U * 5, U * 22, U * 10, U * 5);
+  g.fillStyle(COLOR.oranye, 1); g.fillCircle(-U * 6, 0, U * 3.6); g.strokeCircle(-U * 6, 0, U * 3.6); g.fillRect(-U * 6.8, -U * 5.4, U * 1.6, U * 1.4);
+  const hand = scene.add.rectangle(-U * 6, 0, U * 0.6, U * 2.8, COLOR.garis).setOrigin(0.5, 1);
+  const tx = scene.add.text(U * 3, 0, "0", { fontFamily: '"Arial Rounded MT Bold", Arial, sans-serif', fontSize: Math.round(U * 5) + "px", fontStyle: "bold", color: "#2B2350" }).setOrigin(0.5);
+  c.add([g, hand, tx]);
+  scene.time.addEvent({ delay: 200, loop: true, callback: () => {
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    hand.angle = (Date.now() - t0) / 1000 * 360 / 4;
+    if (tx.text !== String(sec)){ tx.setText(String(sec)); if (sec % 10 === 0 && sec) scene.tweens.add({ targets: c, scale: 1.15, duration: 120, yoyo: true }); }
+  }});
+  return c;
+}
+
+// Lingkaran terakhir yang masih kosong ikut berdenyut, supaya anak tahu tinggal satu lagi.
+function pulseLast(scene, slot){
+  if (!slot || slot.pulsing) return;
+  slot.pulsing = scene.tweens.add({ targets: [slot.b, slot.m], scale: "*=1.18", duration: 380, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  burst(scene, slot.b.x, slot.b.y, unit(scene).U, COLOR.kuning, 5);
+}
+
+// Benda diam ikut hidup: sesekali satu benda (buah, kotak, mainan) melompat kecil atau bergoyang sendiri.
+// getItems mengembalikan daftar objek; benda yang sedang dipakai (sedang ber-tween) dilewati.
+function lively(scene, getItems, opts = {}){
+  const { U } = unit(scene);
+  return scene.time.addEvent({ delay: opts.every || 1300, loop: true, callback: () => {
+    if (scene.done || Math.random() < 0.25) return;
+    const list = getItems().filter(o => o && o.active && o.visible && !o.__hop && !scene.tweens.isTweening(o));
+    if (!list.length) return;
+    hop(scene, list[(Math.random() * list.length) | 0], (opts.height || 3) * U);
+  }});
+}
+
+function hop(scene, o, h){
+  o.__hop = true;
+  const y0 = o.y, sx = o.scaleX, sy = o.scaleY;
+  const end = () => { o.__hop = false; };
+  if (Math.random() < 0.65){
+    scene.tweens.chain({ targets: o, tweens: [
+      { scaleX: sx * 1.14, scaleY: sy * 0.86, duration: 90, ease: "Quad.easeOut" },
+      { y: y0 - h, scaleX: sx * 0.92, scaleY: sy * 1.1, duration: 200, ease: "Quad.easeOut" },
+      { y: y0, scaleX: sx, scaleY: sy, duration: 180, ease: "Quad.easeIn" },
+      { scaleX: sx * 1.1, scaleY: sy * 0.9, duration: 70 },
+      { scaleX: sx, scaleY: sy, duration: 170, ease: "Back.easeOut", onComplete: end }
+    ]});
+  } else {
+    const a0 = o.angle;
+    scene.tweens.add({ targets: o, angle: { from: a0 - 9, to: a0 + 9 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => { o.setAngle(a0); end(); } });
+  }
+}
+
+Object.defineProperties(__exp, { levelBanner: { get: () => levelBanner, enumerable: true }, sidekick: { get: () => sidekick, enumerable: true }, missionFlair: { get: () => missionFlair, enumerable: true }, pulseLast: { get: () => pulseLast, enumerable: true }, lively: { get: () => lively, enumerable: true }, hop: { get: () => hop, enumerable: true } });
 },
 "src/missions/nyamuk.js": function(__exp, __req){
 // Misi Pasukan Nyamuk: tepuk nyamuk yang mengganggu tidur siang Mars, jangan tepuk kupu-kupu.
@@ -7422,6 +7323,83 @@ class Balon extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Balon: { get: () => Balon, enumerable: true } });
+},
+"src/core/round.js": function(__exp, __req){
+// Bagian yang sama di semua misi baru: baris hitungan di atas, tombol pulang, bicara yang tidak berebut, dan akhir ronde.
+const { unit, fit, COLOR, iconButton, burst } = __req("src/core/ui.js");
+const { speak } = __req("src/core/audio.js");
+const { finishRound } = __req("src/core/progress.js");
+const { goTo } = __req("src/core/anim.js");
+const { pulseLast } = __req("src/core/cheer.js");
+
+// Baris lingkaran di atas layar: satu lingkaran untuk setiap hal yang harus dikumpulkan.
+// iconKey boleh berupa fungsi (i) => kunci tekstur, supaya tiap lingkaran bisa berbeda.
+function progressDots(scene, n, iconKey, opts = {}){
+  const { W, U } = unit(scene);
+  const y = opts.y || U * 9;
+  const slot = Math.min(U * 10, (W - U * 40) / n);
+  const x0 = W / 2 - (n - 1) * slot / 2;
+  const slots = [];
+  for (let i = 0; i < n; i++){
+    const b = scene.add.circle(x0 + i * slot, y, slot * 0.42, 0xffffff, 0.85).setStrokeStyle(U * 0.6, COLOR.garis).setDepth(60);
+    const key = typeof iconKey === "function" ? iconKey(i) : iconKey;
+    const m = fit(scene.add.image(b.x, b.y, key), slot * 0.62).setAlpha(0.3).setDepth(61);
+    slots.push({ b, m, bs: b.scale, ms: m.scale });
+  }
+  return {
+    slots,
+    fill(i, tex){
+      const s = slots[i]; if (!s || s.full) return;
+      s.full = true;
+      if (s.pulsing){ s.pulsing.stop(); s.pulsing = null; s.b.setScale(s.bs); s.m.setScale(s.ms); }
+      if (tex) s.m.setTexture(tex);
+      s.m.setAlpha(1); s.b.setFillStyle(COLOR.kuning, 1);
+      scene.tweens.add({ targets: [s.b, s.m], scale: "*=1.3", duration: 140, yoyo: true });
+      scene.time.delayedCall(150, () => burst(scene, s.b.x, s.b.y, U, COLOR.oranye, 6));
+      const empty = slots.filter(o => !o.full);
+      if (empty.length === 1 && slots.length > 2) scene.time.delayedCall(400, () => pulseLast(scene, empty[0]));
+      if (!empty.length) scene.events.emit("allDone");
+    },
+    pos(i){ const s = slots[Math.min(i, slots.length - 1)]; return { x: s.b.x, y: s.b.y }; }
+  };
+}
+
+// Tombol pulang di misi: kembali ke peta level permainan itu.
+function homeButton(scene, onLeave){
+  const U = unit(scene).U;
+  return iconButton(scene, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, onLeave).setDepth(70);
+}
+
+// Bicara yang tidak menumpuk: kalimat yang sama jenisnya paling cepat sekali tiap `gap` milidetik.
+function talker(scene, gap = 4500){
+  let last = -1e9;
+  return (line, opts = {}) => {
+    const now = scene.time.now;
+    if (!opts.force && now - last < gap) return false;
+    last = now; speak(line, { interrupt: opts.interrupt !== false ? true : false, lang: opts.lang });
+    return true;
+  };
+}
+
+// Mengakhiri ronde: simpan bintang dan tingkat, lalu pindah ke layar perayaan.
+function endRound(scene, mission, stars, result, info = {}, delay = 1600){
+  const r = finishRound(scene.game, mission, stars, result);
+  if (r.newDecor) scene.game.registry.set("newDecor", true);
+  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, newSticker: r.newSticker, ...info }));
+  return r;
+}
+
+// Petunjuk bila anak diam 5 detik (aturan GDD). fn dipanggil setiap kali anak diam selama itu.
+function idleHint(scene, fn, ms = 5000){
+  let lastAct = scene.time.now;
+  scene.input.on("pointerdown", () => { lastAct = scene.time.now; });
+  const ev = scene.time.addEvent({ delay: 500, loop: true, callback: () => {
+    if (scene.time.now - lastAct >= ms){ lastAct = scene.time.now; fn(); }
+  }});
+  return { poke(){ lastAct = scene.time.now; }, stop(){ ev.remove(); } };
+}
+
+Object.defineProperties(__exp, { progressDots: { get: () => progressDots, enumerable: true }, homeButton: { get: () => homeButton, enumerable: true }, talker: { get: () => talker, enumerable: true }, endRound: { get: () => endRound, enumerable: true }, idleHint: { get: () => idleHint, enumerable: true } });
 },
 "src/missions/bebek.js": function(__exp, __req){
 // Misi Mandikan Bebek: bebek-bebek kena lumpur. Ketuk bebek yang kotor, Mars menyemprotnya dengan air sampai bersih.
@@ -9173,7 +9151,7 @@ function poseTextures(scene){
   for (const m in POSE){
     const key = "tiruPose_" + m;
     if (scene.textures.exists(key)) continue;
-    const P = POSE[m], c = rig(scene, "kid", 0, 0, S * 0.7, "happy"), p = c.parts;
+    const P = POSE[m], c = rig(scene, "kid", 0, 0, S * 0.7, "happy", { plain: true }), p = c.parts;
     c.fidget = false;
     p.armL.angle = P.aL; p.armR.angle = P.aR; p.legL.angle = P.rL; p.legR.angle = P.rR;
     p.legL.scaleY = p.legL.bs * (1 - P.lL); p.legR.scaleY = p.legR.bs * (1 - P.lR);
@@ -13737,6 +13715,472 @@ class Panggung extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { Panggung: { get: () => Panggung, enumerable: true } });
+},
+"src/scenes/bos.js": function(__exp, __req){
+// Bos mini bergiliran: Awan Cemberut, Raja Nyamuk, Robot Karat (lihat core/bosses.js). Satu bos baru setiap 20 bintang.
+// Setiap pertarungan punya tiga fase yang memakai gerakan game lain, dan tidak pernah ada kalah:
+//   1. Gelitik: ketuk bos, pahlawan melempar bintang (seperti Lempar Bola) sampai bos tertawa.
+//   2. Perisai: bos bersembunyi di gelembung; ketuk "peluru"-nya (tetes, nyamuk kecil, mur) seperti Tepuk Nyamuk untuk memecahkan gelembung.
+//   3. Titik bintang: titik bersinar muncul di badan bos dan pindah-pindah; ketuk titiknya tepat waktu (seperti Petak Umpet).
+// Peluru yang mengenai pahlawan hanya membuatnya basah atau kaget. Bos yang kembali lagi menjadi sedikit lebih kuat.
+const { unit, sky, fit, COLOR, burst, onResize, text, hintHand } = __req("src/core/ui.js");
+const { sfx, speak, pick, startMusic } = __req("src/core/audio.js");
+const { data, saveNow } = __req("src/core/progress.js");
+const { rig, goTo, wipeIn, impact, ring, sparkle, grass } = __req("src/core/anim.js");
+const { heroType, buddyType, heroShort, isKidHero } = __req("src/core/hero.js");
+const { wearHat, HATS, setWorn, drawHat } = __req("src/core/hats.js");
+const { CAPES, setCape } = __req("src/core/capes.js");
+const { confettiRain, popper, rocket, bloom } = __req("src/core/party.js");
+const { homeButton } = __req("src/core/round.js");
+const { BOSSES, bossKind, makeBoss, projectile, lerpCol } = __req("src/core/bosses.js");
+
+const L = 0x2B2350;
+// Kotak sentuh tiap bos (dikali S): setengah lebar, setengah tinggi, geser y. Dibuat longgar untuk jari kecil.
+const BOX = { awan: [0.58, 0.38, 0], nyamuk: [0.56, 0.36, -0.02], robot: [0.5, 0.48, 0] };
+// Tempat titik bintang fase 3 (dikali S), di atas badan bos.
+const SPOTS = {
+  awan: [[-0.3, -0.05], [0.28, -0.08], [0, -0.2], [-0.12, 0.12], [0.16, 0.1], [0.38, 0.06]],
+  nyamuk: [[-0.17, -0.1], [0.26, 0.05], [0.02, 0.02], [-0.3, 0.02], [0.38, 0.08], [0.1, -0.08]],
+  robot: [[0, -0.24], [-0.2, 0.15], [0.2, 0.15], [0, 0.28], [-0.37, 0.13], [0.37, 0.13]]
+};
+
+class Bos extends Phaser.Scene {
+  constructor(){ super("bos"); }
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game), mode = d.settings.mode || "biasa";
+    wipeIn(this); startMusic();
+    this.done = false; this.hits = 0; this.popped = 0; this.wet = 0; this.drops = []; this.__bot = null; this.leaving = false; this.canLeave = false;
+    this.phase = 1; this.got = 0; this.spot = null; this.bubble = null; this.cracks = 0; this.spotMiss = 0;
+    const lvl = this.lvl = d.boss || 0;
+    const kind = this.kind = bossKind(lvl), B = this.B = BOSSES[kind];
+    const round = Math.floor(lvl / BOSSES.length); // berapa kali bos ini sudah kembali
+    const mk = { kecil: 0.7, biasa: 1, jagoan: 1.35 }[mode] || 1;
+    const maxHp = Math.round((mode === "kecil" ? 6 : mode === "jagoan" ? 12 : 8) + lvl * (mode === "kecil" ? 0.6 : 1.2));
+    this.p1 = Math.max(3, Math.round(maxHp * 0.45));
+    this.p3 = Math.max(3, maxHp - this.p1);
+    this.shieldNeed = (mode === "kecil" ? 3 : mode === "jagoan" ? 7 : 5) + Math.min(3, round);
+    this.total = this.p1 + this.shieldNeed + this.p3;
+    this.spotMs = Math.max(1300, (mode === "kecil" ? 3600 : mode === "jagoan" ? 2000 : 2700) - round * 250);
+    this.dropEvery = Math.max(550, (mode === "kecil" ? 2300 : mode === "jagoan" ? 1150 : 1600) - lvl * 60);
+    this.dropSpeed = U * (24 + Math.min(6, lvl) * 2) * mk;
+
+    // Langit muram yang pelan-pelan cerah saat bos tertawa. Warnanya mengikuti bos.
+    this.skyG = this.add.graphics().setDepth(-10);
+    this.paintSky(0);
+    const groundY = this.groundY = H * (landscape ? 0.84 : 0.85);
+    const g = this.add.graphics().setDepth(1);
+    g.fillStyle(0x6FBF5E, 1); g.fillEllipse(W * 0.25, groundY + U * 2, W * 0.9, U * 16); g.fillEllipse(W * 0.85, groundY + U * 3, W * 0.8, U * 14);
+    g.fillStyle(COLOR.hijau, 1); g.fillRect(0, groundY + U * 3, W, H);
+    for (let x = U * 5; x < W; x += Math.max(U * 22, W / 6)) grass(this, x, groundY + U * 6, U, 0x5BB54E);
+
+    const hh = Math.min(H * 0.2, W * 0.32);
+    const hero = this.hero = rig(this, heroType(this), W * 0.42, groundY + U * 2, hh).setDepth(20);
+    wearHat(this, hero);
+    const buddy = this.buddy = rig(this, buddyType(this), W * 0.64, groundY + U * 3, hh * 0.85).setDepth(19);
+    buddy.lookAt(W * 0.5); hero.lookAt(W * 0.5);
+    if (isKidHero(this)) hero.setPose("ready", 0);
+
+    const S = this.S = Math.min(W * (landscape ? 0.36 : 0.6), H * 0.4);
+    this.cloudY = Math.max(U * 26, H * (landscape ? 0.3 : 0.27));
+    const boss = this.cloud = makeBoss(this, kind, S).setPosition(W / 2, this.cloudY).setDepth(10);
+    boss.setScale(0.1);
+    this.tweens.add({ targets: boss, scale: 1, duration: 700, ease: "Back.easeOut", delay: 300 });
+    this.t = 0; this.angry = 0;
+
+    // Meteran ceria: pelangi yang terisi setiap kali bos tertawa, dengan tiga bulatan fase di depannya.
+    this.meter = this.add.graphics().setDepth(60);
+    this.mw = Math.min(W * 0.5, U * 62); this.mx = W / 2 - this.mw / 2 + U * 5; this.my = U * 9;
+    this.sunIcon = fit(this.add.image(this.mx + this.mw + U * 4, this.my, "sun"), U * 9).setDepth(61);
+    this.drawMeter();
+
+    homeButton(this, () => { if (!this.leaving){ this.leaving = true; goTo(this, "city"); } });
+
+    this.input.on("pointerdown", (p, objs) => { if (!objs.length) this.tap(p.x, p.y); });
+    this.time.delayedCall(600, () => speak(round ? `${B.name} datang lagi, lebih kuat! Ketuk dia, lempar bintang supaya dia tertawa!` : B.intro));
+    this.hand = hintHand(this, U).setPosition(W / 2 + U * 4, this.cloudY + U * 4).setDepth(70);
+    this.setRain(this.dropEvery);
+    onResize(this, () => this.scene.restart());
+  }
+
+  setRain(ms){
+    if (this.dropTimer) this.dropTimer.remove();
+    this.dropTimer = this.time.addEvent({ delay: ms, loop: true, callback: () => this.drop() });
+  }
+
+  paintSky(t){
+    const { W, H } = unit(this), g = this.skyG, B = this.B;
+    g.clear();
+    // Pita-pita warna (gradasi buatan sendiri, supaya juga tampil di HP yang memakai kanvas biasa).
+    const top = lerpCol(B.sky[0], 0x8ED8FF, t), bot = lerpCol(B.sky[1], 0xFFF4E0, t), n = 16;
+    for (let i = 0; i < n; i++){ g.fillStyle(lerpCol(top, bot, i / (n - 1)), 1); g.fillRect(0, H * i / n, W, H / n + 1); }
+  }
+
+  drawMeter(){
+    const { U } = unit(this), g = this.meter, k = this.got / this.total, h = U * 5;
+    g.clear();
+    g.fillStyle(0xffffff, 0.9); g.fillRoundedRect(this.mx, this.my - h / 2, this.mw, h, h / 2);
+    const cols = [0xFF5A5A, 0xFF8A1F, 0xFFD23F, 0x7ED36B, 0x5BC0F8, 0xA879F0];
+    const fw = this.mw * k;
+    if (fw > 1){
+      const seg = this.mw / cols.length;
+      cols.forEach((col, i) => { const x0 = this.mx + i * seg, w = Math.min(seg, fw - i * seg); if (w > 0){ g.fillStyle(col, 1); g.fillRect(x0, this.my - h / 2 + U * 0.5, w, h - U); } });
+    }
+    g.lineStyle(U * 0.6, L, 1); g.strokeRoundedRect(this.mx, this.my - h / 2, this.mw, h, h / 2);
+    // Tiga bulatan fase: yang sudah lewat hijau bercentang, yang sekarang kuning besar.
+    for (let i = 0; i < 3; i++){
+      const x = this.mx - U * 14 + i * U * 4.6, now = i + 1 === this.phase, past = i + 1 < this.phase || this.done;
+      const r = U * (now ? 1.9 : 1.4);
+      g.fillStyle(past ? COLOR.hijau : now ? COLOR.kuning : 0xffffff, 1); g.fillCircle(x, this.my, r);
+      g.lineStyle(U * 0.45, L, 1); g.strokeCircle(x, this.my, r);
+    }
+  }
+
+  update(time, delta){
+    if (!this.cloud) return;
+    const { W, U } = unit(this), dt = Math.min(delta, 50) / 1000;
+    this.t += dt;
+    const c = this.cloud;
+    if (!this.done){
+      const sp = (this.phase === 2 ? 0.45 : 0.55) + Math.min(6, this.lvl) * 0.05 + (this.got / this.total) * 0.35;
+      const swing = this.phase === 3 ? 0.75 : 1;
+      c.x = W / 2 + Math.sin(this.t * sp) * (W / 2 - this.S * 0.64) * swing + (this.angry > 0 ? Math.sin(this.t * 60) * U * 1.2 : 0);
+      c.y = this.cloudY + Math.sin(this.t * 1.7) * U * 2.5;
+      c.angle = Math.sin(this.t * sp) * -4;
+      if (this.angry > 0) this.angry -= dt;
+      if (this.hand) this.hand.setPosition(c.x + U * 4, c.y + U * 4);
+    }
+    // Peluru jatuh; yang mengenai pahlawan membuatnya basah atau kaget, yang jatuh ke tanah jadi bunga kecil.
+    const hero = this.hero, top = hero.y - hero.rigH * 0.85;
+    for (const dr of this.drops){
+      if (!dr.active) continue;
+      dr.y += dr.vy * dt; dr.x += dr.vx * dt;
+      if (dr.wobble){ dr.age = (dr.age || 0) + dt; dr.x += Math.sin(dr.age * 7) * U * 12 * dt; dr.flipX = Math.cos(dr.age * 7) < 0; dr.list[0].setFlipX(dr.flipX); }
+      if (dr.spin) dr.angle += 260 * dt;
+      if (dr.y > top && Math.abs(dr.x - hero.x) < hero.rigH * 0.28){ this.splash(dr, true); continue; }
+      if (dr.y > this.groundY + U * 2) this.splash(dr, false);
+    }
+    this.drops = this.drops.filter(x => x.active);
+  }
+
+  drop(){
+    if (this.done || !this.cloud) return;
+    const { U } = unit(this), c = this.cloud;
+    const x = c.x + (Math.random() - 0.5) * this.S * 0.7, y = c.y + this.S * (this.B.key === "robot" ? 0.3 : 0.2);
+    const dr = projectile(this, this.B.proj, x, y, U).setDepth(15);
+    dr.setScale(0.2);
+    this.tweens.add({ targets: dr, scale: 1.25, duration: 200, ease: "Back.easeOut" });
+    // Sebagian peluru membidik pahlawan, supaya anak terdorong mengetuknya.
+    const aim = Math.random() < 0.55 ? this.hero.x : x;
+    const sp = this.dropSpeed * (dr.wobble ? 0.7 : 1) * (this.phase === 2 ? 0.85 : 1);
+    const fall = (this.groundY - y) / sp;
+    dr.vy = sp; dr.vx = (aim - x) / Math.max(0.6, fall) * 0.8;
+    if (this.B.proj === "mosquito") sfx.buzz && sfx.buzz();
+    this.drops.push(dr);
+  }
+
+  splash(dr, onHero){
+    const { U } = unit(this);
+    const col = this.B.proj === "drop" ? 0x8ED8FF : this.B.proj === "nut" ? 0xC9CFDA : 0xC8A8F0;
+    for (let i = 0; i < 5; i++){
+      const p = this.add.circle(dr.x, dr.y, U * 0.8, col).setDepth(16);
+      this.tweens.add({ targets: p, x: p.x + (i - 2) * U * 2.2, y: p.y - U * (2 + Math.random() * 3), alpha: 0, duration: 380, ease: "Quad.easeOut", onComplete: () => p.destroy() });
+    }
+    if (onHero){
+      this.wet++;
+      (this.B.proj === "drop" ? sfx.splash : this.B.proj === "nut" ? sfx.boing : sfx.eek)();
+      this.hero.react("oops");
+      if (this.wet % 3 === 1) speak(this.B.proj === "drop" ? pick(["Brrr, basah!", "Aduh, kena hujan!", "Ketuk tetes hujannya!"])
+        : this.B.proj === "nut" ? pick(["Aduh, kena baut!", "Tuing! Ketuk murnya!"]) : pick(["Nguing! Geli!", "Tangkap nyamuk kecilnya!"]));
+    } else if (Math.random() < 0.5) bloom(this, dr.x, this.groundY + U * 4, Phaser.Utils.Array.GetRandom([COLOR.merahMuda, COLOR.kuning, COLOR.ungu]), { depth: 3 });
+    dr.destroy();
+  }
+
+  inBoss(x, y){
+    const c = this.cloud, [bw, bh, by] = BOX[this.B.key];
+    return Math.abs(x - c.x) < this.S * bw && Math.abs(y - (c.y + this.S * by)) < this.S * bh;
+  }
+
+  spotPos(){
+    if (!this.spot) return null;
+    const m = this.spot.getWorldTransformMatrix();
+    return { x: m.tx, y: m.ty };
+  }
+
+  tap(x, y){
+    if (this.done){ if (this.canLeave && !this.leaving){ this.leaving = true; goTo(this, "city"); } return; }
+    const { U } = unit(this);
+    // Peluru dulu (lebih kecil, butuh ketukan tepat), lalu bos.
+    let best = null, bd = U * 9;
+    for (const dr of this.drops){ const dd = Math.hypot(dr.x - x, dr.y - y); if (dd < bd){ bd = dd; best = dr; } }
+    if (best){ this.pop(best); return; }
+    if (this.phase === 3){
+      const sp = this.spotPos();
+      if (sp && Math.hypot(sp.x - x, sp.y - y) < Math.max(U * 10, this.S * 0.16)){ this.throwStar(sp.x, sp.y); return; }
+      if (this.inBoss(x, y)) return this.missSpot(x, y);
+    } else if (this.inBoss(x, y)){
+      if (this.phase === 2) return this.bounce(x, y);
+      return this.throwStar(x, y);
+    }
+    ring(this, x, y, U, 0xffffff, 2);
+  }
+
+  pop(dr){
+    const { U } = unit(this);
+    this.popped++; sfx.pop();
+    ring(this, dr.x, dr.y, U, this.B.proj === "drop" ? 0x8ED8FF : 0xFFFFFF, 2.5); burst(this, dr.x, dr.y, U, COLOR.kuning, 5);
+    this.drops = this.drops.filter(x => x !== dr); dr.destroy();
+    if (this.phase === 2) this.crack();
+  }
+
+  // ---------- Fase 2: perisai gelembung ----------
+  startShield(){
+    if (this.done) return;
+    const { U } = unit(this), c = this.cloud, S = this.S, B = this.B;
+    this.phase = 2; this.drawMeter();
+    c.setMood("angry"); this.angry = 0.8; sfx.whoosh(); sfx.bubble();
+    const bub = this.bubble = this.add.container(0, 0);
+    const g = this.add.graphics(), r = S * 0.62;
+    g.fillStyle(0xBEEBFF, 0.25); g.fillCircle(0, 0, r);
+    g.lineStyle(U * 0.9, 0xffffff, 0.85); g.strokeCircle(0, 0, r);
+    g.lineStyle(U * 1.4, 0xffffff, 0.7); g.beginPath(); g.arc(0, 0, r * 0.82, Math.PI * 1.15, Math.PI * 1.45, false); g.strokePath();
+    g.fillStyle(0xffffff, 0.8); g.fillCircle(-r * 0.5, -r * 0.55, U * 1.6);
+    this.crackG = this.add.graphics();
+    bub.add([g, this.crackG]); c.add(bub);
+    bub.setScale(0.1);
+    this.tweens.add({ targets: bub, scale: 1, duration: 500, ease: "Back.easeOut" });
+    this.tweens.add({ targets: bub, scaleX: 1.05, scaleY: 0.95, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 500 });
+    this.hero.react("wow");
+    this.time.delayedCall(400, () => speak(B.phase2));
+    this.setRain(Math.max(450, this.dropEvery * 0.55));
+    for (let k = 0; k < 3; k++) this.time.delayedCall(300 + k * 220, () => this.drop());
+  }
+
+  // Bintang memantul dari gelembung: belum bisa menggelitik, tapi tetap seru (bunyi ting dan kilau).
+  bounce(x, y){
+    const { U } = unit(this);
+    sfx.ding(); ring(this, x, y, U, 0xBEEBFF, 3);
+    const t = text(this, x, y - U * 6, "Ting!", U * 5, "#ffffff").setDepth(40).setScale(0.3);
+    this.tweens.add({ targets: t, scale: 1, y: t.y - U * 6, duration: 300, ease: "Back.easeOut" });
+    this.tweens.add({ targets: t, alpha: 0, delay: 450, duration: 300, onComplete: () => t.destroy() });
+    if (this.bubble) this.tweens.add({ targets: this.bubble, angle: { from: -6, to: 6 }, duration: 80, yoyo: true, repeat: 1 });
+    if (this.scene.isActive() && (this.spotMiss++ % 3 === 0)) speak(`Pecahkan dulu ${this.B.projName}!`);
+  }
+
+  crack(){
+    const { U } = unit(this), S = this.S;
+    this.cracks++; this.got++; this.drawMeter();
+    this.cloud.setTint(this.got / this.total * 0.85); this.paintSky(this.got / this.total * 0.6);
+    // Retakan baru di gelembung.
+    const a = Math.random() * Math.PI * 2, r = S * 0.62, g = this.crackG;
+    g.lineStyle(U * 0.6, 0xffffff, 1);
+    const x0 = Math.cos(a) * r, y0 = Math.sin(a) * r;
+    g.beginPath(); g.moveTo(x0, y0);
+    for (let k = 1; k <= 3; k++){ const rr = r * (1 - k * 0.14), aa = a + (k % 2 ? 0.18 : -0.18); g.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+    g.strokePath();
+    if (this.bubble) this.tweens.add({ targets: this.bubble, alpha: { from: 0.5, to: 1 }, duration: 160 });
+    if (this.cracks >= this.shieldNeed) this.breakShield();
+  }
+
+  breakShield(){
+    const { U } = unit(this), c = this.cloud;
+    const bub = this.bubble; this.bubble = null;
+    if (bub){
+      this.tweens.killTweensOf(bub);
+      for (let i = 0; i < 12; i++){
+        const a = i / 12 * Math.PI * 2, p = this.add.circle(c.x + Math.cos(a) * this.S * 0.6, c.y + Math.sin(a) * this.S * 0.6, U * 1.3, 0xDDF3FF).setDepth(30);
+        this.tweens.add({ targets: p, x: p.x + Math.cos(a) * U * 14, y: p.y + Math.sin(a) * U * 14, alpha: 0, scale: 0.3, duration: 600, ease: "Quad.easeOut", onComplete: () => p.destroy() });
+      }
+      bub.destroy();
+    }
+    sfx.pop(); sfx.cheer(); burst(this, c.x, c.y, U, COLOR.biru, 12);
+    c.setMood("ouch");
+    this.tweens.add({ targets: c, angle: 360, duration: 700, ease: "Cubic.easeOut", onComplete: () => { c.angle = 0; } });
+    this.hero.react("happy"); this.buddy.react("happy");
+    speak("Gelembungnya pecah!");
+    this.setRain(this.dropEvery * 1.4);
+    this.time.delayedCall(900, () => this.startSpots());
+  }
+
+  // ---------- Fase 3: titik bintang bersinar ----------
+  startSpots(){
+    if (this.done) return;
+    const { U } = unit(this), c = this.cloud;
+    this.phase = 3; this.drawMeter();
+    c.setMood("grumpy");
+    const sp = this.spot = this.add.container(0, 0);
+    const glow = this.add.circle(0, 0, this.S * 0.11, 0xFFF4A0, 0.55);
+    const st = this.add.star(0, 0, 5, this.S * 0.04, this.S * 0.085, COLOR.kuning).setStrokeStyle(U * 0.5, L);
+    sp.add([glow, st]); c.add(sp);
+    this.tweens.add({ targets: glow, scale: 1.35, alpha: 0.2, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: st, angle: 360, duration: 2400, repeat: -1 });
+    this.spotIdx = -1;
+    this.moveSpot(true);
+    this.time.delayedCall(300, () => speak(this.B.phase3));
+  }
+
+  moveSpot(first){
+    if (!this.spot || this.done) return;
+    const list = SPOTS[this.B.key];
+    let i; do { i = Math.floor(Math.random() * list.length); } while (i === this.spotIdx && list.length > 1);
+    this.spotIdx = i;
+    const [x, y] = list[i], sp = this.spot;
+    if (!first) sfx.tick();
+    sp.setPosition(this.S * x, this.S * y).setScale(0.2);
+    this.tweens.add({ targets: sp, scale: 1, duration: 260, ease: "Back.easeOut" });
+    if (this.spotTimer) this.spotTimer.remove();
+    this.spotTimer = this.time.delayedCall(this.spotMs, () => this.moveSpot(false));
+  }
+
+  missSpot(x, y){
+    const { U } = unit(this);
+    sfx.soft(); ring(this, x, y, U, 0xFFF4A0, 2);
+    if (this.spot) this.tweens.add({ targets: this.spot, scale: 1.6, duration: 150, yoyo: true });
+    if (this.spotMiss++ % 3 === 0) speak("Ketuk bintangnya yang bersinar!");
+  }
+
+  throwStar(tx, ty){
+    const { U } = unit(this), hero = this.hero;
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const dir = tx < hero.x ? -1 : 1;
+    if (isKidHero(this)){ hero.pointDir = dir; hero.poseFor("point", 380); }
+    else hero.jump(hero.rigH * 0.12, { quiet: true });
+    hero.lookAt(tx);
+    const sx = hero.x + dir * hero.rigH * 0.25, sy = hero.y - hero.rigH * 0.62;
+    const st = this.add.star(sx, sy, 5, U * 1.6, U * 3.6, COLOR.kuning).setStrokeStyle(U * 0.5, L).setDepth(30);
+    sfx.whoosh();
+    const trail = this.time.addEvent({ delay: 40, loop: true, callback: () => {
+      const p = this.add.circle(st.x, st.y, U * 0.9, 0xFFF4A0, 0.9).setDepth(29);
+      this.tweens.add({ targets: p, scale: 0.1, alpha: 0, duration: 260, onComplete: () => p.destroy() });
+    }});
+    // Bintang terbang melengkung ke titik ketukan, sambil berputar.
+    const mid = { x: (sx + tx) / 2, y: Math.min(sy, ty) - U * 10 };
+    const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(sx, sy), new Phaser.Math.Vector2(mid.x, mid.y), new Phaser.Math.Vector2(tx, ty));
+    const o = { k: 0 }, phase = this.phase;
+    if (phase === 3 && this.spotTimer){ this.spotTimer.remove(); this.spotTimer = null; } // titik menunggu bintangnya tiba
+    this.tweens.add({ targets: o, k: 1, duration: 260, ease: "Quad.easeIn", onUpdate: () => { const p = curve.getPoint(o.k); st.setPosition(p.x, p.y); st.angle += 25; },
+      onComplete: () => { trail.remove(); st.destroy(); this.hit(tx, ty, phase); } });
+  }
+
+  hit(x, y, phase){
+    if (this.done || phase !== this.phase) return;
+    const { U } = unit(this), c = this.cloud;
+    impact(this, x, y, U); sparkle(this, { x, y: y + U * 12, rigH: U * 14, depth: 20 }, 5);
+    this.hits++; this.got++;
+    c.setTint(this.got / this.total * 0.85);
+    this.paintSky(this.got / this.total * 0.6);
+    this.drawMeter();
+    this.tweens.killTweensOf(c.body);
+    this.tweens.add({ targets: c.body, scaleX: 1.12, scaleY: 0.86, duration: 90, yoyo: true, ease: "Quad.easeOut" });
+    const was = c.mood();
+    c.setMood("ouch");
+    (this.hits % 2 ? sfx.giggle : sfx.boing)();
+    const t = text(this, c.x, c.y - this.S * 0.4, pick(this.B.hit), U * 6, "#FFD23F").setDepth(40).setScale(0.3);
+    this.tweens.add({ targets: t, scale: 1, duration: 160, ease: "Back.easeOut" });
+    this.tweens.add({ targets: t, y: t.y - U * 8, alpha: 0, delay: 450, duration: 500, onComplete: () => t.destroy() });
+    if (phase === 1){
+      if (this.hits >= this.p1) return this.time.delayedCall(450, () => this.startShield());
+      this.time.delayedCall(320, () => { if (!this.done && c.mood() === "ouch") c.setMood(was === "angry" && this.angry > 0 ? "angry" : "grumpy"); });
+      if (this.hits % 3 === 0) this.time.delayedCall(350, () => this.tantrum());
+    } else {
+      if (this.got >= this.total) return this.win();
+      this.time.delayedCall(320, () => { if (!this.done && c.mood() === "ouch") c.setMood("grumpy"); });
+      this.time.delayedCall(260, () => this.moveSpot(false));
+    }
+  }
+
+  // Bos merajuk: bergetar, kilat lembut menyambar jauh dari pahlawan, lalu peluru turun lebih banyak sebentar.
+  tantrum(){
+    if (this.done || this.phase !== 1) return;
+    const { W, H, U } = unit(this), c = this.cloud;
+    c.setMood("angry"); this.angry = 1.1; sfx.thud();
+    const flash = this.add.rectangle(0, 0, W, H, 0xffffff, 0.35).setOrigin(0).setDepth(50);
+    this.tweens.add({ targets: flash, alpha: 0, duration: 380, onComplete: () => flash.destroy() });
+    const bx = this.hero.x < W / 2 ? W * (0.75 + Math.random() * 0.15) : W * (0.1 + Math.random() * 0.15);
+    const bolt = this.add.graphics().setDepth(12);
+    bolt.lineStyle(U * 2, this.B.key === "nyamuk" ? COLOR.ungu : COLOR.kuning, 1);
+    const pts = [[c.x, c.y + this.S * 0.2]];
+    for (let k = 1; k <= 5; k++) pts.push([Phaser.Math.Linear(c.x, bx, k / 5) + (k % 2 ? 1 : -1) * U * 3, Phaser.Math.Linear(c.y + this.S * 0.2, this.groundY, k / 5)]);
+    bolt.beginPath(); bolt.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(p => bolt.lineTo(p[0], p[1])); bolt.strokePath();
+    sfx.zap();
+    this.tweens.add({ targets: bolt, alpha: 0, duration: 420, delay: 120, onComplete: () => bolt.destroy() });
+    burst(this, bx, this.groundY, U, COLOR.kuning, 8);
+    this.hero.react("wow"); this.buddy.react("wow");
+    const n = 3 + Math.min(4, this.lvl);
+    for (let k = 0; k < n; k++) this.time.delayedCall(150 + k * 170, () => this.drop());
+    if (this.hits === 3) speak(`${this.B.name} merajuk! Ketuk ${this.B.projName}!`);
+    this.time.delayedCall(1100, () => { if (!this.done && c.mood() === "angry") c.setMood("grumpy"); });
+  }
+
+  win(){
+    this.done = true;
+    const { W, H, U } = unit(this), c = this.cloud, d = data(this.game), B = this.B;
+    if (this.dropTimer){ this.dropTimer.remove(); this.dropTimer = null; }
+    if (this.spotTimer){ this.spotTimer.remove(); this.spotTimer = null; }
+    if (this.spot){ this.spot.destroy(); this.spot = null; }
+    this.drops.forEach(dr => this.pop(dr)); this.drops = [];
+    c.setMood("happy"); c.setTint(1); this.paintSky(1); this.drawMeter();
+    this.tweens.add({ targets: c, x: W / 2, y: this.cloudY + U * 4, angle: 0, duration: 700, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: c, scale: 1.12, duration: 300, yoyo: true, repeat: 3, delay: 700 });
+    // Pelangi melengkung dari balik bos dan matahari muncul.
+    const rb = this.add.graphics().setDepth(5).setPosition(W / 2, this.groundY);
+    const R = Math.min(W * 0.48, (this.groundY - U * 14));
+    [COLOR.merahMuda, COLOR.oranye, COLOR.kuning, COLOR.hijau, COLOR.biru, COLOR.ungu].forEach((col, k) => {
+      rb.lineStyle(U * 2.6, col, 1); rb.beginPath(); rb.arc(0, 0, R - k * U * 2.5, Math.PI, 0); rb.strokePath();
+    });
+    rb.setScale(0.01); this.tweens.add({ targets: rb, scale: 1, duration: 900, ease: "Back.easeOut", delay: 300 });
+    const sun = fit(this.add.image(W * 0.85, this.cloudY + U * 20, "sun"), U * 22).setDepth(4).setAlpha(0);
+    this.tweens.add({ targets: sun, y: U * 22, alpha: 1, angle: 90, duration: 1200, ease: "Back.easeOut", delay: 400 });
+    sfx.cheer(); sfx.star();
+    confettiRain(this, { every: 220, max: 30, depth: 55 });
+    popper(this, -U, H + U, -55, { depth: 60 }); popper(this, W + U, H + U, -125, { depth: 60, quiet: true, color: COLOR.biru });
+    [0, 400, 800].forEach((t, i) => this.time.delayedCall(600 + t, () => rocket(this, W * (0.2 + i * 0.3), U * (10 + (i % 2) * 6), { depth: 6, quiet: i > 0 })));
+    this.hero.setPose("idle", 0); this.hero.react("win"); this.time.delayedCall(300, () => this.buddy.react("happy"));
+    const lvl = d.boss || 0, first = lvl < BOSSES.length;
+    d.boss = lvl + 1;
+    speak(`Hore! ${B.name} jadi ${B.friend}! Terima kasih, ${heroShort(this)}!`);
+    if (first) this.reward(lvl);
+    saveNow(this.game);
+    this.time.delayedCall(2600, () => { this.canLeave = true; });
+    this.time.delayedCall(first ? 7500 : 6000, () => { if (!this.leaving){ this.leaving = true; goTo(this, "city"); } });
+  }
+
+  // Hadiah pertama kali mengalahkan setiap bos: mahkota (Awan), jubah emas (Raja Nyamuk), jubah pelangi (Robot Karat).
+  // Hadiahnya terbang dari bos ke pahlawan dan langsung dipakai.
+  reward(lvl){
+    const { U } = unit(this), c = this.cloud, hero = this.hero;
+    let item, line;
+    if (lvl === 0){
+      const ci = HATS.findIndex(h => h.boss);
+      setWorn(this.game, ci);
+      item = drawHat(this, ci).setScale(U * 0.12); line = "Kamu dapat mahkota raja!";
+    } else {
+      const key = lvl === 1 ? "emas" : "pelangi", ci = CAPES.findIndex(k => k.key === key);
+      setCape(this.game, ci);
+      const tex = (heroType(this) === "kid" ? "kidCape_" : "marsCape_") + key;
+      item = fit(this.add.image(0, 0, tex), U * 10); line = `Kamu dapat ${CAPES[ci].name}!`;
+    }
+    const s0 = item.scale;
+    item.setDepth(45).setPosition(c.x, c.y).setScale(s0 * 0.5);
+    this.tweens.add({ targets: item, scale: s0 * 1.8, angle: 360, duration: 600, delay: 1400, ease: "Back.easeOut" });
+    this.tweens.add({ targets: item, x: hero.x, y: hero.y - hero.rigH * (lvl === 0 ? 1.05 : 0.55), scale: lvl === 0 ? hero.base : s0, angle: 720, duration: 700, delay: 2300, ease: "Quad.easeIn",
+      onComplete: () => { item.destroy(); wearHat(this, hero); sparkle(this, hero, 10, true); sfx.ding(); speak(line); } });
+  }
+
+  ujiStatus(){ return `bos ${this.B.key} fase=${this.phase} dapat=${this.got}/${this.total} lvl=${this.lvl} gelitik=${this.hits} pecah=${this.popped} basah=${this.wet} selesai=${this.done}`; }
+  ujiBot(){
+    if (this.__bot) return;
+    this.__bot = this.time.addEvent({ delay: 600, loop: true, callback: () => {
+      if (this.done) return;
+      const dr = this.drops.find(x => x.y > this.cloud.y + this.S * 0.3);
+      if (dr && (this.phase === 2 || Math.random() < 0.6)) return this.tap(dr.x, dr.y);
+      if (this.phase === 3){ const sp = this.spotPos(); if (sp && Math.random() < 0.8) return this.tap(sp.x, sp.y); }
+      if (this.phase !== 2) this.tap(this.cloud.x + (Math.random() - 0.5) * this.S * 0.3, this.cloud.y);
+    }});
+  }
+}
+
+Object.defineProperties(__exp, { Bos: { get: () => Bos, enumerable: true } });
 }
 };
 const __cache = {};

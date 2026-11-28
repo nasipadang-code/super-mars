@@ -1,5 +1,5 @@
 import { tickle } from "../core/tickle.js";
-import { wearHat } from "../core/hats.js";
+import { wearHat, takeOff } from "../core/hats.js";
 import { unit, sky, fit, text, COLOR, onResize, burst } from "../core/ui.js";
 import { unlock, setPrefs, startMusic, speak, sfx } from "../core/audio.js";
 import { data } from "../core/progress.js";
@@ -86,7 +86,7 @@ export class Title extends Phaser.Scene {
     wearHat(this, chosen);
     const pickOrTickle = (c, other, t, snd) => {
       this.__partyTap = this.time.now;
-      if (choose(c)){ other.setHat(null); wearHat(this, c); spin(c, snd); }
+      if (choose(c)){ takeOff(other); wearHat(this, c); spin(c, snd); }
       else t();
     };
     mars.on("pointerdown", () => pickOrTickle(mars, kid, tm, () => sfx.meow()));

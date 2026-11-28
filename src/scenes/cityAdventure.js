@@ -9,7 +9,7 @@ import { MISSIONS } from "../core/save.js";
 import { chestsReady, chestProgress, CHEST_EVERY, bossReady, bossNeed } from "../core/adventure.js";
 import { HATS, hatFromChest, ownedHats, wornHat, nextHat, setWorn, drawHat, hatIcon, wearHat } from "../core/hats.js";
 import { sunburst, popper, confettiRain } from "../core/party.js";
-import { grumpyCloud } from "./bos.js";
+import { BOSSES, bossKind, makeBoss } from "../core/bosses.js";
 
 const L = 0x2B2350;
 let lastTalk = 0;
@@ -272,18 +272,27 @@ export function hatButton(scene, x, y, size, getHero){
 // ---------- Awan Cemberut di langit kota ----------
 export function bossInSky(scene, x, y, S){
   const { U } = unit(scene), d = data(scene.game);
-  const ready = bossReady(d), friend = (d.boss || 0) > 0 && !ready;
-  const c = grumpyCloud(scene, S).setPosition(x, y).setDepth(4);
-  c.setMood(ready ? "grumpy" : friend ? "happy" : "sleep").setTint(ready ? 0 : friend ? 1 : 0.45);
-  c.setSize(S * 1.1, S * 0.8).setInteractive({ useHandCursor: true });
+  // Selalu tampil bos berikutnya dalam giliran: tidur sampai bintangnya cukup, lalu bangun dan berbuat ulah.
+  const ready = bossReady(d), B = BOSSES[bossKind(d.boss || 0)];
+  const c = makeBoss(scene, bossKind(d.boss || 0), S).setPosition(x, y).setDepth(4);
+  c.setMood(ready ? "grumpy" : "sleep").setTint(ready ? 0 : 0.45);
+  c.setSize(S * 1.1, S * 0.95).setInteractive({ useHandCursor: true });
   const base = { x, y };
   scene.tweens.add({ targets: c, y: y - U * 1.5, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   if (ready){
-    // Gerimis kecil dan alis yang sesekali makin marah, supaya anak penasaran.
-    scene.time.addEvent({ delay: 320, loop: true, callback: () => {
+    // Ulah kecil yang sesuai bosnya (gerimis, nyamuk kecil, uap dan baut) dan alis yang sesekali makin marah.
+    scene.time.addEvent({ delay: B.key === "awan" ? 320 : 520, loop: true, callback: () => {
       const dx = c.x + (Math.random() - 0.5) * S * 0.7, dy = c.y + S * 0.25;
-      const dr = scene.add.ellipse(dx, dy, U * 1.1, U * 1.8, 0x5BC0F8).setDepth(3).setAlpha(0.85);
-      scene.tweens.add({ targets: dr, y: dy + U * 14, alpha: 0, duration: 700, ease: "Quad.easeIn", onComplete: () => dr.destroy() });
+      if (B.key === "awan"){
+        const dr = scene.add.ellipse(dx, dy, U * 1.1, U * 1.8, 0x5BC0F8).setDepth(3).setAlpha(0.85);
+        scene.tweens.add({ targets: dr, y: dy + U * 14, alpha: 0, duration: 700, ease: "Quad.easeIn", onComplete: () => dr.destroy() });
+      } else if (B.key === "nyamuk"){
+        const m = fit(scene.add.image(c.x, c.y, "mosquito"), U * 4).setDepth(5);
+        scene.tweens.add({ targets: m, x: dx + (Math.random() - 0.5) * S, y: dy - Math.random() * S * 0.6, alpha: 0, duration: 1100, ease: "Sine.easeOut", onComplete: () => m.destroy() });
+      } else {
+        const p = scene.add.circle(c.x + (Math.random() - 0.5) * S * 0.3, c.y - S * 0.45, U * 1.6, 0xffffff, 0.7).setDepth(3);
+        scene.tweens.add({ targets: p, y: p.y - U * 10, scale: 2.2, alpha: 0, duration: 900, onComplete: () => p.destroy() });
+      }
     }});
     scene.time.addEvent({ delay: 2600, loop: true, callback: () => {
       if (scene.bossArmed) return;
@@ -295,12 +304,10 @@ export function bossInSky(scene, x, y, S){
     scene.tweens.add({ targets: bang, scale: { from: 0.8, to: 1.2 }, duration: 380, yoyo: true, repeat: -1 });
     c.bang = bang;
   } else {
-    // Belum waktunya: tidur (zzz) atau, setelah pernah dikalahkan, melayang ceria. Label = bintang menuju kedatangannya.
-    const tag = scene.add.container(x, y + S * 0.4).setDepth(5);
-    const tg = scene.add.graphics(); tg.fillStyle(0xffffff, 0.95); tg.fillRoundedRect(-S * 0.26, -S * 0.09, S * 0.52, S * 0.18, S * 0.09);
-    tg.lineStyle(Math.max(2, S * 0.02), L, 1); tg.strokeRoundedRect(-S * 0.26, -S * 0.09, S * 0.52, S * 0.18, S * 0.09);
-    tag.add([tg, fit(scene.add.image(-S * 0.12, 0, "iconStar"), S * 0.13), text(scene, S * 0.07, 0, String(bossNeed(d)), S * 0.12, "#E0610A", "#ffffff")]);
-    if (!friend) scene.time.addEvent({ delay: 1400, loop: true, callback: () => {
+    // Belum waktunya: bos tidur (zzz). Di bawahnya bilah bintang tanpa angka yang terisi menuju kedatangannya.
+    const prev = d.boss ? bossNeed({ boss: d.boss - 1 }) : 0, k = Phaser.Math.Clamp((d.stars - prev) / (bossNeed(d) - prev), 0, 1);
+    c.progress = starBar(scene, x, y + S * 0.48, S * 0.62, S * 0.12, k).setDepth(5);
+    scene.time.addEvent({ delay: 1400, loop: true, callback: () => {
       const z = text(scene, c.x + S * 0.3, c.y - S * 0.2, "z", S * 0.16, "#ffffff").setDepth(5);
       scene.tweens.add({ targets: z, x: z.x + S * 0.15, y: z.y - S * 0.3, alpha: 0, scale: 1.6, duration: 1300, onComplete: () => z.destroy() });
     }});
@@ -310,21 +317,45 @@ export function bossInSky(scene, x, y, S){
     if (!ready){
       sfx.soft();
       scene.tweens.add({ targets: c.body, scaleX: 1.1, scaleY: 0.9, duration: 120, yoyo: true });
-      if (friend){ c.setMood("happy"); talk(scene, `Awan Ceria sedang senang. Dia kembali lagi setelah ${bossNeed(d)} bintang!`); }
-      else { c.setMood("sleep"); talk(scene, `Awan Cemberut masih tidur. Kumpulkan ${bossNeed(d) - d.stars} bintang lagi!`); }
+      c.setMood("sleep");
+      if (c.progress) c.progress.poke();
+      talk(scene, pick([`${B.name} masih tidur. Kumpulkan bintang untuk membangunkannya!`, `Sst, ${B.name} sedang tidur. Kalau bintangnya penuh, dia bangun!`]));
       return;
     }
     if (!scene.bossArmed){
       scene.bossArmed = true; sfx.thud();
       c.setMood("angry");
       scene.tweens.add({ targets: c, scale: { from: 1.15, to: 1 }, duration: 300, ease: "Back.easeOut" });
-      speak("Awan Cemberut bikin hujan! Ketuk lagi untuk menolong Kota Jeruk!");
+      speak(`${B.name} datang! Ketuk lagi untuk menolong Kota Jeruk!`);
       scene.time.delayedCall(6000, () => { scene.bossArmed = false; if (c.active) c.setMood("grumpy"); });
       return;
     }
     scene.entering = true; sfx.cheer();
     scene.time.delayedCall(250, () => scene.scene.isActive() && goToBoss(scene, c));
   });
+  return c;
+}
+
+// Bilah bintang tanpa angka: kapsul putih yang terisi kuning, dengan bintang di ujungnya.
+// k = 0..1. Ketuk (poke) membuat isinya berkilau dan bintangnya memantul.
+export function starBar(scene, x, y, w, h, k){
+  const c = scene.add.container(x, y), g = scene.add.graphics(), lw = Math.max(2, h * 0.16);
+  g.fillStyle(0xffffff, 0.95); g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  const fill = scene.add.graphics();
+  const fw = Math.max(h * 0.7, (w - h * 0.3) * k);
+  fill.fillStyle(COLOR.kuning, 1); fill.fillRoundedRect(-w / 2 + h * 0.15, -h / 2 + h * 0.15, fw, h * 0.7, h * 0.35);
+  fill.fillStyle(0xffffff, 0.55); fill.fillRoundedRect(-w / 2 + h * 0.3, -h / 2 + h * 0.22, Math.max(0, fw - h * 0.3), h * 0.18, h * 0.09);
+  const line = scene.add.graphics(); line.lineStyle(lw, L, 1); line.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  const st = fit(scene.add.image(w / 2, 0, "iconStar"), h * 1.7);
+  c.add([g, fill, line, st]);
+  scene.tweens.add({ targets: st, angle: { from: -10, to: 10 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  c.poke = () => {
+    sfx.tick();
+    scene.tweens.add({ targets: st, scale: st.scale * 1.4, duration: 140, yoyo: true, ease: "Back.easeOut" });
+    const sh = scene.add.rectangle(-w / 2 + h * 0.15, 0, h * 0.5, h * 0.7, 0xffffff, 0.8);
+    c.add(sh);
+    scene.tweens.add({ targets: sh, x: -w / 2 + h * 0.15 + fw, alpha: 0, duration: 450, onComplete: () => sh.destroy() });
+  };
   return c;
 }
 

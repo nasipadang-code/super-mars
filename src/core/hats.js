@@ -1,6 +1,7 @@
 // Topi hadiah dari peti harta. Digambar sendiri dengan Graphics dalam satuan tokoh (tinggi tokoh = 250),
 // titik (0,0) = dasar topi di puncak kepala. Beberapa topi punya bagian yang bergerak (baling-baling, telinga kelinci).
 import { data, saveNow } from "./progress.js";
+import { wornCape } from "./capes.js";
 
 const L = 0x2B2350, W5 = 5;
 export const HATS = [
@@ -121,9 +122,12 @@ export function hatIcon(scene, idx, h){
   return c;
 }
 
-// Pasang topi yang sedang dipakai ke tokoh pahlawan (kalau ada).
+// Pasang baju pahlawan yang sedang dipakai: topi (kalau ada) dan warna jubah. Dipanggil otomatis oleh rig() untuk pahlawan.
 export function wearHat(scene, c){
   const i = wornHat(scene.game);
   c.setHat(i >= 0 ? drawHat(scene, i) : null);
+  if (c.setCape) c.setCape(wornCape(scene.game));
   return i;
 }
+// Lepas semua (untuk tokoh yang bukan pahlawan, misalnya setelah anak mengganti pahlawan di Home).
+export function takeOff(c){ c.setHat(null); if (c.setCape) c.setCape(0); }

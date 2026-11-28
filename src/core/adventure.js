@@ -5,7 +5,7 @@ import { MISSIONS } from "./save.js";
 
 export const OPEN_START = 8, OPEN_EVERY = 5;
 export const CHEST_EVERY = 8;
-export const BOSS_FIRST = 20, BOSS_NEXT = 25;
+export const BOSS_FIRST = 20, BOSS_NEXT = 20;
 
 export const played = (d, m) => (d.wins[m] || 0) > 0 || (d.levels[m] || []).some(v => v > 0);
 export const openCount = d => Math.min(MISSIONS.length, OPEN_START + Math.floor(d.stars / OPEN_EVERY));
@@ -23,6 +23,6 @@ export const chestsEarned = d => Math.floor(d.stars / CHEST_EVERY);
 export const chestsReady = d => Math.max(0, chestsEarned(d) - (d.chests || 0));
 export const chestProgress = d => (d.stars % CHEST_EVERY) / CHEST_EVERY;
 
-// Bos mini Awan Cemberut: muncul pertama kali di BOSS_FIRST bintang, lalu kembali setiap BOSS_NEXT bintang lebih kuat.
+// Bos mini bergiliran (Awan Cemberut, Raja Nyamuk, Robot Karat): bos pertama di BOSS_FIRST bintang, lalu bos baru setiap BOSS_NEXT bintang.
 export const bossNeed = d => BOSS_FIRST + (d.boss || 0) * BOSS_NEXT;
 export const bossReady = d => d.stars >= bossNeed(d);

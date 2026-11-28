@@ -22,6 +22,7 @@ export const DEFAULTS = () => ({
   boss: 0,
   best: {},
   hat: 0,          // topi yang dipakai (0 = tanpa topi, n = topi ke n-1 di hats.js)
+  cape: 0,         // warna jubah (indeks di capes.js; 0 = oranye)
   openSeen: null   // tempat bermain yang sudah anak lihat terbuka (null = belum dicatat; diisi diam-diam pertama kali)
 });
 
@@ -50,6 +51,7 @@ export function sanitize(raw){
   d.chests = Math.min(n(raw.chests), 999);
   d.boss = Math.min(n(raw.boss), 999);
   d.hat = Math.min(n(raw.hat), 20);
+  d.cape = Math.min(n(raw.cape), 20);
   if (Array.isArray(raw.openSeen)) d.openSeen = MISSIONS.filter(m => raw.openSeen.includes(m));
   if (raw.best && typeof raw.best === "object") for (const [k, v] of Object.entries(raw.best).slice(0, 400)) if (/^[a-z]+\d{1,2}[a-z]?$/.test(k) && n(v) > 0) d.best[k] = Math.min(n(v), 9999);
   return d;

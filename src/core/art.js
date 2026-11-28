@@ -187,6 +187,28 @@ const KID_PARTS = {
   kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace), kidHeadNo: kidHeadPart(kidNoFace)
 };
 
+// ---------- Warna jubah ----------
+// Jubah pahlawan bisa diganti warnanya di lemari baju. Setiap warna jadi tekstur sendiri (kidCape_<k>, marsCape_<k>)
+// dengan gradasi SVG, supaya tetap tampak lembut dan bergaris tepi seperti jubah asli.
+export const CAPE_COLORS = {
+  oranye:    ["#FFA640", "#E0610A"],
+  merah:     ["#FF7A7A", "#D93A3A"],
+  merahMuda: ["#FFB3CB", "#F06A96"],
+  ungu:      ["#C9A5FF", "#8455D9"],
+  biru:      ["#8ED8FF", "#2F7BEA"],
+  hijau:     ["#A8E98F", "#3F9E3A"],
+  emas:      ["#FFF1A8", "#FFD23F", "#D99A00"],
+  pelangi:   ["#FF5A5A", "#FF8A1F", "#FFD23F", "#7ED36B", "#5BC0F8", "#A879F0"]
+};
+const capeDefs = (id, cols) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${cols.map((c, i) => `<stop offset="${(i / (cols.length - 1)).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>`;
+const capeShine = (k, kid) => k === "emas" ? (kid
+  ? `<path d="M60 150 l5 10 11 1 -8 7 3 11 -11 -6 -10 6 3 -11 -8 -7 11 -1 z M96 196 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1 z" fill="#fff" opacity="0.85"/>`
+  : `<path d="M70 150 l5 10 11 1 -8 7 3 11 -11 -6 -10 6 3 -11 -8 -7 11 -1 z M124 186 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1 z" fill="#fff" opacity="0.85"/>`) : "";
+const CAPE_PARTS = Object.fromEntries(Object.entries(CAPE_COLORS).flatMap(([k, cols]) => [
+  [`kidCape_${k}`, part(14, 114, 132, 136, `${capeDefs("kc_" + k, cols)}<path d="M50 120 L20 236 Q80 250 140 236 L110 120 Z" fill="url(#kc_${k})" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>${capeShine(k, true)}`)],
+  [`marsCape_${k}`, part(16, 106, 170, 144, `${capeDefs("mc_" + k, cols)}<path d="M58 128 Q100 112 142 128 L176 226 Q100 246 24 226 Z" fill="url(#mc_${k})" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>${capeShine(k, false)}`)]
+]));
+
 // ---------- Nyamuk dan kupu-kupu ----------
 function mosquito(eyes, tint){
   const body = tint || "#6E5BA8";
@@ -338,7 +360,7 @@ export const ART = {
   iconCheck:   { w: 100, h: 100, svg: ICONS.check },
   iconZzz:     { w: 100, h: 100, svg: ICONS.zzz },
   crane:       { w: 160, h: 160, svg: ICONS.crane },
-  ...MARS_PARTS, ...KID_PARTS, ...ART2,
+  ...MARS_PARTS, ...KID_PARTS, ...CAPE_PARTS, ...ART2,
   ...Object.fromEntries(Object.entries(CRATE_EYES).map(([k, v]) => [k, { w: 64, h: 32, svg: v }]))
 };
 

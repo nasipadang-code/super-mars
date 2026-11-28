@@ -5,6 +5,9 @@
 import { ART } from "./art.js";
 import { unit, COLOR, text } from "./ui.js";
 import { sfx } from "./audio.js";
+import { capeKey } from "./capes.js";
+import { wearHat } from "./hats.js";
+import { heroType } from "./hero.js";
 
 const TAU = Math.PI * 2;
 
@@ -42,7 +45,7 @@ const RIGS = {
 
 // Membuat tokoh di (x, y) = titik di bawah kaki, setinggi h piksel.
 // Hasilnya Container dengan: setFace / setTexture (nama lama tetap bisa dipakai), jump, react, lookAt, hitArea.
-export function rig(scene, type, x, y, h, face = "idle"){
+export function rig(scene, type, x, y, h, face = "idle", opts = {}){
   const R = RIGS[type];
   const c = scene.add.container(x, y);
   const p = {};
@@ -71,6 +74,13 @@ export function rig(scene, type, x, y, h, face = "idle"){
     if (c.hat) c.hat.destroy();
     c.hat = hat;
     if (hat){ hat.setScale(R.hat.s); c.addAt(hat, c.getIndex(p.head) + 1); }
+    return c;
+  };
+  // Warna jubah (lihat capes.js): ganti tekstur jubah; ukuran dan titik putarnya sama untuk semua warna.
+  c.setCape = i => {
+    if (!p.cape) return c;
+    const k = capeKey(type, i || 0);
+    p.cape.setTexture(scene.textures.exists(k) ? k : capeKey(type, 0));
     return c;
   };
 
@@ -352,6 +362,9 @@ export function rig(scene, type, x, y, h, face = "idle"){
       return true;
     }
   };
+  // Pahlawan selalu memakai topi dan jubah pilihan anak, di semua game dan layar hadiah.
+  // opts.plain: tokoh polos (misalnya untuk membuat gambar pose di tombol).
+  if (!opts.plain && type === heroType(scene) && scene.game) wearHat(scene, c);
   return c;
 }
 
