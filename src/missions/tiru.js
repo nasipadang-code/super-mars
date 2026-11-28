@@ -11,6 +11,7 @@ import { rig, wipeIn, goTo, popNumber, sparkle, ring, dust } from "../core/anim.
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 import { wearHat } from "../core/hats.js";
 import { isKidHero } from "../core/hero.js";
+import { isDuo, turnMarker, starPile, duoEndLine, DUO_NAMES } from "../core/duo.js";
 
 export const TIERS = [
   { moves: ["up", "clap"], len: 2, beat: 820, rounds: 3, hide: false },
@@ -100,6 +101,8 @@ function iconFor(scene, kind, r, arrows){
   return img;
 }
 
+const P0 = scene => scene.P;
+
 export class Tiru extends Phaser.Scene {
   constructor(){ super("tiru"); }
 
@@ -151,8 +154,19 @@ export class Tiru extends Phaser.Scene {
     this.kid.fidget = this.mars.fidget = false;
     this.kid.lookAt(this.mx); this.mars.lookAt(this.lx);
     if (isKidHero(this)) wearHat(this, this.kid); else wearHat(this, this.mars);
+    // Mode berdua: Super L (anak) dan Mars (Ayah atau Ibu) bergantian jadi pemimpin tarian. Pemimpin mengetuk gerakan,
+    // yang lain menirunya. Setiap gerakan yang ditiru dengan benar menambah bintang di tumpukan peniru.
+    this.duo = isDuo(this, "tiru");
+    this.rounds = this.duo ? Math.max(2, Math.ceil(P0(this).rounds / 2) * 2) : P0(this).rounds;
     this.tagL = text(this, this.lx, floorY + U * 6, "Super L", U * 4, "#FFD23F").setDepth(11);
-    this.tagM = text(this, this.mx, floorY + U * 6, "Kamu + Mars", U * 4, "#ffffff").setDepth(11);
+    this.tagM = text(this, this.mx, floorY + U * 6, this.duo ? "Mars" : "Kamu + Mars", U * 4, "#ffffff").setDepth(11);
+    if (this.duo){
+      this.score = [0, 0];
+      this.marker = turnMarker(this, U);
+      const py = floorY - h * 1.35;
+      this.piles = [starPile(this, this.lx - h * 0.62, Math.max(U * 22, py), U, DUO_NAMES[0], "#FFD23F", -1), starPile(this, this.mx + h * 0.62, Math.max(U * 22, py), U, DUO_NAMES[1], "#FF8A1F", 1)];
+      this.piles.forEach(p => p.setScale(0.8));
+    }
 
     // Kartu gerakan di tengah, tombol besar di bawah.
     const P = this.P;
@@ -163,7 +177,7 @@ export class Tiru extends Phaser.Scene {
     this.btnY = H - Math.min(U * 15, (H - floorY) * 0.28);
     this.buttons = this.makeButtons(P.moves);
 
-    this.dots = progressDots(this, P.rounds, "iconStar");
+    this.dots = progressDots(this, this.rounds, "iconStar");
     homeButton(this, () => this.leave());
     this.idle = idleHint(this, () => this.hint(), 5500);
 
@@ -178,8 +192,9 @@ export class Tiru extends Phaser.Scene {
     });
 
     this.time.delayedCall(700, () => {
-      speak(this.firstTime ? "Lihat Super L menari! Lalu tiru gerakannya. Geser layar atau ketuk tombolnya!" : pick(["Ayo menari bersama Super L!", "Siap? Lihat dan tiru!"]));
-      this.time.delayedCall(this.firstTime ? 3600 : 1800, () => this.newRound());
+      if (this.duo) speak("Main berdua! Pemimpin mengetuk gerakan, yang lain meniru. Super L memimpin duluan!");
+      else speak(this.firstTime ? "Lihat Super L menari! Lalu tiru gerakannya. Geser layar atau ketuk tombolnya!" : pick(["Ayo menari bersama Super L!", "Siap? Lihat dan tiru!"]));
+      this.time.delayedCall(this.duo ? 4200 : this.firstTime ? 3600 : 1800, () => this.newRound());
     });
     onResize(this, () => this.scene.restart());
   }
@@ -236,6 +251,7 @@ export class Tiru extends Phaser.Scene {
 
   newRound(){
     if (this.done) return;
+    if (this.duo) return this.duoRound();
     this.seq = makeSeq(this.P);
     this.pos = 0; this.turn = false; this.busy = true;
     this.makeCards(this.seq.length);
@@ -316,10 +332,76 @@ export class Tiru extends Phaser.Scene {
     this.time.delayedCall(560, () => { if (c.active && !c.jumping) c.setFace(c.restFace); });
   }
 
+  // ---------- mode berdua ----------
+  side(p){ return p ? { c: this.mars, x: this.mx, tag: this.tagM } : { c: this.kid, x: this.lx, tag: this.tagL }; }
+  duoRound(){
+    this.leader = this.round % 2;
+    this.phase = "lead"; this.seq = []; this.pos = 0;
+    const L = this.side(this.leader), F = this.side(1 - this.leader);
+    this.makeCards(this.P.len);
+    L.c.lookAt(F.x); F.c.lookAt(L.x);
+    this.tagL.setColor(this.leader ? "#ffffff" : "#FFD23F"); this.tagM.setColor(this.leader ? "#FFD23F" : "#ffffff");
+    this.marker.to(L.c);
+    L.c.jump(L.c.rigH * 0.15, { face: "happy", quiet: true });
+    this.talk(`${DUO_NAMES[this.leader]} memimpin! Ketuk ${this.P.len} gerakan.`, { force: true });
+    this.turn = true; this.busy = false; this.idle.poke();
+    if (this.metro) this.metro.remove();
+    this.metro = this.time.addEvent({ delay: this.P.beat, loop: true, callback: () => this.tick(false) });
+    this.pulseCard();
+  }
+  duoInput(m){
+    const { U } = unit(this), card = this.cards[this.pos];
+    if (this.phase === "lead"){
+      const L = this.side(this.leader);
+      this.seq.push(m);
+      this.perform(L.c, m, L.x);
+      card.paint(m); this.tweens.add({ targets: card, scale: 1.2, duration: 110, yoyo: true });
+      this.pos++;
+      if (this.pos < this.P.len) return this.pulseCard();
+      // Tarian selesai dibuat: giliran yang lain meniru.
+      this.turn = false; this.busy = true;
+      if (this.cardPulse){ this.cardPulse.stop(); this.cardPulse = null; this.cards.forEach(c => c.setScale(1)); }
+      this.time.delayedCall(700, () => {
+        if (this.done) return;
+        const F = this.side(1 - this.leader);
+        if (this.P.hide) this.cards.forEach((c, i) => this.time.delayedCall(i * 60, () => { c.paint(null); this.tweens.add({ targets: c, scaleX: 0, duration: 90, yoyo: true }); }));
+        this.phase = "copy"; this.pos = 0;
+        this.tagL.setColor(this.leader ? "#FFD23F" : "#ffffff"); this.tagM.setColor(this.leader ? "#ffffff" : "#FFD23F");
+        this.marker.to(F.c);
+        this.talk(`Sekarang ${DUO_NAMES[1 - this.leader]} meniru!`, { force: true });
+        this.turn = true; this.busy = false; this.idle.poke();
+        this.pulseCard();
+      });
+      return;
+    }
+    const F = this.side(1 - this.leader), want = this.seq[this.pos];
+    this.perform(F.c, m, F.x);
+    if (m === want){
+      card.paint(m, "ok");
+      this.tweens.add({ targets: card, scale: 1.25, duration: 120, yoyo: true });
+      popNumber(this, (this.lx + this.mx) / 2, this.floorY - U * 5, this.pos + 1, U);
+      const pile = this.piles[1 - this.leader];
+      this.score[1 - this.leader]++;
+      pile.add1(card.x, card.y);
+      this.pos++;
+      if (this.pos >= this.seq.length) this.roundDone();
+      else this.pulseCard();
+    } else {
+      this.mistakes++;
+      this.events.emit("miss");
+      this.time.delayedCall(200, () => F.c.react("oops"));
+      card.paint(want);
+      this.tweens.add({ targets: card, x: card.x + U, duration: 50, yoyo: true, repeat: 3 });
+      this.talk(pick(["Hampir! ", "Ups! ", "Coba lagi! "]) + this.moveName(want), { force: true });
+      this.flashButton(want);
+    }
+  }
+
   input2(m){
     if (!this.turn || this.done) return;
     this.idle.poke();
     if (this.hand){ this.hand.destroy(); this.hand = null; }
+    if (this.duo) return this.duoInput(m);
     const { U } = unit(this), want = this.seq[this.pos], card = this.cards[this.pos];
     this.perform(this.mars, m, this.mx);
     if (m === want){
@@ -363,6 +445,11 @@ export class Tiru extends Phaser.Scene {
 
   hint(){
     if (!this.turn || this.done) return;
+    if (this.duo && this.phase === "lead"){
+      this.talk(`${DUO_NAMES[this.leader]}, pilih gerakan!`, { force: true });
+      this.buttons.forEach((b, i) => this.time.delayedCall(i * 120, () => this.tweens.add({ targets: b, scale: 1.2, duration: 120, yoyo: true })));
+      return;
+    }
     const want = this.seq[this.pos], b = this.buttons.find(x => x.move === want);
     this.cards[this.pos].paint(want);
     this.talk(this.moveName(want), { force: true });
@@ -379,13 +466,21 @@ export class Tiru extends Phaser.Scene {
     sfx.cheer();
     this.kid.react("happy"); this.time.delayedCall(150, () => this.mars.react("happy"));
     this.cards.forEach((c, i) => this.time.delayedCall(i * 80, () => { burst(this, c.x, c.y, unit(this).U, MOVE[this.seq[i]].col, 6); }));
-    this.talk(pick(["Hebat! Kamu menari seperti Super L!", "Keren! Tarianmu sama persis!", "Hore! Kalian kompak!"]), { force: true });
-    if (this.round >= this.P.rounds) return this.finish();
+    if (this.duo){ this.piles[1 - this.leader].cheer(); if (this.round < this.rounds) this.talk(pick([`Hebat, ${DUO_NAMES[1 - this.leader]}! Sama persis!`, "Hore! Kalian kompak!", "Keren! Ganti pemimpin!"]), { force: true }); }
+    else this.talk(pick(["Hebat! Kamu menari seperti Super L!", "Keren! Tarianmu sama persis!", "Hore! Kalian kompak!"]), { force: true });
+    if (this.round >= this.rounds) return this.finish();
     this.time.delayedCall(1700, () => this.newRound());
   }
 
   finish(){
     this.done = true; this.idle.stop();
+    if (this.duo){
+      this.marker.hide(); this.piles.forEach(p => p.cheer());
+      speak(duoEndLine(this.score[0], this.score[1]), { interrupt: true });
+      this.kid.react("win"); this.time.delayedCall(200, () => this.mars.react("win"));
+      endRound(this, "tiru", 3, "win", { count: this.round, onBeat: this.onBeat, duo: this.score.slice() }, 3600);
+      return;
+    }
     const stars = this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1;
     const result = this.mistakes <= this.P.rounds ? "win" : "ok";
     this.kid.react("win"); this.time.delayedCall(200, () => this.mars.react("win"));
@@ -394,11 +489,12 @@ export class Tiru extends Phaser.Scene {
 
   leave(){ if (!this.leaving){ this.leaving = true; goTo(this, "levels", { mission: "tiru" }); } }
 
-  ujiStatus(){ return `tiru t${this.tier} ronde=${this.round}/${this.P.rounds} pos=${this.pos || 0}/${this.seq ? this.seq.length : 0} giliran=${this.turn} salah=${this.mistakes} pas=${this.onBeat}`; }
+  ujiStatus(){ return `tiru${this.duo ? " berdua " + this.phase + " pemimpin=" + DUO_NAMES[this.leader] + " skor=" + this.score.join(":") : ""} t${this.tier} ronde=${this.round}/${this.rounds} pos=${this.pos || 0}/${this.seq ? this.seq.length : 0} giliran=${this.turn} salah=${this.mistakes} pas=${this.onBeat}`; }
   ujiBot(){
     if (this.__bot) return;
     this.__bot = this.time.addEvent({ delay: 450, loop: true, callback: () => {
       if (!this.turn || this.done) return;
+      if (this.duo && this.phase === "lead") return this.input2(Phaser.Utils.Array.GetRandom(this.P.moves));
       const want = this.seq[this.pos];
       this.input2(Math.random() < 0.12 ? Phaser.Utils.Array.GetRandom(this.P.moves) : want);
     }});

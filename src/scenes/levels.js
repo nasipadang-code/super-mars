@@ -11,6 +11,7 @@ import { landmark } from "./landmarks.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
 import { params } from "../core/testbot.js";
 import { surpriseBalloons } from "../core/juice.js";
+import { DUO_GAMES, duoButton } from "../core/duo.js";
 
 // Warna batu bergantian supaya jalan terlihat ceria; batu terakhir emas.
 const STONE = [0xFF8A1F, 0x38C1C9, 0xA879F0, 0x7ED36B, 0xFF8FB1, 0x2F7BEA, 0xFFB347, 0x38C1C9, 0xFF5A5A, 0xFFD23F];
@@ -78,6 +79,16 @@ export class Levels extends Phaser.Scene {
 
     // Tombol pulang ke Kota Jeruk.
     iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => this.go("city")).setDepth(70);
+    // Tiru Gerakan dan Kartu Ingat bisa dimainkan berdua: Super L (anak) lawan Mars (Ayah atau Ibu).
+    // Saat menyala, Super L dan Mars di batu saling tos.
+    if (DUO_GAMES.includes(m)){
+      this.duoBtn = duoButton(this, W - U * 13, landscape ? U * 9 : U * 21, U * 12, on => {
+        if (!on || this.hopping) return;
+        this.kid.lookAt(this.mars.x); this.mars.lookAt(this.kid.x);
+        this.kid.jump(this.mh * 0.2, { face: "happy", quiet: true });
+        this.time.delayedCall(160, () => this.mars.jump(this.mh * 0.2, { face: "happy", quiet: true }));
+      }).setDepth(70);
+    }
 
     // Sentuhan di tempat kosong: bintang kecil memercik, supaya seluruh layar terasa hidup.
     this.input.on("pointerdown", (p, over) => { if (!over.length) { burst(this, p.x, p.y, U, COLOR.kuning, 6); sfx.pop(); } });
