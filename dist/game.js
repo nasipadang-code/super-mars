@@ -2625,6 +2625,8 @@ const params = new URLSearchParams(location.search);
 const UJI = params.get("uji");
 
 function setup(game){
+  // ?ketuk=1 juga bekerja tanpa ?uji, supaya alur biasa (gambar dimuat bertahap) bisa diuji dengan sentuhan.
+  if (params.get("ketuk") === "1" || params.get("ketuk") === "seret") grid(game);
   if (!UJI) return;
   // Galat terakhir tetap ikut di judul, supaya tidak tertimpa laporan berikutnya.
   let lastErr = "";
@@ -2641,7 +2643,6 @@ function setup(game){
   });
   // ?ketuk=1: kisi titik kecil di atas kanvas. Klik pada titik diteruskan ke kanvas sebagai sentuhan di posisi itu,
   // supaya alat uji bisa "menyentuh" bagian mana pun dari layar game.
-  if (params.get("ketuk") === "1" || params.get("ketuk") === "seret") grid(game);
   const bot = params.get("bot") === "1";
   setInterval(() => {
     const s = game.scene.getScenes(true)[0];
