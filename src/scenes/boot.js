@@ -28,6 +28,7 @@ export class Boot extends Phaser.Scene {
         if (params.has("lihat")) d.openSeen = MISSIONS.slice(0, Number(params.get("lihat")) || 0);
         if (["kecil", "biasa", "jagoan"].includes(params.get("modus"))) d.settings.mode = params.get("modus");
         if (params.has("topi")) d.hat = Number(params.get("topi")) || 0;
+        if (params.has("jubah")) d.cape = Number(params.get("jubah")) || 0;
         if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
         if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
         if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);

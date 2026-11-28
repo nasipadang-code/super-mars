@@ -274,6 +274,7 @@ export function bossInSky(scene, x, y, S){
   const { U } = unit(scene), d = data(scene.game);
   // Selalu tampil bos berikutnya dalam giliran: tidur sampai bintangnya cukup, lalu bangun dan berbuat ulah.
   const ready = bossReady(d), B = BOSSES[bossKind(d.boss || 0)];
+  if (B.key === "robot") S *= 0.78; // robot lebih tinggi daripada awan
   const c = makeBoss(scene, bossKind(d.boss || 0), S).setPosition(x, y).setDepth(4);
   c.setMood(ready ? "grumpy" : "sleep").setTint(ready ? 0 : 0.45);
   c.setSize(S * 1.1, S * 0.95).setInteractive({ useHandCursor: true });

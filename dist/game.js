@@ -132,6 +132,7 @@ class Boot extends Phaser.Scene {
         if (params.has("lihat")) d.openSeen = MISSIONS.slice(0, Number(params.get("lihat")) || 0);
         if (["kecil", "biasa", "jagoan"].includes(params.get("modus"))) d.settings.mode = params.get("modus");
         if (params.has("topi")) d.hat = Number(params.get("topi")) || 0;
+        if (params.has("jubah")) d.cape = Number(params.get("jubah")) || 0;
         if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
         if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
         if (params.has("menit")) this.game.registry.set("sessionStart", Date.now() - Number(params.get("menit")) * 60000);
@@ -3011,7 +3012,8 @@ const { isOpen, starsNeed } = __req("src/core/adventure.js");
 const { isKidHero } = __req("src/core/hero.js");
 const { wearHat } = __req("src/core/hats.js");
 const { tickle } = __req("src/core/tickle.js");
-const { giftCover, lockedTap, unlockHouse, chestButton, hatButton, bossInSky } = __req("src/scenes/cityAdventure.js");
+const { giftCover, lockedTap, unlockHouse, chestButton, bossInSky } = __req("src/scenes/cityAdventure.js");
+const { wardrobeButton } = __req("src/scenes/wardrobe.js");
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
@@ -3178,6 +3180,7 @@ class City extends Phaser.Scene {
     this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
     holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
     if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
+    if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
     const nSt = stickerCount(d.levels);
     const ab = iconButton(this, U * 37, U * 9, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
@@ -3194,7 +3197,7 @@ class City extends Phaser.Scene {
 
     // Peti harta dan tombol topi di bar atas; Awan Cemberut (bos mini) di langit.
     this.chestBtn = chestButton(this, U * 52, U * 9, U * 12.5, () => this.hero);
-    this.hatBtn = hatButton(this, U * 66, U * 9, U * 11, () => this.hero);
+    this.hatBtn = wardrobeButton(this, U * 66, U * 9, U * 11, () => this.hero);
     const by = (U * 17 + horizon) / 2, bS = Math.min(U * 22, (horizon - U * 17) * 1.45);
     this.boss = bossInSky(this, W * (landscape ? 0.34 : 0.3), by, bS);
 
@@ -4725,6 +4728,7 @@ function bossInSky(scene, x, y, S){
   const { U } = unit(scene), d = data(scene.game);
   // Selalu tampil bos berikutnya dalam giliran: tidur sampai bintangnya cukup, lalu bangun dan berbuat ulah.
   const ready = bossReady(d), B = BOSSES[bossKind(d.boss || 0)];
+  if (B.key === "robot") S *= 0.78; // robot lebih tinggi daripada awan
   const c = makeBoss(scene, bossKind(d.boss || 0), S).setPosition(x, y).setDepth(4);
   c.setMood(ready ? "grumpy" : "sleep").setTint(ready ? 0 : 0.45);
   c.setSize(S * 1.1, S * 0.95).setInteractive({ useHandCursor: true });
@@ -5040,6 +5044,175 @@ function projectile(scene, kind, x, y, U){
 }
 
 Object.defineProperties(__exp, { lerpCol: { get: () => lerpCol, enumerable: true }, grumpyCloud: { get: () => grumpyCloud, enumerable: true }, mosquitoKing: { get: () => mosquitoKing, enumerable: true }, rustyRobot: { get: () => rustyRobot, enumerable: true }, BOSSES: { get: () => BOSSES, enumerable: true }, bossKind: { get: () => bossKind, enumerable: true }, makeBoss: { get: () => makeBoss, enumerable: true }, projectile: { get: () => projectile, enumerable: true } });
+},
+"src/scenes/wardrobe.js": function(__exp, __req){
+// Lemari baju pahlawan: anak memilih topi (dari peti dan bos) dan warna jubah. Pilihannya dipakai di semua game
+// dan di layar hadiah (rig() memasangnya otomatis). Tidak perlu bisa membaca: semua pilihan berupa gambar,
+// pahlawan besar di lemari langsung mencoba baju yang diketuk, melompat senang, dan menyebut namanya.
+const { unit, fit, COLOR, burst, text } = __req("src/core/ui.js");
+const { sfx, speak, pick } = __req("src/core/audio.js");
+const { data } = __req("src/core/progress.js");
+const { rig, sparkle } = __req("src/core/anim.js");
+const { heroType } = __req("src/core/hero.js");
+const { HATS, ownedHats, wornHat, setWorn, hatIcon, wearHat } = __req("src/core/hats.js");
+const { CAPES, ownedCapes, wornCape, setCape, capeKey } = __req("src/core/capes.js");
+const { BOSSES } = __req("src/core/bosses.js");
+
+const L = 0x2B2350;
+
+// Tombol lemari di bilah atas kota: kepala pahlawan kecil dengan jubah dan topi yang sedang dipakai.
+function wardrobeButton(scene, x, y, size, getHero){
+  const { U } = unit(scene);
+  const c = scene.add.container(x, y).setDepth(70);
+  const plate = scene.add.circle(0, 0, size * 0.5, 0xFFF4E0).setStrokeStyle(U * 0.6, L);
+  c.add(plate);
+  let parts = [];
+  c.refresh = () => {
+    parts.forEach(p => p.destroy()); parts = [];
+    const type = heroType(scene), cape = fit(scene.add.image(0, size * 0.16, capeKey(type, wornCape(scene.game))), size * 0.5);
+    const head = fit(scene.add.image(0, -size * 0.02, type === "kid" ? "kidHeadHappy" : "marsHeadHappy"), size * 0.5);
+    parts = [cape, head];
+    const h = wornHat(scene.game);
+    if (h >= 0){ const hi = hatIcon(scene, h, size * 0.3); hi.y = -size * 0.2; parts.push(hi); }
+    c.add(parts);
+  };
+  c.refresh();
+  c.setSize(size * 1.1, size * 1.1).setInteractive({ useHandCursor: true });
+  c.on("pointerdown", () => {
+    if (scene.entering || scene.chestOpen) return;
+    sfx.pop();
+    scene.tweens.add({ targets: c, scale: { from: 1.2, to: 1 }, duration: 260, ease: "Back.easeOut" });
+    openWardrobe(scene, c, getHero);
+  });
+  // Sesekali bergoyang supaya anak tahu tombolnya bisa diketuk.
+  scene.time.addEvent({ delay: 5200, loop: true, callback: () => { if (!scene.chestOpen) scene.tweens.add({ targets: c, angle: { from: -10, to: 10 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => { c.angle = 0; } }); } });
+  return c;
+}
+
+function openWardrobe(scene, btn, getHero){
+  const { W, H, U, landscape } = unit(scene), d = data(scene.game), type = heroType(scene);
+  scene.chestOpen = true;
+  const layer = scene.add.container(0, 0).setDepth(110);
+  const shade = scene.add.rectangle(0, 0, W, H, L, 0).setOrigin(0).setInteractive();
+  scene.tweens.add({ targets: shade, fillAlpha: 0.55, duration: 250 });
+  const pw = Math.min(W * 0.94, U * 165), ph = Math.min(H * 0.9, landscape ? U * 92 : U * 175);
+  const px = W / 2, py = H / 2;
+  const panel = scene.add.container(px, py);
+  const g = scene.add.graphics();
+  // Lemari kayu: badan, dua pintu terbuka ke samping, gantungan di atas.
+  g.fillStyle(0xB5703A, 1); g.fillRoundedRect(-pw / 2, -ph / 2, pw, ph, U * 4);
+  g.fillStyle(0xFFF4E0, 1); g.fillRoundedRect(-pw / 2 + U * 2.5, -ph / 2 + U * 2.5, pw - U * 5, ph - U * 5, U * 3);
+  g.lineStyle(U * 0.8, L, 1); g.strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, U * 4);
+  g.lineStyle(U * 0.5, 0xE7D3B5, 1);
+  for (let k = 1; k < 6; k++){ const yy = -ph / 2 + ph * k / 6; g.lineBetween(-pw / 2 + U * 4, yy, pw / 2 - U * 4, yy); }
+  // Ketukan di dalam lemari tidak menutupnya (hanya ketukan di luar atau tombol centang).
+  const eat = scene.add.rectangle(0, 0, pw, ph, 0xffffff, 0.001).setInteractive();
+  panel.add([eat, g]);
+  layer.add([shade, panel]);
+  panel.setScale(0.2).setAlpha(0);
+  scene.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 380, ease: "Back.easeOut" });
+  sfx.whoosh();
+
+  // Pahlawan besar yang mencoba baju.
+  const prevW = landscape ? pw * 0.34 : pw, prevH = landscape ? ph : ph * 0.42;
+  const pcx = landscape ? -pw / 2 + prevW / 2 + U * 2 : 0, pfy = landscape ? ph / 2 - U * 10 : -ph / 2 + prevH - U * 3;
+  const spot = scene.add.ellipse(pcx, pfy + U, prevW * 0.6, U * 5, 0xFFD23F, 0.5);
+  const hh = Math.min(prevH * 0.72, prevW * 1.05);
+  const model = rig(scene, type, pcx, pfy, hh);
+  panel.add([spot, model]);
+  scene.tweens.add({ targets: spot, scaleX: 1.15, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  const wiggle = () => { if (type === "kid"){ model.poseFor(pick(["cheer", "wave", "disco"]), 900); } model.jump(hh * 0.12, { face: "happy", quiet: true }); };
+  scene.time.delayedCall(350, () => { speak(pick(["Mau pakai apa hari ini?", "Pilih topi dan jubahmu!"])); wiggle(); });
+
+  // Kotak-kotak pilihan.
+  const gx0 = landscape ? -pw / 2 + prevW + U * 4 : -pw / 2 + U * 5, gw = landscape ? pw - prevW - U * 9 : pw - U * 10;
+  const gy0 = landscape ? -ph / 2 + U * 8 : -ph / 2 + prevH + U * 2;
+  const sw = Math.min(U * 15, gw / 5.4), gap = sw * 0.18, per = Math.max(3, Math.floor((gw + gap) / (sw + gap)));
+  const slots = [];
+  const mkRow = (y, items, kind) => {
+    items.forEach((it, i) => {
+      const col = i % per, row = Math.floor(i / per);
+      const x = gx0 + sw / 2 + col * (sw + gap), yy = y + sw / 2 + row * (sw + gap);
+      const s = scene.add.container(x, yy);
+      const bg = scene.add.graphics();
+      s.draw = on => {
+        bg.clear(); bg.fillStyle(on ? 0xFFE58A : 0xffffff, 1); bg.fillRoundedRect(-sw / 2, -sw / 2, sw, sw, sw * 0.22);
+        bg.lineStyle(on ? U * 0.9 : U * 0.5, on ? COLOR.oranye : L, 1); bg.strokeRoundedRect(-sw / 2, -sw / 2, sw, sw, sw * 0.22);
+      };
+      s.add(bg); s.draw(false);
+      s.add(it.icon(sw));
+      if (it.locked){
+        s.list[1].setAlpha(0.25);
+        const lk = scene.add.graphics(); lk.fillStyle(0x9AA3B5, 1); lk.lineStyle(U * 0.4, L, 1);
+        lk.fillRoundedRect(-sw * 0.16, -sw * 0.02, sw * 0.32, sw * 0.26, sw * 0.05); lk.strokeRoundedRect(-sw * 0.16, -sw * 0.02, sw * 0.32, sw * 0.26, sw * 0.05);
+        lk.beginPath(); lk.arc(0, -sw * 0.02, sw * 0.1, Math.PI, 0, false); lk.strokePath();
+        s.add(lk);
+      }
+      s.setSize(sw, sw).setInteractive({ useHandCursor: true });
+      s.kind = kind; s.it = it;
+      s.on("pointerdown", () => choose(s));
+      panel.add(s); slots.push(s);
+      s.setScale(0); scene.tweens.add({ targets: s, scale: 1, duration: 260, delay: 200 + slots.length * 25, ease: "Back.easeOut" });
+    });
+    return y + Math.ceil(items.length / per) * (sw + gap);
+  };
+  const label = (y, icon) => {
+    const ic = icon(); ic.setPosition(gx0 + U * 3, y + U * 3); panel.add(ic); return y + U * 7;
+  };
+  // Baris topi: tanpa topi + topi yang dimiliki (topi yang belum dimiliki tidak ditampilkan, supaya kejutan peti tetap seru).
+  const hats = [{ hat: -1, icon: sz => { const t = scene.add.graphics(); t.lineStyle(sz * 0.07, 0xC9CFDA, 1); t.strokeCircle(0, 0, sz * 0.26); t.lineBetween(-sz * 0.18, sz * 0.18, sz * 0.18, -sz * 0.18); return t; } },
+    ...ownedHats(d).map(i => ({ hat: i, icon: sz => { const h = hatIcon(scene, i, sz * 0.62); h.y = sz * 0.22; return h; } }))];
+  const capes = CAPES.map((cp, i) => ({ cape: i, locked: !ownedCapes(d).includes(i), icon: sz => fit(scene.add.image(0, 0, capeKey(type, i)), sz * 0.72) }));
+  let y = gy0;
+  y = label(y, () => { const h = hatIcon(scene, HATS.findIndex(x => x.key === "pesta"), U * 6); return h; });
+  y = mkRow(y, hats, "hat") + U * 2;
+  y = label(y, () => fit(scene.add.image(0, 0, capeKey(type, 0)), U * 6));
+  mkRow(y, capes, "cape");
+
+  const refresh = () => slots.forEach(s => s.draw(s.kind === "hat" ? s.it.hat === wornHat(scene.game) : s.it.cape === wornCape(scene.game)));
+  refresh();
+
+  function choose(s){
+    const it = s.it;
+    scene.tweens.add({ targets: s, scale: { from: 1.25, to: 1 }, duration: 240, ease: "Back.easeOut" });
+    if (it.locked){
+      sfx.soft();
+      const bi = CAPES[it.cape].boss - 1, b = BOSSES[bi % BOSSES.length];
+      speak(`${CAPES[it.cape].name} hadiah dari ${b.name}. Kumpulkan bintang untuk menemuinya!`);
+      return;
+    }
+    sfx.pop(); sfx.chirp();
+    if (s.kind === "hat"){ setWorn(scene.game, it.hat); speak(it.hat >= 0 ? HATS[it.hat].name + "!" : "Tanpa topi!"); }
+    else { setCape(scene.game, it.cape); speak(CAPES[it.cape].name + "!"); }
+    wearHat(scene, model);
+    const hero = getHero && getHero(); if (hero) wearHat(scene, hero);
+    burst(scene, px + model.x, py + model.y - hh * 0.6, U, COLOR.kuning, 8);
+    wiggle(); refresh(); btn.refresh();
+  }
+
+  // Tombol selesai: centang hijau di pojok lemari.
+  const ok = scene.add.container(pw / 2 - U * 7, -ph / 2 + U * 7);
+  const okc = scene.add.circle(0, 0, U * 6, COLOR.hijau).setStrokeStyle(U * 0.7, L);
+  ok.add([okc, fit(scene.add.image(0, 0, "iconCheck"), U * 7)]);
+  ok.setSize(U * 13, U * 13).setInteractive({ useHandCursor: true });
+  panel.add(ok);
+  scene.tweens.add({ targets: ok, scale: 1.12, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  let closing = false;
+  const close = () => {
+    if (closing) return; closing = true;
+    sfx.whoosh();
+    const hero = getHero && getHero();
+    if (hero){ sparkle(scene, hero, 8, true); hero.jump(hero.rigH * 0.15, { face: "happy", quiet: true }); }
+    scene.tweens.add({ targets: panel, scale: 0.2, alpha: 0, x: btn.x, y: btn.y, duration: 300, ease: "Back.easeIn" });
+    scene.tweens.add({ targets: shade, fillAlpha: 0, duration: 300, onComplete: () => { layer.destroy(); scene.chestOpen = false; } });
+  };
+  ok.on("pointerdown", close);
+  shade.on("pointerdown", close);
+  scene.wardrobe = { close, choose: i => choose(slots[i]), slots };
+  return layer;
+}
+
+Object.defineProperties(__exp, { wardrobeButton: { get: () => wardrobeButton, enumerable: true }, openWardrobe: { get: () => openWardrobe, enumerable: true } });
 },
 "src/scenes/levels.js": function(__exp, __req){
 // Peta level satu permainan: 10 batu loncatan di jalan berkelok. Batu yang sudah terbuka berwarna dan bisa disentuh,
@@ -9203,7 +9376,7 @@ function drawIcon(g, kind, r){
 function iconFor(scene, kind, r, arrows){
   if (arrows){ const g = scene.add.graphics(); drawIcon(g, kind, r); return g; }
   const img = scene.add.image(0, 0, "tiruPose_" + kind);
-  img.setScale(r * 2.5 / img.width);
+  img.setScale(r * 3.1 / img.width);
   return img;
 }
 
@@ -14075,7 +14248,7 @@ class Bos extends Phaser.Scene {
     const was = c.mood();
     c.setMood("ouch");
     (this.hits % 2 ? sfx.giggle : sfx.boing)();
-    const t = text(this, c.x, c.y - this.S * 0.4, pick(this.B.hit), U * 6, "#FFD23F").setDepth(40).setScale(0.3);
+    const t = text(this, c.x, Math.max(this.my + U * 9, c.y - this.S * 0.4), pick(this.B.hit), U * 6, "#FFD23F").setDepth(40).setScale(0.3);
     this.tweens.add({ targets: t, scale: 1, duration: 160, ease: "Back.easeOut" });
     this.tweens.add({ targets: t, y: t.y - U * 8, alpha: 0, delay: 450, duration: 500, onComplete: () => t.destroy() });
     if (phase === 1){

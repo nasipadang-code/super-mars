@@ -96,7 +96,7 @@ function drawIcon(g, kind, r){
 function iconFor(scene, kind, r, arrows){
   if (arrows){ const g = scene.add.graphics(); drawIcon(g, kind, r); return g; }
   const img = scene.add.image(0, 0, "tiruPose_" + kind);
-  img.setScale(r * 2.5 / img.width);
+  img.setScale(r * 3.1 / img.width);
   return img;
 }
 

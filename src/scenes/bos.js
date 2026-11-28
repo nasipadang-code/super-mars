@@ -356,7 +356,7 @@ export class Bos extends Phaser.Scene {
     const was = c.mood();
     c.setMood("ouch");
     (this.hits % 2 ? sfx.giggle : sfx.boing)();
-    const t = text(this, c.x, c.y - this.S * 0.4, pick(this.B.hit), U * 6, "#FFD23F").setDepth(40).setScale(0.3);
+    const t = text(this, c.x, Math.max(this.my + U * 9, c.y - this.S * 0.4), pick(this.B.hit), U * 6, "#FFD23F").setDepth(40).setScale(0.3);
     this.tweens.add({ targets: t, scale: 1, duration: 160, ease: "Back.easeOut" });
     this.tweens.add({ targets: t, y: t.y - U * 8, alpha: 0, delay: 450, duration: 500, onComplete: () => t.destroy() });
     if (phase === 1){

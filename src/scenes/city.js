@@ -21,7 +21,8 @@ import { isOpen, starsNeed } from "../core/adventure.js";
 import { isKidHero } from "../core/hero.js";
 import { wearHat } from "../core/hats.js";
 import { tickle } from "../core/tickle.js";
-import { giftCover, lockedTap, unlockHouse, chestButton, hatButton, bossInSky } from "./cityAdventure.js";
+import { giftCover, lockedTap, unlockHouse, chestButton, bossInSky } from "./cityAdventure.js";
+import { wardrobeButton } from "./wardrobe.js";
 
 const REST_MINUTES = 20;
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
@@ -188,6 +189,7 @@ export class City extends Phaser.Scene {
     this.counter = starCounter(this, U * 6, U * 9, U, d.stars);
     holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
     if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
+    if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
     const nSt = stickerCount(d.levels);
     const ab = iconButton(this, U * 37, U * 9, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
@@ -204,7 +206,7 @@ export class City extends Phaser.Scene {
 
     // Peti harta dan tombol topi di bar atas; Awan Cemberut (bos mini) di langit.
     this.chestBtn = chestButton(this, U * 52, U * 9, U * 12.5, () => this.hero);
-    this.hatBtn = hatButton(this, U * 66, U * 9, U * 11, () => this.hero);
+    this.hatBtn = wardrobeButton(this, U * 66, U * 9, U * 11, () => this.hero);
     const by = (U * 17 + horizon) / 2, bS = Math.min(U * 22, (horizon - U * 17) * 1.45);
     this.boss = bossInSky(this, W * (landscape ? 0.34 : 0.3), by, bS);
 
