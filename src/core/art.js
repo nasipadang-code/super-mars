@@ -375,19 +375,42 @@ export function svgUrl(key){
 
 // Gambar SVG ke kanvas dengan resolusi tertentu, lalu daftarkan sebagai tekstur Phaser.
 // Skala dipilih dari ukuran layar supaya tetap tajam di HP beresolusi tinggi tanpa memboroskan memori.
-export function loadArt(scene, scale){
-  const keys = Object.keys(ART);
-  return Promise.all(keys.map(key => new Promise(resolve => {
-    if (scene.textures.exists(key)) return resolve();
+// Satu gambar SVG digambar ke kanvas dengan skala tertentu lalu didaftarkan sebagai tekstur.
+function drawOne(textures, key, scale){
+  return new Promise(resolve => {
+    if (textures.exists(key) || !ART[key]) return resolve();
     const a = ART[key], img = new Image();
     img.onload = () => {
-      const c = document.createElement("canvas");
-      c.width = Math.ceil(a.w * scale); c.height = Math.ceil(a.h * scale);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      scene.textures.addCanvas(key, c);
+      if (!textures.exists(key)){
+        const c = document.createElement("canvas");
+        c.width = Math.ceil(a.w * scale); c.height = Math.ceil(a.h * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        textures.addCanvas(key, c);
+      }
       resolve();
     };
     img.onerror = () => { console.warn("gambar gagal dimuat:", key); resolve(); };
     img.src = svgUrl(key);
-  })));
+  });
+}
+
+// keys kosong: semua gambar sekaligus (dipakai mode uji).
+export function loadArt(scene, scale, keys = Object.keys(ART)){
+  return Promise.all(keys.map(key => drawOne(scene.textures, key, scale)));
+}
+
+// Sisa gambar dimuat pelan-pelan di belakang layar (beberapa per bingkai), supaya layar judul langsung tampil
+// dan animasinya tidak tersendat. Pindah layar (goTo) menunggu sampai semuanya siap.
+let ready = Promise.resolve();
+export const artReady = () => ready;
+export function loadArtLater(game, scale, keys, perStep = 3){
+  const todo = keys.filter(k => !game.textures.exists(k));
+  ready = new Promise(resolve => {
+    const step = () => {
+      if (!todo.length) return resolve();
+      Promise.all(todo.splice(0, perStep).map(k => drawOne(game.textures, k, scale))).then(() => requestAnimationFrame(step));
+    };
+    requestAnimationFrame(step);
+  });
+  return ready;
 }

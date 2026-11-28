@@ -2,7 +2,7 @@
 // Prinsip yang dipakai (riset Fase 5): tokoh tidak pernah diam total (napas, kedip, ekor bergoyang),
 // squash & stretch yang menjaga volume, ancang-ancang sebelum melompat, bagian yang "tertinggal" (ekor, jubah),
 // reaksi wajah yang jelas, dan efek kecil (debu, bintang, getar) yang singkat. Semua dibuat ringan untuk HP kelas menengah.
-import { ART } from "./art.js";
+import { ART, artReady } from "./art.js";
 import { unit, COLOR, text } from "./ui.js";
 import { sfx } from "./audio.js";
 import { capeKey } from "./capes.js";
@@ -544,7 +544,7 @@ export function goTo(scene, key, info, x, y){
   [COLOR.oranye, COLOR.kuning].forEach((col, i) => {
     const o = scene.add.circle(x, y, R, col).setDepth(1000 + i).setScale(0.001);
     scene.tweens.add({ targets: o, scale: 1, duration: 360, delay: i * 80, ease: "Cubic.easeIn",
-      onComplete: i ? () => { scene.game.registry.set("wipe", true); scene.scene.start(key, info); } : null });
+      onComplete: i ? () => { scene.game.registry.set("wipe", true); artReady().then(() => scene.scene.isActive() && scene.scene.start(key, info)); } : null });
   });
   return true;
 }

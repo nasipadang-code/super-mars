@@ -31,17 +31,25 @@ import { missionFlair } from "./core/cheer.js";
 import { MISSIONS } from "./core/save.js";
 import { setLite, isLite } from "./core/party.js";
 import { installGraphicsCache } from "./core/gcache.js";
+import { fpsMeter } from "./core/fpsmeter.js";
 import { registerSW } from "./core/install.js";
 import { unlock, startMusic, stopMusic, isMusicWanted } from "./core/audio.js";
 
-// Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
-// HP yang pernah tersendat diingat: sejak dibuka langsung memakai mode hemat dengan kerapatan lebih rendah (1,25x).
+// Kanvas digambar dengan kerapatan piksel layar, paling tinggi 1,5x di HP dan tablet (layar sentuh) dan 2x di laptop:
+// di HP, beda 1,5x dan 3x hampir tidak terlihat, padahal 3x berarti empat kali lebih banyak piksel yang digambar.
+// Mode hemat (kerapatan 1,25x dan partikel lebih sedikit) langsung dipakai bila:
+// - HP-nya lemah (memori 3 GB atau kurang, atau 4 inti prosesor atau kurang), atau
+// - HP ini pernah tersendat sebelumnya (diingat di penyimpanan).
 const Q = new URLSearchParams(location.search);
 const LITE_KEY = "sm2-hemat";
 const remembered = (() => { try { return localStorage.getItem(LITE_KEY) === "1"; } catch (e){ return false; } })();
-const startLite = Q.get("ringan") === "1" || (remembered && Q.get("ringan") !== "0");
+const weak = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+const startLite = Q.get("ringan") === "1" || ((remembered || weak) && Q.get("ringan") !== "0");
+const touch = (() => { try { return matchMedia("(pointer: coarse)").matches; } catch (e){ return false; } })();
+const MAX_DPR = touch ? 1.5 : 2;
 const LITE_DPR = 1.25;
-let DPR = Math.min(window.devicePixelRatio || 1, startLite ? LITE_DPR : 2);
+let DPR = Math.min(window.devicePixelRatio || 1, startLite ? LITE_DPR : MAX_DPR);
+setLite(startLite);
 const size = () => ({ w: Math.max(320, window.innerWidth), h: Math.max(320, window.innerHeight) });
 const s = size();
 
@@ -82,6 +90,7 @@ document.addEventListener("visibilitychange", () => {
 installGraphicsCache(game, Q.get("gc") === "0");
 setupUji(game);
 profiler(game);
+fpsMeter(game);
 // Bisa dipasang di layar HP dan dibuka tanpa internet (tidak dipakai saat uji, kecuali ?sw=1).
 if (!new URLSearchParams(location.search).has("uji") || new URLSearchParams(location.search).get("sw") === "1") registerSW();
 // Sentuhan ajaib (riak dan kilau) di semua layar.
@@ -94,7 +103,6 @@ game.events.once("ready", () => {
   // game beralih ke mode hemat: partikel lebih sedikit dan kanvas digambar dengan kerapatan 1,25x (jauh lebih ringan
   // untuk HP berlayar tajam). Pilihan ini diingat untuk pembukaan berikutnya. Kerapatan baru dipasang saat layar menu
   // (judul, kota, peta level, album) tampil, supaya permainan yang sedang berjalan tidak dimulai ulang.
-  if (startLite) setLite(true);
   let slowSec = 0, pendingDpr = false;
   const MENU = ["title", "city", "levels", "album"];
   const applyDpr = () => {

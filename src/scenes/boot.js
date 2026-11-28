@@ -1,4 +1,7 @@
-import { loadArt } from "../core/art.js";
+import { loadArt, loadArtLater, ART } from "../core/art.js";
+import { isLite } from "../core/party.js";
+import { wornCape, capeKey } from "../core/capes.js";
+import { markLoad } from "../core/fpsmeter.js";
 import { load, MISSIONS } from "../core/save.js";
 import { levelsFromTier } from "../core/levels.js";
 import { text, unit } from "../core/ui.js";
@@ -13,9 +16,20 @@ export class Boot extends Phaser.Scene {
     this.tweens.add({ targets: t, scale: 1.1, duration: 400, yoyo: true, repeat: -1 });
     this.game.registry.set("save", load());
     this.game.registry.set("sessionStart", Date.now());
-    // Tekstur cukup tajam untuk tampilan terbesar yang dipakai (sekitar setengah tinggi layar).
-    const scale = Math.max(1, Math.min(3, Math.min(W, H) / 420));
-    loadArt(this, scale).then(() => {
+    // Tekstur cukup tajam untuk tampilan terbesar yang dipakai (sekitar setengah tinggi layar), tapi paling besar 2x
+    // (1,5x di mode hemat): di atas itu bedanya tidak terlihat di HP, sedangkan memorinya naik lebih dari dua kali lipat.
+    const scale = Math.max(1, Math.min(isLite() ? 1.5 : 2, Math.min(W, H) / 420));
+    this.game.registry.set("artScale", scale);
+    // Yang dimuat dulu hanya gambar untuk layar judul: tubuh Super L dan Mars dengan jubah yang dipakai, ikon, matahari,
+    // awan dan balon. Sisanya dimuat di belakang layar sambil layar judul tampil.
+    const cape = wornCape(this.game);
+    const first = Object.keys(ART).filter(k =>
+      (/^(kid|mars)(Head|Body|Arm|Leg|Torso|Tail)/.test(k)) || k === capeKey("kid", cape) || k === capeKey("mars", cape) ||
+      /^icon/.test(k) || /^balloon_/.test(k) || ["sun", "cloud", "orange", "fruit_jeruk", "tree"].includes(k));
+    const rest = Object.keys(ART).filter(k => !first.includes(k));
+    loadArt(this, scale, UJI ? Object.keys(ART) : first).then(() => {
+      markLoad("judul");
+      if (!UJI) loadArtLater(this.game, scale, rest, Number(params.get("muatpelan")) || 3).then(() => markLoad("semua gambar"));
       // Mode uji: langsung ke layar tertentu, dengan tingkat dan bintang yang diminta.
       if (UJI){
         const d = this.game.registry.get("save");
