@@ -24,7 +24,7 @@ export class Boot extends Phaser.Scene {
     // awan dan balon. Sisanya dimuat di belakang layar sambil layar judul tampil.
     const cape = wornCape(this.game);
     const first = Object.keys(ART).filter(k =>
-      (/^(kid|mars)(Head|Body|Arm|Leg|Torso|Tail)/.test(k)) || k === capeKey("kid", cape) || k === capeKey("mars", cape) ||
+      (/^(kid|mars)(Head|Body|Arm|Leg|Torso|Tail|Cape$)/.test(k)) || k === capeKey("kid", cape) || k === capeKey("mars", cape) ||
       /^icon/.test(k) || /^balloon_/.test(k) || ["sun", "cloud", "orange", "fruit_jeruk", "tree"].includes(k));
     const rest = Object.keys(ART).filter(k => !first.includes(k));
     loadArt(this, scale, UJI ? Object.keys(ART) : first).then(() => {
