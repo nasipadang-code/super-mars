@@ -1086,7 +1086,13 @@ function starCounter(scene, x, y, U, count){
 // Saat layar diputar atau ukurannya berubah: tunggu sebentar lalu jalankan fn (biasanya mulai ulang tata letak).
 function onResize(scene, fn){
   let timer = null;
-  const h = () => { if (timer) timer.remove(); timer = scene.time.delayedCall(250, fn); };
+  // Hanya kalau ukurannya benar-benar berubah (misalnya HP diputar); peristiwa resize tanpa perubahan diabaikan,
+  // supaya permainan tidak mulai ulang sendiri di tengah jalan.
+  const w0 = scene.scale.width, h0 = scene.scale.height;
+  const h = () => {
+    if (timer) timer.remove();
+    timer = scene.time.delayedCall(250, () => { if (Math.abs(scene.scale.width - w0) > 2 || Math.abs(scene.scale.height - h0) > 2) fn(); });
+  };
   scene.scale.on("resize", h);
   scene.events.once("shutdown", () => scene.scale.off("resize", h));
 }
@@ -9382,7 +9388,8 @@ class Tiru extends Phaser.Scene {
       const ph = (this.time.now - this.lastBeat) % this.P.beat, near = Math.min(ph, this.P.beat - ph) < 190;
       card.paint(m, "ok");
       this.tweens.add({ targets: card, scale: 1.25, duration: 120, yoyo: true });
-      popNumber(this, card.x, card.y - card.sz * 0.7, this.pos + 1, U);
+      // Angka dan combo muncul di tengah panggung, di antara kedua tokoh, supaya tidak menutupi kartu.
+      popNumber(this, (this.lx + this.mx) / 2, this.floorY - U * 5, this.pos + 1, U);
       if (near){
         this.onBeat++;
         const t = text(this, card.x, card.y + card.sz * 0.75, "Pas!", U * 4.4, "#FFD23F").setDepth(40).setScale(0.3);

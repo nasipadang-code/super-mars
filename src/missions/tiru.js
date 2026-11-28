@@ -259,7 +259,8 @@ export class Tiru extends Phaser.Scene {
       const ph = (this.time.now - this.lastBeat) % this.P.beat, near = Math.min(ph, this.P.beat - ph) < 190;
       card.paint(m, "ok");
       this.tweens.add({ targets: card, scale: 1.25, duration: 120, yoyo: true });
-      popNumber(this, card.x, card.y - card.sz * 0.7, this.pos + 1, U);
+      // Angka dan combo muncul di tengah panggung, di antara kedua tokoh, supaya tidak menutupi kartu.
+      popNumber(this, (this.lx + this.mx) / 2, this.floorY - U * 5, this.pos + 1, U);
       if (near){
         this.onBeat++;
         const t = text(this, card.x, card.y + card.sz * 0.75, "Pas!", U * 4.4, "#FFD23F").setDepth(40).setScale(0.3);
