@@ -19,7 +19,7 @@ const RIGS = {
       { name: "body", key: "marsTorso", px: 100, py: 246 },
       { name: "head", key: "marsHead", px: 100, py: 150 }
     ],
-    faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow" },
+    faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow", no: "marsHeadWow" },
     alias: { mars: "idle", marsHappy: "happy", marsWow: "wow", marsSleepy: "sleepy" }
   },
   kid: {
@@ -33,7 +33,7 @@ const RIGS = {
       { name: "body", key: "kidBody", px: 80, py: 206 },
       { name: "head", key: "kidHead", px: 80, py: 128 }
     ],
-    faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops" },
+    faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops", no: "kidHeadNo" },
     alias: { kid: "idle" }
   }
 };
@@ -306,7 +306,7 @@ export function rig(scene, type, x, y, h, face = "idle"){
       return true;
     }
     if (kind === "no"){
-      c.setFace("wow");
+      c.setFace("no");
       if (limbs) c.poseFor("shrug", 750);
       scene.tweens.add({ targets: c.extra, head: { from: -10, to: 10 }, duration: 110, yoyo: true, repeat: 2,
         onComplete: () => { c.extra.head = 0; if (c.active) c.setFace(c.restFace); } });

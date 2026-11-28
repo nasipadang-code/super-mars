@@ -9,13 +9,13 @@ const MOVES = [
   ["Lompat", k => k.jump(k.rigH * 0.3), 1500],
   ["Bersorak", k => { k.setFace("happy"); k.setPose("cheer"); }],
   ["Melambai", k => { k.setFace("happy"); k.poseFor("wave", 1600); }, 2200],
-  ["Tersandung", k => k.react("oops"), 2200],
-  ["Kaget", k => k.react("wow"), 1800],
+  ["Tersandung", k => { k.rest("oops"); k.react("oops"); }, 2200],
+  ["Kaget", k => { k.rest("wow"); k.react("wow"); }, 1800],
   ["Senang", k => k.react("happy"), 2200],
   ["Menang", k => k.react("win"), 4200],
   ["Siap lari", k => { k.setFace("happy"); k.setPose("ready", 1); }],
   ["Menari", k => { k.discoSide = -(k.discoSide || 1); k.poseFor("disco", 600); }, 700],
-  ["Tidak", k => k.react("no"), 1800]
+  ["Tidak", k => { k.rest("no"); k.react("no"); }, 1800]
 ];
 
 export class Panggung extends Phaser.Scene {

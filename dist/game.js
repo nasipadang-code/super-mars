@@ -306,9 +306,15 @@ const kidHappyFace = `<path d="M50 86 Q60 74 70 86" stroke="${L}" stroke-width="
   <path d="M90 86 Q100 74 110 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
   <path d="M64 104 Q80 128 96 104 Z" fill="#C2185B" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`;
 // Kaget: mata bulat besar dan mulut "o". Ups: mata terpejam rapat dan mulut miring, lucu bukan sedih.
-const kidWowFace = `<circle cx="60" cy="80" r="14" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="100" cy="80" r="14" fill="#fff" stroke="${L}" stroke-width="4"/>
-  <circle cx="60" cy="80" r="5" fill="${L}"/><circle cx="100" cy="80" r="5" fill="${L}"/>
-  <ellipse cx="80" cy="113" rx="8" ry="10" fill="#C2185B" stroke="${L}" stroke-width="4"/>`;
+const kidWowFace = `<path d="M44 62 Q58 52 72 60" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M88 60 Q102 52 116 62" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <circle cx="59" cy="82" r="15" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="101" cy="82" r="15" fill="#fff" stroke="${L}" stroke-width="4"/>
+  <circle cx="59" cy="84" r="4.5" fill="${L}"/><circle cx="101" cy="84" r="4.5" fill="${L}"/>
+  <ellipse cx="80" cy="115" rx="10" ry="13" fill="#C2185B" stroke="${L}" stroke-width="4"/><ellipse cx="80" cy="121" rx="5" ry="3.5" fill="#FF8FB1"/>`;
+// Tidak: mata setengah terpejam melirik, pipi menggembung, mulut cemberut kecil yang lucu.
+const kidNoFace = `<path d="M48 80 L72 80" stroke="${L}" stroke-width="5" stroke-linecap="round"/><path d="M88 80 L112 80" stroke="${L}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M50 81 Q60 92 70 81 Z" fill="#fff" stroke="${L}" stroke-width="3.5"/><path d="M90 81 Q100 92 110 81 Z" fill="#fff" stroke="${L}" stroke-width="3.5"/>
+  <circle cx="64" cy="84" r="3.2" fill="${L}"/><circle cx="104" cy="84" r="3.2" fill="${L}"/>
+  <path d="M70 116 Q80 108 90 116" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 const kidOopsFace = `<path d="M50 78 L68 86 L50 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M110 78 L92 86 L110 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M64 112 Q72 106 80 112 Q88 118 96 110" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
@@ -320,7 +326,7 @@ const KID_PARTS = {
   kidLegL: part(46, 190, 40, 54, KID_LEG_L),
   kidLegR: part(76, 190, 40, 54, KID_LEG_R),
   kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace),
-  kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace)
+  kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace), kidHeadNo: kidHeadPart(kidNoFace)
 };
 
 // ---------- Nyamuk dan kupu-kupu ----------
@@ -1596,9 +1602,12 @@ class Title extends Phaser.Scene {
             burst(this, l.x, y + size * 0.4, U, PARTY[i % PARTY.length], 4);
             this.tweens.add({ targets: l, y: y - size * 0.16, angle: 4, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: i * 110 });
           }});
-        // Sesekali satu huruf berputar sendiri.
+        // Sesekali satu huruf melompat sambil berputar penuh (tidak dibalik, supaya huruf tidak pernah tampak tipis atau patah).
         this.time.addEvent({ delay: 4000 + Math.random() * 3000, loop: true, startAt: Math.random() * 2000, callback: () => {
-          this.tweens.add({ targets: l, scaleX: { from: 1, to: -1 }, duration: 220, yoyo: true, ease: "Sine.easeInOut", onComplete: () => { l.scaleX = 1; } });
+          if (this.tweens.isTweening(l) && l.__spin) return;
+          l.__spin = true;
+          this.tweens.add({ targets: l, scale: 1.25, duration: 160, yoyo: true, ease: "Quad.easeOut" });
+          this.tweens.add({ targets: l, rotation: l.rotation + Math.PI * 2, duration: 420, ease: "Back.easeOut", onComplete: () => { l.__spin = false; } });
         }});
       });
     };
@@ -1725,7 +1734,7 @@ const RIGS = {
       { name: "body", key: "marsTorso", px: 100, py: 246 },
       { name: "head", key: "marsHead", px: 100, py: 150 }
     ],
-    faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow" },
+    faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow", no: "marsHeadWow" },
     alias: { mars: "idle", marsHappy: "happy", marsWow: "wow", marsSleepy: "sleepy" }
   },
   kid: {
@@ -1739,7 +1748,7 @@ const RIGS = {
       { name: "body", key: "kidBody", px: 80, py: 206 },
       { name: "head", key: "kidHead", px: 80, py: 128 }
     ],
-    faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops" },
+    faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops", no: "kidHeadNo" },
     alias: { kid: "idle" }
   }
 };
@@ -2012,7 +2021,7 @@ function rig(scene, type, x, y, h, face = "idle"){
       return true;
     }
     if (kind === "no"){
-      c.setFace("wow");
+      c.setFace("no");
       if (limbs) c.poseFor("shrug", 750);
       scene.tweens.add({ targets: c.extra, head: { from: -10, to: 10 }, duration: 110, yoyo: true, repeat: 2,
         onComplete: () => { c.extra.head = 0; if (c.active) c.setFace(c.restFace); } });
@@ -12033,13 +12042,13 @@ const MOVES = [
   ["Lompat", k => k.jump(k.rigH * 0.3), 1500],
   ["Bersorak", k => { k.setFace("happy"); k.setPose("cheer"); }],
   ["Melambai", k => { k.setFace("happy"); k.poseFor("wave", 1600); }, 2200],
-  ["Tersandung", k => k.react("oops"), 2200],
-  ["Kaget", k => k.react("wow"), 1800],
+  ["Tersandung", k => { k.rest("oops"); k.react("oops"); }, 2200],
+  ["Kaget", k => { k.rest("wow"); k.react("wow"); }, 1800],
   ["Senang", k => k.react("happy"), 2200],
   ["Menang", k => k.react("win"), 4200],
   ["Siap lari", k => { k.setFace("happy"); k.setPose("ready", 1); }],
   ["Menari", k => { k.discoSide = -(k.discoSide || 1); k.poseFor("disco", 600); }, 700],
-  ["Tidak", k => k.react("no"), 1800]
+  ["Tidak", k => { k.rest("no"); k.react("no"); }, 1800]
 ];
 
 class Panggung extends Phaser.Scene {

@@ -70,9 +70,12 @@ export class Title extends Phaser.Scene {
             burst(this, l.x, y + size * 0.4, U, PARTY[i % PARTY.length], 4);
             this.tweens.add({ targets: l, y: y - size * 0.16, angle: 4, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: i * 110 });
           }});
-        // Sesekali satu huruf berputar sendiri.
+        // Sesekali satu huruf melompat sambil berputar penuh (tidak dibalik, supaya huruf tidak pernah tampak tipis atau patah).
         this.time.addEvent({ delay: 4000 + Math.random() * 3000, loop: true, startAt: Math.random() * 2000, callback: () => {
-          this.tweens.add({ targets: l, scaleX: { from: 1, to: -1 }, duration: 220, yoyo: true, ease: "Sine.easeInOut", onComplete: () => { l.scaleX = 1; } });
+          if (this.tweens.isTweening(l) && l.__spin) return;
+          l.__spin = true;
+          this.tweens.add({ targets: l, scale: 1.25, duration: 160, yoyo: true, ease: "Quad.easeOut" });
+          this.tweens.add({ targets: l, rotation: l.rotation + Math.PI * 2, duration: 420, ease: "Back.easeOut", onComplete: () => { l.__spin = false; } });
         }});
       });
     };

@@ -164,9 +164,15 @@ const kidHappyFace = `<path d="M50 86 Q60 74 70 86" stroke="${L}" stroke-width="
   <path d="M90 86 Q100 74 110 86" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
   <path d="M64 104 Q80 128 96 104 Z" fill="#C2185B" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>`;
 // Kaget: mata bulat besar dan mulut "o". Ups: mata terpejam rapat dan mulut miring, lucu bukan sedih.
-const kidWowFace = `<circle cx="60" cy="80" r="14" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="100" cy="80" r="14" fill="#fff" stroke="${L}" stroke-width="4"/>
-  <circle cx="60" cy="80" r="5" fill="${L}"/><circle cx="100" cy="80" r="5" fill="${L}"/>
-  <ellipse cx="80" cy="113" rx="8" ry="10" fill="#C2185B" stroke="${L}" stroke-width="4"/>`;
+const kidWowFace = `<path d="M44 62 Q58 52 72 60" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M88 60 Q102 52 116 62" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <circle cx="59" cy="82" r="15" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="101" cy="82" r="15" fill="#fff" stroke="${L}" stroke-width="4"/>
+  <circle cx="59" cy="84" r="4.5" fill="${L}"/><circle cx="101" cy="84" r="4.5" fill="${L}"/>
+  <ellipse cx="80" cy="115" rx="10" ry="13" fill="#C2185B" stroke="${L}" stroke-width="4"/><ellipse cx="80" cy="121" rx="5" ry="3.5" fill="#FF8FB1"/>`;
+// Tidak: mata setengah terpejam melirik, pipi menggembung, mulut cemberut kecil yang lucu.
+const kidNoFace = `<path d="M48 80 L72 80" stroke="${L}" stroke-width="5" stroke-linecap="round"/><path d="M88 80 L112 80" stroke="${L}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M50 81 Q60 92 70 81 Z" fill="#fff" stroke="${L}" stroke-width="3.5"/><path d="M90 81 Q100 92 110 81 Z" fill="#fff" stroke="${L}" stroke-width="3.5"/>
+  <circle cx="64" cy="84" r="3.2" fill="${L}"/><circle cx="104" cy="84" r="3.2" fill="${L}"/>
+  <path d="M70 116 Q80 108 90 116" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 const kidOopsFace = `<path d="M50 78 L68 86 L50 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M110 78 L92 86 L110 92" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M64 112 Q72 106 80 112 Q88 118 96 110" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
@@ -178,7 +184,7 @@ const KID_PARTS = {
   kidLegL: part(46, 190, 40, 54, KID_LEG_L),
   kidLegR: part(76, 190, 40, 54, KID_LEG_R),
   kidHead: kidHeadPart(kidFace), kidHeadBlink: kidHeadPart(kidBlinkFace), kidHeadHappy: kidHeadPart(kidHappyFace),
-  kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace)
+  kidHeadWow: kidHeadPart(kidWowFace), kidHeadOops: kidHeadPart(kidOopsFace), kidHeadNo: kidHeadPart(kidNoFace)
 };
 
 // ---------- Nyamuk dan kupu-kupu ----------
