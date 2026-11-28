@@ -344,7 +344,7 @@ export class Lari extends Phaser.Scene {
     const bob = !this.heroLimbs && !this.air && this.running ? Math.abs(Math.sin(this.stepT)) * this.mh * 0.07 : 0;
     this.mars.y = this.my - bob; this.mars.homeY = this.mars.y;
     if (!this.heroLimbs && !this.air && this.running && Math.sin(this.stepT) * Math.sin(this.stepT - dt * 9) < 0 && Math.random() < 0.5) dust(this, this.mars.x - this.mh * 0.2, this.ground, this.mh * 0.5, 2);
-    if (!this.done && !this.spinning) this.mars.extra.lean = this.running ? (this.air ? Phaser.Math.Clamp(this.vy / this.mh * 2, -12, 18) : 12) : 0;
+    if (!this.done && !this.spinning) this.mars.extra.lean = this.running ? (this.air ? Phaser.Math.Clamp(this.vy / this.mh * 2, -12, 18) : (this.heroLimbs ? 4 : 12)) : 0;
     this.shadow.setPosition(this.mars.x, this.ground + U * 0.5).setScale(Phaser.Math.Clamp(1 - (this.ground - this.my) / (this.mh * 3), 0.35, 1), 1);
     this.mars.setAlpha(hurt ? (Math.floor(time / 90) % 2 ? 0.5 : 1) : 1);
 

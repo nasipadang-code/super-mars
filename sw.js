@@ -1,7 +1,7 @@
 // Super Mars 2: supaya bisa dibuka tanpa internet setelah kunjungan pertama, dan bisa dipasang di layar HP.
 // Jaringan dicoba dulu agar versi terbaru selalu sampai; kalau gagal atau lambat, pakai salinan tersimpan.
 // VERSION diisi otomatis oleh tools/bundle.mjs.
-const VERSION = "c65e5e354e";
+const VERSION = "39b6b3d2e0";
 const CACHE = "sm2-" + VERSION;
 const FILES = ["./", "index.html", "vendor/phaser.min.js", "dist/game.js?v=" + VERSION, "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",
