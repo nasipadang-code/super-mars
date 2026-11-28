@@ -143,13 +143,16 @@ export class City extends Phaser.Scene {
     const lastM = MISSIONS.indexOf(this.game.registry.get("lastMission"));
     this.at = lastM >= 0 ? lastM : this.recIdx;
     this.u = this.knotT(this.at);
-    const mh = s * 0.72, kh = s * 0.62;
+    // Jagoan pilihan anak berjalan paling depan dan dibuat besar; temannya lebih kecil, mengikuti di belakang.
+    const heroKid = isKidHero(this);
+    const mh = s * 0.84, kh = s * 0.6;
     this.mh = mh;
     const sp = this.standPoints(this.u, this.u);
-    const kid = rig(this, "kid", sp.kid.x, sp.kid.y, kh).hitArea().setDepth(30);
-    const mars = rig(this, "mars", sp.mars.x, sp.mars.y, mh).hitArea().setDepth(31);
+    const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea().setDepth(heroKid ? 31 : 30);
+    const mars = rig(this, "mars", (heroKid ? sp.kid : sp.mars).x, (heroKid ? sp.kid : sp.mars).y, heroKid ? kh : mh).hitArea().setDepth(heroKid ? 30 : 31);
     this.mars = mars; this.kid = kid;
-    this.hero = isKidHero(this) ? kid : mars;
+    this.hero = heroKid ? kid : mars;
+    this.lead = this.hero; this.follow = heroKid ? mars : kid;
     wearHat(this, this.hero);
     // Disentuh: setiap ketukan gerakan berbeda; diketuk cepat berkali-kali jadi pusing lucu.
     const tm = tickle(this, mars, "mars"), tk = tickle(this, kid, "kid");
@@ -398,7 +401,7 @@ export class City extends Phaser.Scene {
       this.bubbleHand = hintHand(this, unit(this).U).setPosition(this.bubble.x + this.bubble.r * 0.4, this.bubble.y + this.bubble.r * 0.2).setDepth(60);
     }
     if (this.at !== i || this.walking) this.walkTo(i);
-    else { this.mars.react("happy"); this.kid.lookAt(c.x); }
+    else { this.lead.react("happy"); this.follow.lookAt(c.x); }
     if (this.selTimer) this.selTimer.remove();
     this.selTimer = this.time.delayedCall(7000, () => this.clearSel());
   }
@@ -415,11 +418,13 @@ export class City extends Phaser.Scene {
     const dist = Math.abs(target - from) * this.roadLen;
     const dur = Phaser.Math.Clamp(dist / (U * 55) * 1000, 500, 1600);
     const dir = Math.sign(target - from) || 1, lag = 0.35 / (this.knotN - 1);
-    const mars = this.mars, kid = this.kid, mh = this.mh;
+    const mars = this.lead, kid = this.follow, mh = this.mh;
     this.walking = true; this.at = i;
     this.tweens.killTweensOf([mars, kid, mars.extra, kid.extra]); mars.setScale(mars.base); kid.setScale(kid.base); mars.jumping = kid.jumping = false;
     mars.extra.head = kid.extra.head = 0; this.arriving = false;
     mars.setFace("happy"); kid.setFace("happy");
+    // Keduanya benar-benar berlari: kaki dan tangan berayun, debu di tiap langkah.
+    mars.setPose("run", dir); mars.runRate = 2.4; mars.runWide = 1.3; mars.runDustN = 2;
     kid.setPose("run", dir); kid.runRate = 3;
     const proxy = { u: from };
     let stepT = 0;
@@ -429,8 +434,7 @@ export class City extends Phaser.Scene {
         const k = tw.progress;
         const uk = Phaser.Math.Linear(proxy.u - dir * lag * Math.sin(k * Math.PI), proxy.u, k * k);
         const sp = this.standPoints(proxy.u, Phaser.Math.Clamp(uk, 0, 1));
-        const bob = Math.abs(Math.sin(k * dur / 130)) * mh * 0.08;
-        mars.setPosition(sp.mars.x, sp.mars.y - bob); kid.setPosition(sp.kid.x, sp.kid.y);
+        mars.setPosition(sp.mars.x, sp.mars.y); kid.setPosition(sp.kid.x, sp.kid.y);
         const ahead = this.road.getPoint(Phaser.Math.Clamp(proxy.u + dir * 0.01, 0, 1));
         mars.lookAt(ahead.x + (ahead.x - sp.mars.x) * 20); kid.lookAt(mars.x);
         mars.extra.lean = Phaser.Math.Clamp((ahead.x - sp.road.x) * 0.8, -8, 8);
@@ -439,7 +443,7 @@ export class City extends Phaser.Scene {
       },
       onComplete: () => {
         this.walking = false; this.walkTween = null;
-        mars.extra.lean = 0; kid.extra.lean = 0; kid.setPose("idle", 0);
+        mars.extra.lean = 0; kid.extra.lean = 0; kid.setPose("idle", 0); mars.setPose("idle", 0); mars.runWide = 1;
         mars.homeY = mars.y; kid.homeY = kid.y;
         const c = this.marks[i];
         mars.lookAt(c.x); kid.lookAt(c.x);
@@ -473,12 +477,12 @@ export class City extends Phaser.Scene {
     this.game.registry.set("lastMission", m);
     sfx.cheer();
     this.hideBubble();
-    const mars = this.mars;
-    this.tweens.killTweensOf(mars); mars.setScale(mars.base); mars.jumping = true;
+    const mars = this.lead;
+    this.tweens.killTweensOf(mars); mars.setScale(mars.base); mars.jumping = true; mars.setPose("idle", 0); this.follow.setPose("idle", 0);
     mars.setFace("happy");
     this.tweens.add({ targets: mars, x: c.x, duration: 420, ease: "Quad.easeInOut" });
     this.tweens.add({ targets: mars, y: c.y - s * 0.55, duration: 260, yoyo: true, ease: "Quad.easeOut" });
-    this.kid.jump(this.mh * 0.2, { face: "happy", quiet: true });
+    this.follow.jump(this.mh * 0.2, { face: "happy", quiet: true });
     burst(this, c.x, c.y - s * 0.4, unit(this).U, COLOR.kuning, 12);
     this.time.delayedCall(480, () => goTo(this, "levels", { mission: m }, c.x, c.y - s * 0.4));
   }

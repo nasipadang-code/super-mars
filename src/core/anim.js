@@ -103,7 +103,7 @@ export function rig(scene, type, x, y, h, face = "idle", opts = {}){
   const limbs = !!p.armL;
   const J = { aL: 8, aR: -8, lL: 0, lR: 0, rL: 0, rR: 0, bob: 0, tilt: 0, flap: 0 };
   let runPh = 0, lastStep = 0;
-  c.pose = "idle"; c.tPose = null; c.tPoseUntil = 0; c.runRate = 2.6; c.runDir = 0; c.runDust = true;
+  c.pose = "idle"; c.tPose = null; c.tPoseUntil = 0; c.runRate = 2.6; c.runDir = 0; c.runDust = true; c.runWide = 1; c.runDustN = 2;
   c.setPose = (name, dir) => { c.pose = name; if (dir !== undefined) c.runDir = dir; return c; };
   c.poseFor = (name, ms = 900) => { c.tPose = name; c.tPoseUntil = scene.time.now + ms; return c; };
   c.poseNow = () => {
@@ -115,16 +115,17 @@ export function rig(scene, type, x, y, h, face = "idle", opts = {}){
     const T = { aL: 8, aR: -8, lL: 0, lR: 0, rL: 0, rR: 0, bob: 0, tilt: 0, flap: 0, k: 12 };
     if (name === "run"){
       runPh += dt * TAU * c.runRate;
-      const sn = Math.sin(runPh);
-      T.aL = 24 + sn * 38; T.aR = -(24 - sn * 38);
-      T.lL = Math.max(0, -sn) * 0.42; T.lR = Math.max(0, sn) * 0.42;
-      T.rL = -sn * 9 - 4; T.rR = -sn * 9 + 4;
-      T.bob = -Math.abs(sn) * 9; T.tilt = sn * 3 + c.runDir * 8; T.flap = 1; T.k = 24;
+      const sn = Math.sin(runPh), Wd = c.runWide;
+      // runWide > 1: ayunan tangan dan kaki lebih lebar (dipakai di Lari supaya larinya terlihat jelas dari jauh).
+      T.aL = 24 + sn * 38 * Wd; T.aR = -(24 - sn * 38 * Wd);
+      T.lL = Math.min(0.62, Math.max(0, -sn) * 0.42 * Wd); T.lR = Math.min(0.62, Math.max(0, sn) * 0.42 * Wd);
+      T.rL = -sn * 9 * Wd - 4; T.rR = -sn * 9 * Wd + 4;
+      T.bob = -Math.abs(sn) * 9 * Wd; T.tilt = sn * 3 * Wd + c.runDir * 8; T.flap = 1; T.k = 24 + (Wd - 1) * 10;
       // Debu kecil setiap kali satu kaki menapak.
       const step = Math.sign(sn);
       if (step && step !== lastStep){
         lastStep = step;
-        if (c.runDust && c.visible && c.alpha > 0.5) dust(scene, c.x - c.runDir * h * 0.08 + step * h * 0.05, c.y, h * 0.55, 2);
+        if (c.runDust && c.visible && c.alpha > 0.5) dust(scene, c.x - c.runDir * h * 0.08 + step * h * 0.05, c.y, h * 0.55 * (c.runWide > 1 ? 1.3 : 1), c.runDustN);
       }
     } else if (name === "jump"){
       const ph = c.jumpPhase || "up";

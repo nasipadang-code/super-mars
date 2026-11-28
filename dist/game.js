@@ -1615,7 +1615,7 @@ function rig(scene, type, x, y, h, face = "idle", opts = {}){
   const limbs = !!p.armL;
   const J = { aL: 8, aR: -8, lL: 0, lR: 0, rL: 0, rR: 0, bob: 0, tilt: 0, flap: 0 };
   let runPh = 0, lastStep = 0;
-  c.pose = "idle"; c.tPose = null; c.tPoseUntil = 0; c.runRate = 2.6; c.runDir = 0; c.runDust = true;
+  c.pose = "idle"; c.tPose = null; c.tPoseUntil = 0; c.runRate = 2.6; c.runDir = 0; c.runDust = true; c.runWide = 1; c.runDustN = 2;
   c.setPose = (name, dir) => { c.pose = name; if (dir !== undefined) c.runDir = dir; return c; };
   c.poseFor = (name, ms = 900) => { c.tPose = name; c.tPoseUntil = scene.time.now + ms; return c; };
   c.poseNow = () => {
@@ -1627,16 +1627,17 @@ function rig(scene, type, x, y, h, face = "idle", opts = {}){
     const T = { aL: 8, aR: -8, lL: 0, lR: 0, rL: 0, rR: 0, bob: 0, tilt: 0, flap: 0, k: 12 };
     if (name === "run"){
       runPh += dt * TAU * c.runRate;
-      const sn = Math.sin(runPh);
-      T.aL = 24 + sn * 38; T.aR = -(24 - sn * 38);
-      T.lL = Math.max(0, -sn) * 0.42; T.lR = Math.max(0, sn) * 0.42;
-      T.rL = -sn * 9 - 4; T.rR = -sn * 9 + 4;
-      T.bob = -Math.abs(sn) * 9; T.tilt = sn * 3 + c.runDir * 8; T.flap = 1; T.k = 24;
+      const sn = Math.sin(runPh), Wd = c.runWide;
+      // runWide > 1: ayunan tangan dan kaki lebih lebar (dipakai di Lari supaya larinya terlihat jelas dari jauh).
+      T.aL = 24 + sn * 38 * Wd; T.aR = -(24 - sn * 38 * Wd);
+      T.lL = Math.min(0.62, Math.max(0, -sn) * 0.42 * Wd); T.lR = Math.min(0.62, Math.max(0, sn) * 0.42 * Wd);
+      T.rL = -sn * 9 * Wd - 4; T.rR = -sn * 9 * Wd + 4;
+      T.bob = -Math.abs(sn) * 9 * Wd; T.tilt = sn * 3 * Wd + c.runDir * 8; T.flap = 1; T.k = 24 + (Wd - 1) * 10;
       // Debu kecil setiap kali satu kaki menapak.
       const step = Math.sign(sn);
       if (step && step !== lastStep){
         lastStep = step;
-        if (c.runDust && c.visible && c.alpha > 0.5) dust(scene, c.x - c.runDir * h * 0.08 + step * h * 0.05, c.y, h * 0.55, 2);
+        if (c.runDust && c.visible && c.alpha > 0.5) dust(scene, c.x - c.runDir * h * 0.08 + step * h * 0.05, c.y, h * 0.55 * (c.runWide > 1 ? 1.3 : 1), c.runDustN);
       }
     } else if (name === "jump"){
       const ph = c.jumpPhase || "up";
@@ -3309,13 +3310,16 @@ class City extends Phaser.Scene {
     const lastM = MISSIONS.indexOf(this.game.registry.get("lastMission"));
     this.at = lastM >= 0 ? lastM : this.recIdx;
     this.u = this.knotT(this.at);
-    const mh = s * 0.72, kh = s * 0.62;
+    // Jagoan pilihan anak berjalan paling depan dan dibuat besar; temannya lebih kecil, mengikuti di belakang.
+    const heroKid = isKidHero(this);
+    const mh = s * 0.84, kh = s * 0.6;
     this.mh = mh;
     const sp = this.standPoints(this.u, this.u);
-    const kid = rig(this, "kid", sp.kid.x, sp.kid.y, kh).hitArea().setDepth(30);
-    const mars = rig(this, "mars", sp.mars.x, sp.mars.y, mh).hitArea().setDepth(31);
+    const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea().setDepth(heroKid ? 31 : 30);
+    const mars = rig(this, "mars", (heroKid ? sp.kid : sp.mars).x, (heroKid ? sp.kid : sp.mars).y, heroKid ? kh : mh).hitArea().setDepth(heroKid ? 30 : 31);
     this.mars = mars; this.kid = kid;
-    this.hero = isKidHero(this) ? kid : mars;
+    this.hero = heroKid ? kid : mars;
+    this.lead = this.hero; this.follow = heroKid ? mars : kid;
     wearHat(this, this.hero);
     // Disentuh: setiap ketukan gerakan berbeda; diketuk cepat berkali-kali jadi pusing lucu.
     const tm = tickle(this, mars, "mars"), tk = tickle(this, kid, "kid");
@@ -3564,7 +3568,7 @@ class City extends Phaser.Scene {
       this.bubbleHand = hintHand(this, unit(this).U).setPosition(this.bubble.x + this.bubble.r * 0.4, this.bubble.y + this.bubble.r * 0.2).setDepth(60);
     }
     if (this.at !== i || this.walking) this.walkTo(i);
-    else { this.mars.react("happy"); this.kid.lookAt(c.x); }
+    else { this.lead.react("happy"); this.follow.lookAt(c.x); }
     if (this.selTimer) this.selTimer.remove();
     this.selTimer = this.time.delayedCall(7000, () => this.clearSel());
   }
@@ -3581,11 +3585,13 @@ class City extends Phaser.Scene {
     const dist = Math.abs(target - from) * this.roadLen;
     const dur = Phaser.Math.Clamp(dist / (U * 55) * 1000, 500, 1600);
     const dir = Math.sign(target - from) || 1, lag = 0.35 / (this.knotN - 1);
-    const mars = this.mars, kid = this.kid, mh = this.mh;
+    const mars = this.lead, kid = this.follow, mh = this.mh;
     this.walking = true; this.at = i;
     this.tweens.killTweensOf([mars, kid, mars.extra, kid.extra]); mars.setScale(mars.base); kid.setScale(kid.base); mars.jumping = kid.jumping = false;
     mars.extra.head = kid.extra.head = 0; this.arriving = false;
     mars.setFace("happy"); kid.setFace("happy");
+    // Keduanya benar-benar berlari: kaki dan tangan berayun, debu di tiap langkah.
+    mars.setPose("run", dir); mars.runRate = 2.4; mars.runWide = 1.3; mars.runDustN = 2;
     kid.setPose("run", dir); kid.runRate = 3;
     const proxy = { u: from };
     let stepT = 0;
@@ -3595,8 +3601,7 @@ class City extends Phaser.Scene {
         const k = tw.progress;
         const uk = Phaser.Math.Linear(proxy.u - dir * lag * Math.sin(k * Math.PI), proxy.u, k * k);
         const sp = this.standPoints(proxy.u, Phaser.Math.Clamp(uk, 0, 1));
-        const bob = Math.abs(Math.sin(k * dur / 130)) * mh * 0.08;
-        mars.setPosition(sp.mars.x, sp.mars.y - bob); kid.setPosition(sp.kid.x, sp.kid.y);
+        mars.setPosition(sp.mars.x, sp.mars.y); kid.setPosition(sp.kid.x, sp.kid.y);
         const ahead = this.road.getPoint(Phaser.Math.Clamp(proxy.u + dir * 0.01, 0, 1));
         mars.lookAt(ahead.x + (ahead.x - sp.mars.x) * 20); kid.lookAt(mars.x);
         mars.extra.lean = Phaser.Math.Clamp((ahead.x - sp.road.x) * 0.8, -8, 8);
@@ -3605,7 +3610,7 @@ class City extends Phaser.Scene {
       },
       onComplete: () => {
         this.walking = false; this.walkTween = null;
-        mars.extra.lean = 0; kid.extra.lean = 0; kid.setPose("idle", 0);
+        mars.extra.lean = 0; kid.extra.lean = 0; kid.setPose("idle", 0); mars.setPose("idle", 0); mars.runWide = 1;
         mars.homeY = mars.y; kid.homeY = kid.y;
         const c = this.marks[i];
         mars.lookAt(c.x); kid.lookAt(c.x);
@@ -3639,12 +3644,12 @@ class City extends Phaser.Scene {
     this.game.registry.set("lastMission", m);
     sfx.cheer();
     this.hideBubble();
-    const mars = this.mars;
-    this.tweens.killTweensOf(mars); mars.setScale(mars.base); mars.jumping = true;
+    const mars = this.lead;
+    this.tweens.killTweensOf(mars); mars.setScale(mars.base); mars.jumping = true; mars.setPose("idle", 0); this.follow.setPose("idle", 0);
     mars.setFace("happy");
     this.tweens.add({ targets: mars, x: c.x, duration: 420, ease: "Quad.easeInOut" });
     this.tweens.add({ targets: mars, y: c.y - s * 0.55, duration: 260, yoyo: true, ease: "Quad.easeOut" });
-    this.kid.jump(this.mh * 0.2, { face: "happy", quiet: true });
+    this.follow.jump(this.mh * 0.2, { face: "happy", quiet: true });
     burst(this, c.x, c.y - s * 0.4, unit(this).U, COLOR.kuning, 12);
     this.time.delayedCall(480, () => goTo(this, "levels", { mission: m }, c.x, c.y - s * 0.4));
   }
@@ -9975,6 +9980,17 @@ function iconFor(scene, kind, r, arrows){
   return img;
 }
 
+// Latar tombol berbeda tiap gerakan (selain warnanya), supaya anak yang belum kenal warna pun bisa membedakan:
+// lompat = sinar ke atas, jongkok = garis mendatar, lambai = gelombang, putar = pusaran, tepuk = bintik bintang.
+function movePattern(g, m, r){
+  g.lineStyle(Math.max(2, r * 0.07), 0xffffff, 0.32); g.fillStyle(0xffffff, 0.3);
+  if (m === "up") for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) g.lineBetween(Math.sin(a) * r * 0.25, r * 0.85, Math.sin(a) * r * 0.85, r * 0.85 - Math.cos(a) * r * 1.55);
+  else if (m === "down") for (let y = -0.55; y <= 0.75; y += 0.32) g.lineBetween(-r * 0.78, y * r, r * 0.78, y * r);
+  else if (m === "left") for (let y = -0.5; y <= 0.7; y += 0.4){ g.beginPath(); for (let x = -0.78; x <= 0.781; x += 0.06){ const yy = (y + Math.sin(x * 7) * 0.09) * r; x === -0.78 ? g.moveTo(x * r, yy) : g.lineTo(x * r, yy); } g.strokePath(); }
+  else if (m === "right"){ g.beginPath(); for (let t = 0; t < 15; t += 0.25){ const rad = r * 0.06 * t, x = Math.cos(t) * rad, y = Math.sin(t) * rad; if (Math.abs(x) > r * 0.8 || Math.abs(y) > r * 0.8) break; t === 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokePath(); }
+  else for (const [x, y] of [[-0.6, -0.55], [0.55, -0.6], [-0.65, 0.5], [0.6, 0.55], [0, -0.75], [-0.1, 0.72], [0.7, 0], [-0.72, 0]]) g.fillCircle(x * r, y * r, r * 0.08);
+}
+
 const P0 = scene => scene.P;
 
 class Tiru extends Phaser.Scene {
@@ -10074,29 +10090,56 @@ class Tiru extends Phaser.Scene {
   }
 
   makeButtons(moves){
-    const { W, U } = unit(this);
-    const n = moves.length, gap = Math.min(U * 19, (W - U * 10) / n), r = Math.min(U * 8, gap * 0.42);
+    const { W, H, U, landscape } = unit(this);
+    const n = moves.length, gap = Math.min(U * 23, (W - U * 8) / n);
+    // Tombol sebesar mungkin: dibatasi lebar layar, dan (layar tegak) ruang antara kartu dan tepi bawah.
+    const room = landscape ? (H - this.floorY) * 0.42 : (H - (this.cardY + this.cardMax * 0.6) - U * 3) / 2.25;
+    const r = Math.max(U * 6, Math.min(U * 10.5, gap * 0.45, room));
+    this.btnY = Math.min(this.btnY, H - r * 1.12 - U * 2);
     return moves.map((m, i) => {
       const x = W / 2 + (i - (n - 1) / 2) * gap;
       const b = this.add.container(x, this.btnY).setDepth(30);
-      const bg = this.add.graphics();
-      bg.fillStyle(L, 0.2); bg.fillCircle(0, U * 0.8, r);
-      bg.fillStyle(MOVE[m].col, 1); bg.fillCircle(0, 0, r); bg.lineStyle(U * 0.7, L, 1); bg.strokeCircle(0, 0, r);
-      bg.fillStyle(0xffffff, 0.35); bg.fillEllipse(-r * 0.35, -r * 0.45, r * 0.7, r * 0.34);
-      const ic = iconFor(this, m, this.arrows ? r * 0.55 : r * 0.62, this.arrows);
-      if (!this.arrows) ic.y = -r * 0.04;
-      b.add([bg, ic]); b.r = r; b.move = m; b.ic = ic;
+      const bg = this.add.graphics(), rr = r * 0.42;
+      bg.fillStyle(L, 0.22); bg.fillRoundedRect(-r, -r + U * 0.9, r * 2, r * 2, rr);
+      bg.fillStyle(MOVE[m].col, 1); bg.fillRoundedRect(-r, -r, r * 2, r * 2, rr);
+      if (!this.arrows) movePattern(bg, m, r);
+      bg.lineStyle(U * 0.7, L, 1); bg.strokeRoundedRect(-r, -r, r * 2, r * 2, rr);
+      bg.fillStyle(0xffffff, 0.35); bg.fillEllipse(-r * 0.4, -r * 0.66, r * 0.8, r * 0.22);
+      // Gambar pose di dalam "pemegang", supaya goyangan diam dan gerakan saat disentuh tidak saling menimpa.
+      const hold = this.add.container(0, this.arrows ? 0 : r * 0.02);
+      const ic = iconFor(this, m, this.arrows ? r * 0.6 : r * 0.86, this.arrows);
+      hold.add(ic);
+      b.add([bg, hold]); b.r = r; b.move = m; b.ic = ic; b.hold = hold;
       // Gambar pose di tombol bergoyang pelan bergantian, seperti sedang menari.
       if (!this.arrows) this.tweens.add({ targets: ic, angle: { from: -6, to: 6 }, duration: 700 + i * 90, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      b.setSize(r * 2.3, r * 2.3).setInteractive({ useHandCursor: true });
+      b.setSize(r * 2.2, r * 2.2).setInteractive({ useHandCursor: true });
       b.on("pointerdown", () => {
-        if (!this.turn) { this.tweens.add({ targets: b, scale: 0.9, duration: 80, yoyo: true }); return; }
-        this.tweens.add({ targets: b, scale: 0.85, duration: 70, yoyo: true });
-        if (b.ic && !this.arrows) this.tweens.add({ targets: b.ic, y: b.ic.y - r * 0.25, duration: 110, yoyo: true, ease: "Quad.easeOut" });
+        this.tweens.add({ targets: b, scale: 0.88, duration: 70, yoyo: true });
+        this.miniMove(b);
+        if (!this.turn){
+          // Bukan giliran anak: Super L di panggung memperagakan gerakan tombol itu (kecuali saat sedang memberi contoh).
+          if (!this.busy && !this.duo && !this.done && !this.kid.jumping) this.perform(this.kid, m, this.lx);
+          return;
+        }
         this.input2(m);
       });
       return b;
     });
+  }
+
+  // Super L kecil di tombol ikut memperagakan gerakannya.
+  miniMove(b){
+    const h = b.hold, r = b.r, m = b.move;
+    this.tweens.killTweensOf(h); h.setPosition(0, this.arrows ? 0 : r * 0.02).setScale(1).setAngle(0);
+    if (this.arrows) return this.tweens.add({ targets: h, scale: 1.2, duration: 100, yoyo: true });
+    if (m === "up") this.tweens.add({ targets: h, y: h.y - r * 0.32, duration: 140, yoyo: true, ease: "Quad.easeOut" });
+    else if (m === "down") this.tweens.add({ targets: h, scaleY: 0.72, scaleX: 1.15, y: h.y + r * 0.12, duration: 110, yoyo: true, hold: 90, ease: "Quad.easeOut" });
+    else if (m === "left") this.tweens.add({ targets: h, angle: { from: -16, to: 16 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => h.setAngle(0) });
+    else if (m === "right") this.tweens.chain({ targets: h, tweens: [{ scaleX: -1, duration: 100 }, { scaleX: 1, duration: 100 }, { scaleX: -1, duration: 100 }, { scaleX: 1, duration: 110, ease: "Back.easeOut" }] });
+    else {
+      this.tweens.add({ targets: h, scale: 1.18, duration: 80, yoyo: true, repeat: 1 });
+      burst(this, b.x, b.y - r * 0.5, unit(this).U * 0.7, 0xffffff, 5);
+    }
   }
 
   // Kartu kosong sebanyak gerakan di ronde ini.
@@ -10115,7 +10158,7 @@ class Tiru extends Phaser.Scene {
         bg.fillStyle(col, move || state === "ok" ? 1 : 0.55); bg.fillRoundedRect(-sz / 2, -sz / 2, sz, sz, sz * 0.2);
         bg.lineStyle(U * 0.6, L, 1); bg.strokeRoundedRect(-sz / 2, -sz / 2, sz, sz, sz * 0.2);
         q.setVisible(!move);
-        if (move){ c.ic = iconFor(this, move, this.arrows ? sz * 0.32 : sz * 0.4, this.arrows); c.add(c.ic); }
+        if (move){ c.ic = iconFor(this, move, this.arrows ? sz * 0.32 : sz * 0.46, this.arrows); c.add(c.ic); }
       };
       c.paint(null);
       c.setScale(0); this.tweens.add({ targets: c, scale: 1, duration: 300, delay: i * 70, ease: "Back.easeOut" });
@@ -13756,6 +13799,7 @@ class Lari extends Phaser.Scene {
       this.spin(0, 360, 420);
     }
     const s = this.mars.base;
+    this.tweens.killTweensOf(this.mars);
     this.tweens.add({ targets: this.mars, scaleX: s * 0.88, scaleY: s * 1.14, duration: 120, yoyo: true, onComplete: () => this.mars.setScale(s) });
   }
 
@@ -13769,9 +13813,15 @@ class Lari extends Phaser.Scene {
 
   land(){
     this.air = false; this.vy = 0; this.my = this.ground;
-    retro("mendarat", { vol: 0.8, fallback: () => sfx.land() }); dust(this, this.mars.x, this.ground, this.mh, 4);
+    retro("mendarat", { vol: 0.8, fallback: () => sfx.land() }); dust(this, this.mars.x, this.ground, this.mh * 1.3, 7);
+    // Mendarat empuk: gepeng, lalu memantul sedikit memanjang sebelum kembali normal.
     const s = this.mars.base;
-    this.tweens.add({ targets: this.mars, scaleX: s * 1.16, scaleY: s * 0.84, duration: 80, yoyo: true, onComplete: () => this.mars.setScale(s) });
+    this.tweens.killTweensOf(this.mars);
+    this.tweens.chain({ targets: this.mars, tweens: [
+      { scaleX: s * 1.24, scaleY: s * 0.76, duration: 70, ease: "Quad.easeOut" },
+      { scaleX: s * 0.94, scaleY: s * 1.07, duration: 90, ease: "Quad.easeInOut" },
+      { scaleX: s, scaleY: s, duration: 90, ease: "Back.easeOut" }
+    ]});
     if (this.bufferUntil > this.time.now){ this.bufferUntil = 0; this.jump(V0); }
   }
 
@@ -13886,7 +13936,7 @@ class Lari extends Phaser.Scene {
     if (this.heroLimbs && !this.done){
       this.mars.airVy = this.vy;
       this.mars.setPose(this.running ? (this.air ? "air" : "run") : (this.mars.pose === "ready" ? "ready" : "idle"), this.running ? 0.4 : 0);
-      this.mars.runRate = 3.2;
+      this.mars.runRate = 3.2; this.mars.runWide = 1.55; this.mars.runDustN = 3;
     }
     const bob = !this.heroLimbs && !this.air && this.running ? Math.abs(Math.sin(this.stepT)) * this.mh * 0.07 : 0;
     this.mars.y = this.my - bob; this.mars.homeY = this.mars.y;

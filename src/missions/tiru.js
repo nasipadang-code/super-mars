@@ -101,6 +101,17 @@ function iconFor(scene, kind, r, arrows){
   return img;
 }
 
+// Latar tombol berbeda tiap gerakan (selain warnanya), supaya anak yang belum kenal warna pun bisa membedakan:
+// lompat = sinar ke atas, jongkok = garis mendatar, lambai = gelombang, putar = pusaran, tepuk = bintik bintang.
+function movePattern(g, m, r){
+  g.lineStyle(Math.max(2, r * 0.07), 0xffffff, 0.32); g.fillStyle(0xffffff, 0.3);
+  if (m === "up") for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) g.lineBetween(Math.sin(a) * r * 0.25, r * 0.85, Math.sin(a) * r * 0.85, r * 0.85 - Math.cos(a) * r * 1.55);
+  else if (m === "down") for (let y = -0.55; y <= 0.75; y += 0.32) g.lineBetween(-r * 0.78, y * r, r * 0.78, y * r);
+  else if (m === "left") for (let y = -0.5; y <= 0.7; y += 0.4){ g.beginPath(); for (let x = -0.78; x <= 0.781; x += 0.06){ const yy = (y + Math.sin(x * 7) * 0.09) * r; x === -0.78 ? g.moveTo(x * r, yy) : g.lineTo(x * r, yy); } g.strokePath(); }
+  else if (m === "right"){ g.beginPath(); for (let t = 0; t < 15; t += 0.25){ const rad = r * 0.06 * t, x = Math.cos(t) * rad, y = Math.sin(t) * rad; if (Math.abs(x) > r * 0.8 || Math.abs(y) > r * 0.8) break; t === 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokePath(); }
+  else for (const [x, y] of [[-0.6, -0.55], [0.55, -0.6], [-0.65, 0.5], [0.6, 0.55], [0, -0.75], [-0.1, 0.72], [0.7, 0], [-0.72, 0]]) g.fillCircle(x * r, y * r, r * 0.08);
+}
+
 const P0 = scene => scene.P;
 
 export class Tiru extends Phaser.Scene {
@@ -200,29 +211,56 @@ export class Tiru extends Phaser.Scene {
   }
 
   makeButtons(moves){
-    const { W, U } = unit(this);
-    const n = moves.length, gap = Math.min(U * 19, (W - U * 10) / n), r = Math.min(U * 8, gap * 0.42);
+    const { W, H, U, landscape } = unit(this);
+    const n = moves.length, gap = Math.min(U * 23, (W - U * 8) / n);
+    // Tombol sebesar mungkin: dibatasi lebar layar, dan (layar tegak) ruang antara kartu dan tepi bawah.
+    const room = landscape ? (H - this.floorY) * 0.42 : (H - (this.cardY + this.cardMax * 0.6) - U * 3) / 2.25;
+    const r = Math.max(U * 6, Math.min(U * 10.5, gap * 0.45, room));
+    this.btnY = Math.min(this.btnY, H - r * 1.12 - U * 2);
     return moves.map((m, i) => {
       const x = W / 2 + (i - (n - 1) / 2) * gap;
       const b = this.add.container(x, this.btnY).setDepth(30);
-      const bg = this.add.graphics();
-      bg.fillStyle(L, 0.2); bg.fillCircle(0, U * 0.8, r);
-      bg.fillStyle(MOVE[m].col, 1); bg.fillCircle(0, 0, r); bg.lineStyle(U * 0.7, L, 1); bg.strokeCircle(0, 0, r);
-      bg.fillStyle(0xffffff, 0.35); bg.fillEllipse(-r * 0.35, -r * 0.45, r * 0.7, r * 0.34);
-      const ic = iconFor(this, m, this.arrows ? r * 0.55 : r * 0.62, this.arrows);
-      if (!this.arrows) ic.y = -r * 0.04;
-      b.add([bg, ic]); b.r = r; b.move = m; b.ic = ic;
+      const bg = this.add.graphics(), rr = r * 0.42;
+      bg.fillStyle(L, 0.22); bg.fillRoundedRect(-r, -r + U * 0.9, r * 2, r * 2, rr);
+      bg.fillStyle(MOVE[m].col, 1); bg.fillRoundedRect(-r, -r, r * 2, r * 2, rr);
+      if (!this.arrows) movePattern(bg, m, r);
+      bg.lineStyle(U * 0.7, L, 1); bg.strokeRoundedRect(-r, -r, r * 2, r * 2, rr);
+      bg.fillStyle(0xffffff, 0.35); bg.fillEllipse(-r * 0.4, -r * 0.66, r * 0.8, r * 0.22);
+      // Gambar pose di dalam "pemegang", supaya goyangan diam dan gerakan saat disentuh tidak saling menimpa.
+      const hold = this.add.container(0, this.arrows ? 0 : r * 0.02);
+      const ic = iconFor(this, m, this.arrows ? r * 0.6 : r * 0.86, this.arrows);
+      hold.add(ic);
+      b.add([bg, hold]); b.r = r; b.move = m; b.ic = ic; b.hold = hold;
       // Gambar pose di tombol bergoyang pelan bergantian, seperti sedang menari.
       if (!this.arrows) this.tweens.add({ targets: ic, angle: { from: -6, to: 6 }, duration: 700 + i * 90, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      b.setSize(r * 2.3, r * 2.3).setInteractive({ useHandCursor: true });
+      b.setSize(r * 2.2, r * 2.2).setInteractive({ useHandCursor: true });
       b.on("pointerdown", () => {
-        if (!this.turn) { this.tweens.add({ targets: b, scale: 0.9, duration: 80, yoyo: true }); return; }
-        this.tweens.add({ targets: b, scale: 0.85, duration: 70, yoyo: true });
-        if (b.ic && !this.arrows) this.tweens.add({ targets: b.ic, y: b.ic.y - r * 0.25, duration: 110, yoyo: true, ease: "Quad.easeOut" });
+        this.tweens.add({ targets: b, scale: 0.88, duration: 70, yoyo: true });
+        this.miniMove(b);
+        if (!this.turn){
+          // Bukan giliran anak: Super L di panggung memperagakan gerakan tombol itu (kecuali saat sedang memberi contoh).
+          if (!this.busy && !this.duo && !this.done && !this.kid.jumping) this.perform(this.kid, m, this.lx);
+          return;
+        }
         this.input2(m);
       });
       return b;
     });
+  }
+
+  // Super L kecil di tombol ikut memperagakan gerakannya.
+  miniMove(b){
+    const h = b.hold, r = b.r, m = b.move;
+    this.tweens.killTweensOf(h); h.setPosition(0, this.arrows ? 0 : r * 0.02).setScale(1).setAngle(0);
+    if (this.arrows) return this.tweens.add({ targets: h, scale: 1.2, duration: 100, yoyo: true });
+    if (m === "up") this.tweens.add({ targets: h, y: h.y - r * 0.32, duration: 140, yoyo: true, ease: "Quad.easeOut" });
+    else if (m === "down") this.tweens.add({ targets: h, scaleY: 0.72, scaleX: 1.15, y: h.y + r * 0.12, duration: 110, yoyo: true, hold: 90, ease: "Quad.easeOut" });
+    else if (m === "left") this.tweens.add({ targets: h, angle: { from: -16, to: 16 }, duration: 90, yoyo: true, repeat: 2, onComplete: () => h.setAngle(0) });
+    else if (m === "right") this.tweens.chain({ targets: h, tweens: [{ scaleX: -1, duration: 100 }, { scaleX: 1, duration: 100 }, { scaleX: -1, duration: 100 }, { scaleX: 1, duration: 110, ease: "Back.easeOut" }] });
+    else {
+      this.tweens.add({ targets: h, scale: 1.18, duration: 80, yoyo: true, repeat: 1 });
+      burst(this, b.x, b.y - r * 0.5, unit(this).U * 0.7, 0xffffff, 5);
+    }
   }
 
   // Kartu kosong sebanyak gerakan di ronde ini.
@@ -241,7 +279,7 @@ export class Tiru extends Phaser.Scene {
         bg.fillStyle(col, move || state === "ok" ? 1 : 0.55); bg.fillRoundedRect(-sz / 2, -sz / 2, sz, sz, sz * 0.2);
         bg.lineStyle(U * 0.6, L, 1); bg.strokeRoundedRect(-sz / 2, -sz / 2, sz, sz, sz * 0.2);
         q.setVisible(!move);
-        if (move){ c.ic = iconFor(this, move, this.arrows ? sz * 0.32 : sz * 0.4, this.arrows); c.add(c.ic); }
+        if (move){ c.ic = iconFor(this, move, this.arrows ? sz * 0.32 : sz * 0.46, this.arrows); c.add(c.ic); }
       };
       c.paint(null);
       c.setScale(0); this.tweens.add({ targets: c, scale: 1, duration: 300, delay: i * 70, ease: "Back.easeOut" });

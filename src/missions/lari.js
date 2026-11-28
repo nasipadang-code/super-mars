@@ -209,6 +209,7 @@ export class Lari extends Phaser.Scene {
       this.spin(0, 360, 420);
     }
     const s = this.mars.base;
+    this.tweens.killTweensOf(this.mars);
     this.tweens.add({ targets: this.mars, scaleX: s * 0.88, scaleY: s * 1.14, duration: 120, yoyo: true, onComplete: () => this.mars.setScale(s) });
   }
 
@@ -222,9 +223,15 @@ export class Lari extends Phaser.Scene {
 
   land(){
     this.air = false; this.vy = 0; this.my = this.ground;
-    retro("mendarat", { vol: 0.8, fallback: () => sfx.land() }); dust(this, this.mars.x, this.ground, this.mh, 4);
+    retro("mendarat", { vol: 0.8, fallback: () => sfx.land() }); dust(this, this.mars.x, this.ground, this.mh * 1.3, 7);
+    // Mendarat empuk: gepeng, lalu memantul sedikit memanjang sebelum kembali normal.
     const s = this.mars.base;
-    this.tweens.add({ targets: this.mars, scaleX: s * 1.16, scaleY: s * 0.84, duration: 80, yoyo: true, onComplete: () => this.mars.setScale(s) });
+    this.tweens.killTweensOf(this.mars);
+    this.tweens.chain({ targets: this.mars, tweens: [
+      { scaleX: s * 1.24, scaleY: s * 0.76, duration: 70, ease: "Quad.easeOut" },
+      { scaleX: s * 0.94, scaleY: s * 1.07, duration: 90, ease: "Quad.easeInOut" },
+      { scaleX: s, scaleY: s, duration: 90, ease: "Back.easeOut" }
+    ]});
     if (this.bufferUntil > this.time.now){ this.bufferUntil = 0; this.jump(V0); }
   }
 
@@ -339,7 +346,7 @@ export class Lari extends Phaser.Scene {
     if (this.heroLimbs && !this.done){
       this.mars.airVy = this.vy;
       this.mars.setPose(this.running ? (this.air ? "air" : "run") : (this.mars.pose === "ready" ? "ready" : "idle"), this.running ? 0.4 : 0);
-      this.mars.runRate = 3.2;
+      this.mars.runRate = 3.2; this.mars.runWide = 1.55; this.mars.runDustN = 3;
     }
     const bob = !this.heroLimbs && !this.air && this.running ? Math.abs(Math.sin(this.stepT)) * this.mh * 0.07 : 0;
     this.mars.y = this.my - bob; this.mars.homeY = this.mars.y;
