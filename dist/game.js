@@ -1086,6 +1086,7 @@ function unlock(){
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
   }
   if (ctx.state === "suspended") ctx.resume();
+  decodeRetro();
   // Beberapa perangkat baru memuat daftar suara setelah interaksi pertama.
   if ("speechSynthesis" in window) pickVoice();
 }
@@ -1198,6 +1199,34 @@ for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle
   sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
 }
 
+// ---------- efek retro 8-bit ----------
+// Berkas WAV kecil di folder sfx/, dibuat sendiri oleh tools/sfxr.mjs, ikut tersimpan untuk main tanpa internet.
+// Tetap tunduk pada tombol suara: kalau efek dimatikan, tidak ada yang berbunyi.
+const RETRO = ["lompat", "lompat2", "jeruk", "bintang", "benar", "salah", "tabrak", "mendarat", "ciprat", "hitung", "mulai", "ketuk", "kunci", "langkah", "menang"];
+const retroRaw = {}, retroBuf = {};
+let retroDecoding = false;
+if (typeof window !== "undefined" && typeof fetch === "function"){
+  RETRO.forEach(n => fetch("sfx/" + n + ".wav").then(r => r.ok ? r.arrayBuffer() : null).then(a => { if (a){ retroRaw[n] = a; if (ctx) decodeOne(n); } }).catch(() => {}));
+}
+function decodeOne(n){
+  const a = retroRaw[n]; if (!a || retroBuf[n]) return;
+  delete retroRaw[n];
+  const done = b => { if (b) retroBuf[n] = b; };
+  try { const p = ctx.decodeAudioData(a, done, () => {}); if (p && p.then) p.then(done, () => {}); } catch (e) {}
+}
+function decodeRetro(){ if (retroDecoding) return; retroDecoding = true; Object.keys(retroRaw).forEach(decodeOne); }
+// Volume sengaja lebih kecil dari efek lain: gelombang kotak terdengar lebih nyaring di telinga.
+function retro(name, opts = {}){
+  if (!ok()) return;
+  const b = retroBuf[name];
+  if (!b){ if (opts.fallback) opts.fallback(); return; }
+  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + (opts.when || 0);
+  s.buffer = b; s.playbackRate.value = opts.rate || 1;
+  g.gain.value = 0.5 * (opts.vol == null ? 1 : opts.vol);
+  s.connect(g); g.connect(sfxBus); s.start(t);
+}
+const retroReady = () => Object.keys(retroBuf).length;
+
 // ---------- musik: lagu riang pendek berulang, volume rendah ----------
 // Progresi C - G - Am - F, marimba + bas + shaker. 100 BPM, 8 ketukan per bar (seperdelapan).
 const BPM = 100, EIGHTH = 60 / BPM / 2;
@@ -1293,7 +1322,7 @@ const angka = n => ANGKA[n] || String(n);
 // Kalimat pujian spesifik, dipilih acak supaya tidak monoton.
 function pick(list){ return list[Math.floor(Math.random() * list.length)]; }
 
-Object.defineProperties(__exp, { unlock: { get: () => unlock, enumerable: true }, setPrefs: { get: () => setPrefs, enumerable: true }, sfx: { get: () => sfx, enumerable: true }, startMusic: { get: () => startMusic, enumerable: true }, stopMusic: { get: () => stopMusic, enumerable: true }, isMusicWanted: { get: () => isMusicWanted, enumerable: true }, speak: { get: () => speak, enumerable: true }, hush: { get: () => hush, enumerable: true }, sayNumber: { get: () => sayNumber, enumerable: true }, angka: { get: () => angka, enumerable: true }, pick: { get: () => pick, enumerable: true } });
+Object.defineProperties(__exp, { unlock: { get: () => unlock, enumerable: true }, setPrefs: { get: () => setPrefs, enumerable: true }, sfx: { get: () => sfx, enumerable: true }, RETRO: { get: () => RETRO, enumerable: true }, retro: { get: () => retro, enumerable: true }, retroReady: { get: () => retroReady, enumerable: true }, startMusic: { get: () => startMusic, enumerable: true }, stopMusic: { get: () => stopMusic, enumerable: true }, isMusicWanted: { get: () => isMusicWanted, enumerable: true }, speak: { get: () => speak, enumerable: true }, hush: { get: () => hush, enumerable: true }, sayNumber: { get: () => sayNumber, enumerable: true }, angka: { get: () => angka, enumerable: true }, pick: { get: () => pick, enumerable: true } });
 },
 "src/core/testbot.js": function(__exp, __req){
 // Mode uji (hanya aktif bila alamat diberi ?uji=...). Dipakai untuk menguji game secara otomatis di browser:
@@ -10115,7 +10144,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // tiap benda melompat bergiliran dengan nadanya sendiri, jadi polanya terdengar seperti lagu.
 // Dari game lama Lanjutkan Pola, dibuat jadi parade yang hidup. Tidak ada gagal: salah pilih hanya mengurangi bintang.
 const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } = __req("src/core/ui.js");
-const { sfx, speak, pick, hush } = __req("src/core/audio.js");
+const { sfx, retro, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, drifting } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
@@ -10356,7 +10385,7 @@ class Pola extends Phaser.Scene {
     if (b.t !== want){
       // Salah: gelembung bergoyang, bendanya menggeleng.
       this.mistakes++;
-      sfx.boing();
+      retro("salah", { vol: 0.8, fallback: () => sfx.boing() });
       this.mars.react("no");
       this.tweens.add({ targets: b, angle: { from: -12, to: 12 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => b.setAngle(0) });
       this.tweens.add({ targets: b.img, scaleX: -b.img.scaleX, duration: 120, yoyo: true, repeat: 1 });
@@ -10385,7 +10414,7 @@ class Pola extends Phaser.Scene {
       slot.add(img); slot.gap = false;
       img.setScale(img.scale * 1.4);
       this.tweens.add({ targets: img, scale: img.scale / 1.4, duration: 260, ease: "Back.easeOut" });
-      sfx.snap();
+      retro("benar", { fallback: () => sfx.snap() });
       burst(this, tx, ty - this.s * 0.4, U, COLOR.oranye, 8);
       this.kid.react("happy");
       this.gapsLeft.shift();
@@ -10470,7 +10499,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Dari game lama Ingat Kartu (4 sampai 12 kartu), dibuat dengan kartu yang berbalik sungguhan dan gambar yang hidup.
 // Tidak ada gagal: kartu yang tidak cocok hanya mengurangi bintang.
 const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti } = __req("src/core/ui.js");
-const { sfx, speak, pick, hush, angka } = __req("src/core/audio.js");
+const { sfx, retro, speak, pick, hush, angka } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
@@ -10669,7 +10698,7 @@ class Kartu extends Phaser.Scene {
       const gl = this.add.graphics(); gl.lineStyle(U * 0.9, 0xFFD23F, 1); gl.strokeRoundedRect(-this.cw / 2 - U * 0.6, -this.ch / 2 - U * 0.6, this.cw + U * 1.2, this.ch + U * 1.2, U * 2.4);
       c.addAt(gl, 1);
     }
-    sfx.snap();
+    retro("benar", { fallback: () => sfx.snap() });
     if (a.pic.meow) this.time.delayedCall(200, () => sfx.meow());
     this.kid.react("happy");
     const pairs = this.P.pairs;
@@ -10681,7 +10710,7 @@ class Kartu extends Phaser.Scene {
   miss(a, b){
     this.misses++;
     this.open = [];
-    sfx.boing();
+    retro("salah", { vol: 0.8, fallback: () => sfx.boing() });
     for (const c of [a, b]) this.tweens.add({ targets: c, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
     if (Math.random() < 0.35) this.mars.react("no");
     if (this.misses % 3 === 1) this.talk(pick(["Belum sama. Ingat letaknya, ya!", "Hmm, beda. Coba lagi!"]), { force: true });
@@ -10759,7 +10788,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Tidak ada kalah: Mars yang tersandung hanya terguling lucu lalu lari lagi; bintang dihitung dari tabrakan.
 // Pertama kali main, waktu melambat di depan rintangan dan tangan menunjukkan kapan mengetuk.
 const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } = __req("src/core/ui.js");
-const { sfx, speak, pick, hush } = __req("src/core/audio.js");
+const { sfx, retro, retroReady, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, ring, dust, popNumber } = __req("src/core/anim.js");
 const { homeButton, talker, endRound } = __req("src/core/round.js");
@@ -10917,7 +10946,7 @@ class Lari extends Phaser.Scene {
       const t = text(this, W / 2, H * 0.4, n, U * (n.length > 1 ? 16 : 22), "#FFD23F").setDepth(80).setScale(0.3);
       this.tweens.add({ targets: t, scale: 1, duration: 260, ease: "Back.easeOut" });
       this.tweens.add({ targets: t, alpha: 0, scale: 1.4, delay: 520, duration: 220, onComplete: () => t.destroy() });
-      if (n.length > 1){ sfx.whistle(); this.go(); } else sfx.count(4 - Number(n));
+      if (n.length > 1){ retro("mulai", { fallback: () => sfx.whistle() }); this.go(); } else retro("hitung", { fallback: () => sfx.count(4 - Number(n)) });
     });
     ["3", "2", "1", "Lari!"].forEach(say);
     this.kid.react("happy");
@@ -10944,7 +10973,8 @@ class Lari extends Phaser.Scene {
     const U = unit(this).U;
     this.air = true; this.vy = -v * this.mh; this.jumps++;
     if (!second) this.jumpsLeft = this.P.double ? 1 : 0;
-    sfx.swoosh(); if (second) this.time.delayedCall(60, () => sfx.boing());
+    if (second) retro("lompat2", { fallback: () => sfx.boing() });
+    else retro("lompat", { rate: 0.96 + Math.random() * 0.08, fallback: () => sfx.swoosh() });
     dust(this, this.mars.x, this.my, this.mh, second ? 0 : 5);
     if (second){
       // Lompat kedua: Mars berputar satu kali dan meninggalkan cincin bintang.
@@ -10965,7 +10995,7 @@ class Lari extends Phaser.Scene {
 
   land(){
     this.air = false; this.vy = 0; this.my = this.ground;
-    sfx.land(); dust(this, this.mars.x, this.ground, this.mh, 4);
+    retro("mendarat", { vol: 0.8, fallback: () => sfx.land() }); dust(this, this.mars.x, this.ground, this.mh, 4);
     const s = this.mars.base;
     this.tweens.add({ targets: this.mars, scaleX: s * 1.16, scaleY: s * 0.84, duration: 80, yoyo: true, onComplete: () => this.mars.setScale(s) });
     if (this.bufferUntil > this.time.now){ this.bufferUntil = 0; this.jump(V0); }
@@ -11149,8 +11179,11 @@ class Lari extends Phaser.Scene {
     const U = unit(this).U;
     f.state = "got";
     this.got += f.gold ? 3 : 1;
-    sfx.count(Math.min(10, (this.got % 10) + 1));
-    if (f.gold){ sfx.star(); ring(this, f.img.x, f.img.y, U, COLOR.kuning, 6); popNumber(this, f.img.x, f.img.y - U * 6, 3, U); }
+    // Jeruk beruntun berbunyi makin tinggi, seperti koin di game klasik.
+    this.chain = this.time.now - (this.lastFruit || 0) < 900 ? Math.min(6, (this.chain || 0) + 1) : 0;
+    this.lastFruit = this.time.now;
+    if (!f.gold) retro("jeruk", { rate: 1 + this.chain * 0.06, fallback: () => sfx.count(Math.min(10, (this.got % 10) + 1)) });
+    if (f.gold){ retro("bintang", { fallback: () => sfx.star() }); ring(this, f.img.x, f.img.y, U, COLOR.kuning, 6); popNumber(this, f.img.x, f.img.y - U * 6, 3, U); }
     burst(this, f.img.x, f.img.y, U, f.gold ? COLOR.kuning : COLOR.oranye, 6);
     this.tweens.killTweensOf(f.img);
     this.tweens.add({ targets: f.img, x: this.fruitIcon.x, y: this.fruitIcon.y, scale: f.img.scale * 0.5, duration: 420, ease: "Cubic.easeIn", onComplete: () => {
@@ -11176,7 +11209,7 @@ class Lari extends Phaser.Scene {
 
   bump(o){
     const U = unit(this).U;
-    sfx.boing(); this.time.delayedCall(80, () => sfx.thud());
+    retro("tabrak", { fallback: () => { sfx.boing(); this.time.delayedCall(80, () => sfx.thud()); } });
     // Mars terguling kecil ke belakang lalu bangun lagi.
     this.spin(-40, 0, 500);
     if (!this.air){ this.air = true; this.vy = -this.mh * 3.2; this.jumpsLeft = 0; }
@@ -11197,7 +11230,7 @@ class Lari extends Phaser.Scene {
 
   splash(o){
     const U = unit(this).U;
-    sfx.splash();
+    retro("ciprat", { fallback: () => sfx.splash() });
     for (let i = 0; i < 10; i++){
       const p = this.add.circle(this.mars.x, this.ground, U * (0.8 + Math.random()), 0x4FB3F0).setDepth(25);
       this.tweens.add({ targets: p, x: p.x + (Math.random() - 0.3) * U * 14, y: p.y - U * (4 + Math.random() * 10), alpha: 0, duration: 500, ease: "Quad.easeOut", onComplete: () => p.destroy() });
@@ -11210,7 +11243,7 @@ class Lari extends Phaser.Scene {
     const { W, U } = unit(this);
     if (this.hand){ this.hand.destroy(); this.hand = null; }
     this.slowWant = 1; this.mars.setAlpha(1);
-    sfx.whistle(); sfx.cheer();
+    retro("menang", { fallback: () => { sfx.whistle(); sfx.cheer(); } });
     const t = this.finish.tape;
     this.tweens.add({ targets: t, scaleX: 0.1, alpha: 0, duration: 300 });
     burst(this, this.mars.x, this.ground - this.mh * 0.6, U, COLOR.merah, 12);
@@ -11226,7 +11259,7 @@ class Lari extends Phaser.Scene {
 
   leave(){ this.done = true; goTo(this, "levels", { mission: "lari" }); }
 
-  ujiStatus(){ return `lari t${this.tier} L${this.level} jarak=${Math.round(this.dist / this.finishX * 100)}% tabrak=${this.hits} jeruk=${this.got} lompat=${this.jumps} rintangan=${this.course.length}`; }
+  ujiStatus(){ return `lari t${this.tier} L${this.level} jarak=${Math.round(this.dist / this.finishX * 100)}% tabrak=${this.hits} jeruk=${this.got} lompat=${this.jumps} rintangan=${this.course.length} suara=${retroReady()}`; }
   // Bot uji: pasang autopilot yang mengetuk tepat sebelum rintangan (dan lagi di udara untuk menara).
   ujiBot(){
     if (this.botOn) return; this.botOn = true;
@@ -11251,7 +11284,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Tingkat 3 ke atas: pagar berkunci, cari kunci emas dulu. Tingkat 4 ke atas: bola nakal menggelinding di lorong,
 // tunggu saat yang tepat untuk lewat. Tidak ada kalah: tertabrak bola hanya membuat Mars mundur selangkah.
 const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } = __req("src/core/ui.js");
-const { sfx, speak, pick, hush } = __req("src/core/audio.js");
+const { sfx, retro, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { rig, wipeIn, goTo, ring } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
@@ -11558,7 +11591,7 @@ class Labirin extends Phaser.Scene {
     const U = unit(this).U, cs = this.cell;
     // Menabrak pagar terkunci: gemboknya bergoyang.
     if (this.gate && this.gate.closed && !this.hasKey && open(this.m, this.mc, this.mr, dc, dr)){
-      sfx.tick(); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
+      retro("salah", { vol: 0.8, fallback: () => sfx.tick() }); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
       this.mars.react("no");
       this.talk("Pagarnya terkunci! Cari kunci emas dulu.", { force: true });
       return;
@@ -11578,7 +11611,7 @@ class Labirin extends Phaser.Scene {
     if (this.hand){ this.hand.destroy(); this.hand = null; this.pathDots && this.pathDots.destroy(); this.pathDots = null; }
     this.idle.poke();
     if (dc) this.mars.extra.lean = dc * 6;
-    sfx.tap();
+    retro("langkah", { rate: 0.94 + Math.random() * 0.12, fallback: () => sfx.tap() });
     this.trailPts.push([this.cx(fc), this.cy(fr) + cs * 0.3]);
     this.drawTrail();
     this.tweens.add({ targets: this.mars, x: this.cx(this.mc), y: this.cy(this.mr) + cs * 0.38, duration: this.P.step, ease: "Sine.easeInOut",
@@ -11601,7 +11634,7 @@ class Labirin extends Phaser.Scene {
     const f = this.fruits.find(o => !o.got && o.c === this.mc && o.r === this.mr);
     if (f){
       f.got = true; this.got++;
-      sfx.yum(); sfx.count(this.got);
+      retro("jeruk", { rate: 1 + Math.min(5, this.got) * 0.06, fallback: () => { sfx.yum(); sfx.count(this.got); } });
       burst(this, f.img.x, f.img.y, U, COLOR.oranye, 8);
       this.tweens.killTweensOf(f.img);
       this.tweens.add({ targets: f.img, y: f.img.y - cs * 0.6, scale: 0, duration: 380, ease: "Back.easeIn", onComplete: () => f.img.destroy() });
@@ -11611,7 +11644,7 @@ class Labirin extends Phaser.Scene {
     // Kunci.
     if (this.keyObj && !this.hasKey && this.keyCell[0] === this.mc && this.keyCell[1] === this.mr){
       this.hasKey = true;
-      sfx.ding(); ring(this, this.keyObj.x, this.keyObj.y, U, COLOR.kuning, 5);
+      retro("kunci", { fallback: () => sfx.ding() }); ring(this, this.keyObj.x, this.keyObj.y, U, COLOR.kuning, 5);
       this.tweens.killTweensOf(this.keyObj);
       this.layer.remove(this.keyObj); this.keyObj.setDepth(12).setScale(0.75).setAngle(0);
       this.carry = this.keyObj;
@@ -11632,7 +11665,7 @@ class Labirin extends Phaser.Scene {
   openGate(){
     const U = unit(this).U;
     this.gate.closed = false;
-    sfx.snap(); this.time.delayedCall(120, () => sfx.ding());
+    retro("benar", { fallback: () => { sfx.snap(); this.time.delayedCall(120, () => sfx.ding()); } });
     if (this.carry){ const k = this.carry; this.carry = null; this.tweens.add({ targets: k, x: this.gateObj.x, y: this.gateObj.y, scale: 0, duration: 300, onComplete: () => k.destroy() }); }
     this.tweens.add({ targets: this.lock, y: this.lock.y + this.cell * 0.5, alpha: 0, angle: "+=60", duration: 450, ease: "Quad.easeIn" });
     this.tweens.add({ targets: this.gateObj, scaleX: 0.05, alpha: 0.2, duration: 420, delay: 150, ease: "Back.easeIn" });
@@ -11654,7 +11687,7 @@ class Labirin extends Phaser.Scene {
     if (!b) return;
     const U = unit(this).U, cs = this.cell;
     this.hits++; this.hurtUntil = this.time.now + 1200;
-    sfx.boing(); this.cameras.main.shake(120, 0.004);
+    retro("tabrak", { fallback: () => sfx.boing() }); this.cameras.main.shake(120, 0.004);
     this.mars.react("wow");
     for (let i = 0; i < 4; i++){
       const s = this.add.star(this.mars.x, this.mars.y - cs * 0.8, 5, U * 0.6, U * 1.4, COLOR.kuning).setStrokeStyle(U * 0.25, COLOR.garis).setDepth(30);
@@ -11676,7 +11709,7 @@ class Labirin extends Phaser.Scene {
     this.busy = true; this.pointer = null;
     this.meowEv.remove();
     this.round++;
-    sfx.meow(); this.time.delayedCall(200, () => sfx.cheer());
+    sfx.meow(); this.time.delayedCall(250, () => retro("bintang", { fallback: () => sfx.cheer() }));
     this.tweens.killTweensOf(this.kitten);
     this.kitten.setTexture(this.kitten.happyKey);
     this.tweens.add({ targets: this.kitten, y: this.kitten.y - cs * 0.45, duration: 260, yoyo: true, repeat: 1, ease: "Quad.easeOut" });

@@ -3,7 +3,7 @@
 // Dari game lama Ingat Kartu (4 sampai 12 kartu), dibuat dengan kartu yang berbalik sungguhan dan gambar yang hidup.
 // Tidak ada gagal: kartu yang tidak cocok hanya mengurangi bintang.
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti } from "../core/ui.js";
-import { sfx, speak, pick, hush, angka } from "../core/audio.js";
+import { sfx, retro, speak, pick, hush, angka } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
@@ -202,7 +202,7 @@ export class Kartu extends Phaser.Scene {
       const gl = this.add.graphics(); gl.lineStyle(U * 0.9, 0xFFD23F, 1); gl.strokeRoundedRect(-this.cw / 2 - U * 0.6, -this.ch / 2 - U * 0.6, this.cw + U * 1.2, this.ch + U * 1.2, U * 2.4);
       c.addAt(gl, 1);
     }
-    sfx.snap();
+    retro("benar", { fallback: () => sfx.snap() });
     if (a.pic.meow) this.time.delayedCall(200, () => sfx.meow());
     this.kid.react("happy");
     const pairs = this.P.pairs;
@@ -214,7 +214,7 @@ export class Kartu extends Phaser.Scene {
   miss(a, b){
     this.misses++;
     this.open = [];
-    sfx.boing();
+    retro("salah", { vol: 0.8, fallback: () => sfx.boing() });
     for (const c of [a, b]) this.tweens.add({ targets: c, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
     if (Math.random() < 0.35) this.mars.react("no");
     if (this.misses % 3 === 1) this.talk(pick(["Belum sama. Ingat letaknya, ya!", "Hmm, beda. Coba lagi!"]), { force: true });

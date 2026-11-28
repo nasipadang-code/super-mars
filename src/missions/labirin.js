@@ -3,7 +3,7 @@
 // Tingkat 3 ke atas: pagar berkunci, cari kunci emas dulu. Tingkat 4 ke atas: bola nakal menggelinding di lorong,
 // tunggu saat yang tepat untuk lewat. Tidak ada kalah: tertabrak bola hanya membuat Mars mundur selangkah.
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
-import { sfx, speak, pick, hush } from "../core/audio.js";
+import { sfx, retro, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, ring } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
@@ -310,7 +310,7 @@ export class Labirin extends Phaser.Scene {
     const U = unit(this).U, cs = this.cell;
     // Menabrak pagar terkunci: gemboknya bergoyang.
     if (this.gate && this.gate.closed && !this.hasKey && open(this.m, this.mc, this.mr, dc, dr)){
-      sfx.tick(); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
+      retro("salah", { vol: 0.8, fallback: () => sfx.tick() }); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
       this.mars.react("no");
       this.talk("Pagarnya terkunci! Cari kunci emas dulu.", { force: true });
       return;
@@ -330,7 +330,7 @@ export class Labirin extends Phaser.Scene {
     if (this.hand){ this.hand.destroy(); this.hand = null; this.pathDots && this.pathDots.destroy(); this.pathDots = null; }
     this.idle.poke();
     if (dc) this.mars.extra.lean = dc * 6;
-    sfx.tap();
+    retro("langkah", { rate: 0.94 + Math.random() * 0.12, fallback: () => sfx.tap() });
     this.trailPts.push([this.cx(fc), this.cy(fr) + cs * 0.3]);
     this.drawTrail();
     this.tweens.add({ targets: this.mars, x: this.cx(this.mc), y: this.cy(this.mr) + cs * 0.38, duration: this.P.step, ease: "Sine.easeInOut",
@@ -353,7 +353,7 @@ export class Labirin extends Phaser.Scene {
     const f = this.fruits.find(o => !o.got && o.c === this.mc && o.r === this.mr);
     if (f){
       f.got = true; this.got++;
-      sfx.yum(); sfx.count(this.got);
+      retro("jeruk", { rate: 1 + Math.min(5, this.got) * 0.06, fallback: () => { sfx.yum(); sfx.count(this.got); } });
       burst(this, f.img.x, f.img.y, U, COLOR.oranye, 8);
       this.tweens.killTweensOf(f.img);
       this.tweens.add({ targets: f.img, y: f.img.y - cs * 0.6, scale: 0, duration: 380, ease: "Back.easeIn", onComplete: () => f.img.destroy() });
@@ -363,7 +363,7 @@ export class Labirin extends Phaser.Scene {
     // Kunci.
     if (this.keyObj && !this.hasKey && this.keyCell[0] === this.mc && this.keyCell[1] === this.mr){
       this.hasKey = true;
-      sfx.ding(); ring(this, this.keyObj.x, this.keyObj.y, U, COLOR.kuning, 5);
+      retro("kunci", { fallback: () => sfx.ding() }); ring(this, this.keyObj.x, this.keyObj.y, U, COLOR.kuning, 5);
       this.tweens.killTweensOf(this.keyObj);
       this.layer.remove(this.keyObj); this.keyObj.setDepth(12).setScale(0.75).setAngle(0);
       this.carry = this.keyObj;
@@ -384,7 +384,7 @@ export class Labirin extends Phaser.Scene {
   openGate(){
     const U = unit(this).U;
     this.gate.closed = false;
-    sfx.snap(); this.time.delayedCall(120, () => sfx.ding());
+    retro("benar", { fallback: () => { sfx.snap(); this.time.delayedCall(120, () => sfx.ding()); } });
     if (this.carry){ const k = this.carry; this.carry = null; this.tweens.add({ targets: k, x: this.gateObj.x, y: this.gateObj.y, scale: 0, duration: 300, onComplete: () => k.destroy() }); }
     this.tweens.add({ targets: this.lock, y: this.lock.y + this.cell * 0.5, alpha: 0, angle: "+=60", duration: 450, ease: "Quad.easeIn" });
     this.tweens.add({ targets: this.gateObj, scaleX: 0.05, alpha: 0.2, duration: 420, delay: 150, ease: "Back.easeIn" });
@@ -406,7 +406,7 @@ export class Labirin extends Phaser.Scene {
     if (!b) return;
     const U = unit(this).U, cs = this.cell;
     this.hits++; this.hurtUntil = this.time.now + 1200;
-    sfx.boing(); this.cameras.main.shake(120, 0.004);
+    retro("tabrak", { fallback: () => sfx.boing() }); this.cameras.main.shake(120, 0.004);
     this.mars.react("wow");
     for (let i = 0; i < 4; i++){
       const s = this.add.star(this.mars.x, this.mars.y - cs * 0.8, 5, U * 0.6, U * 1.4, COLOR.kuning).setStrokeStyle(U * 0.25, COLOR.garis).setDepth(30);
@@ -428,7 +428,7 @@ export class Labirin extends Phaser.Scene {
     this.busy = true; this.pointer = null;
     this.meowEv.remove();
     this.round++;
-    sfx.meow(); this.time.delayedCall(200, () => sfx.cheer());
+    sfx.meow(); this.time.delayedCall(250, () => retro("bintang", { fallback: () => sfx.cheer() }));
     this.tweens.killTweensOf(this.kitten);
     this.kitten.setTexture(this.kitten.happyKey);
     this.tweens.add({ targets: this.kitten, y: this.kitten.y - cs * 0.45, duration: 260, yoyo: true, repeat: 1, ease: "Quad.easeOut" });

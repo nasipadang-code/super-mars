@@ -4,7 +4,7 @@
 // Tidak ada kalah: Mars yang tersandung hanya terguling lucu lalu lari lagi; bintang dihitung dari tabrakan.
 // Pertama kali main, waktu melambat di depan rintangan dan tangan menunjukkan kapan mengetuk.
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
-import { sfx, speak, pick, hush } from "../core/audio.js";
+import { sfx, retro, retroReady, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, ring, dust, popNumber } from "../core/anim.js";
 import { homeButton, talker, endRound } from "../core/round.js";
@@ -162,7 +162,7 @@ export class Lari extends Phaser.Scene {
       const t = text(this, W / 2, H * 0.4, n, U * (n.length > 1 ? 16 : 22), "#FFD23F").setDepth(80).setScale(0.3);
       this.tweens.add({ targets: t, scale: 1, duration: 260, ease: "Back.easeOut" });
       this.tweens.add({ targets: t, alpha: 0, scale: 1.4, delay: 520, duration: 220, onComplete: () => t.destroy() });
-      if (n.length > 1){ sfx.whistle(); this.go(); } else sfx.count(4 - Number(n));
+      if (n.length > 1){ retro("mulai", { fallback: () => sfx.whistle() }); this.go(); } else retro("hitung", { fallback: () => sfx.count(4 - Number(n)) });
     });
     ["3", "2", "1", "Lari!"].forEach(say);
     this.kid.react("happy");
@@ -189,7 +189,8 @@ export class Lari extends Phaser.Scene {
     const U = unit(this).U;
     this.air = true; this.vy = -v * this.mh; this.jumps++;
     if (!second) this.jumpsLeft = this.P.double ? 1 : 0;
-    sfx.swoosh(); if (second) this.time.delayedCall(60, () => sfx.boing());
+    if (second) retro("lompat2", { fallback: () => sfx.boing() });
+    else retro("lompat", { rate: 0.96 + Math.random() * 0.08, fallback: () => sfx.swoosh() });
     dust(this, this.mars.x, this.my, this.mh, second ? 0 : 5);
     if (second){
       // Lompat kedua: Mars berputar satu kali dan meninggalkan cincin bintang.
@@ -210,7 +211,7 @@ export class Lari extends Phaser.Scene {
 
   land(){
     this.air = false; this.vy = 0; this.my = this.ground;
-    sfx.land(); dust(this, this.mars.x, this.ground, this.mh, 4);
+    retro("mendarat", { vol: 0.8, fallback: () => sfx.land() }); dust(this, this.mars.x, this.ground, this.mh, 4);
     const s = this.mars.base;
     this.tweens.add({ targets: this.mars, scaleX: s * 1.16, scaleY: s * 0.84, duration: 80, yoyo: true, onComplete: () => this.mars.setScale(s) });
     if (this.bufferUntil > this.time.now){ this.bufferUntil = 0; this.jump(V0); }
@@ -394,8 +395,11 @@ export class Lari extends Phaser.Scene {
     const U = unit(this).U;
     f.state = "got";
     this.got += f.gold ? 3 : 1;
-    sfx.count(Math.min(10, (this.got % 10) + 1));
-    if (f.gold){ sfx.star(); ring(this, f.img.x, f.img.y, U, COLOR.kuning, 6); popNumber(this, f.img.x, f.img.y - U * 6, 3, U); }
+    // Jeruk beruntun berbunyi makin tinggi, seperti koin di game klasik.
+    this.chain = this.time.now - (this.lastFruit || 0) < 900 ? Math.min(6, (this.chain || 0) + 1) : 0;
+    this.lastFruit = this.time.now;
+    if (!f.gold) retro("jeruk", { rate: 1 + this.chain * 0.06, fallback: () => sfx.count(Math.min(10, (this.got % 10) + 1)) });
+    if (f.gold){ retro("bintang", { fallback: () => sfx.star() }); ring(this, f.img.x, f.img.y, U, COLOR.kuning, 6); popNumber(this, f.img.x, f.img.y - U * 6, 3, U); }
     burst(this, f.img.x, f.img.y, U, f.gold ? COLOR.kuning : COLOR.oranye, 6);
     this.tweens.killTweensOf(f.img);
     this.tweens.add({ targets: f.img, x: this.fruitIcon.x, y: this.fruitIcon.y, scale: f.img.scale * 0.5, duration: 420, ease: "Cubic.easeIn", onComplete: () => {
@@ -421,7 +425,7 @@ export class Lari extends Phaser.Scene {
 
   bump(o){
     const U = unit(this).U;
-    sfx.boing(); this.time.delayedCall(80, () => sfx.thud());
+    retro("tabrak", { fallback: () => { sfx.boing(); this.time.delayedCall(80, () => sfx.thud()); } });
     // Mars terguling kecil ke belakang lalu bangun lagi.
     this.spin(-40, 0, 500);
     if (!this.air){ this.air = true; this.vy = -this.mh * 3.2; this.jumpsLeft = 0; }
@@ -442,7 +446,7 @@ export class Lari extends Phaser.Scene {
 
   splash(o){
     const U = unit(this).U;
-    sfx.splash();
+    retro("ciprat", { fallback: () => sfx.splash() });
     for (let i = 0; i < 10; i++){
       const p = this.add.circle(this.mars.x, this.ground, U * (0.8 + Math.random()), 0x4FB3F0).setDepth(25);
       this.tweens.add({ targets: p, x: p.x + (Math.random() - 0.3) * U * 14, y: p.y - U * (4 + Math.random() * 10), alpha: 0, duration: 500, ease: "Quad.easeOut", onComplete: () => p.destroy() });
@@ -455,7 +459,7 @@ export class Lari extends Phaser.Scene {
     const { W, U } = unit(this);
     if (this.hand){ this.hand.destroy(); this.hand = null; }
     this.slowWant = 1; this.mars.setAlpha(1);
-    sfx.whistle(); sfx.cheer();
+    retro("menang", { fallback: () => { sfx.whistle(); sfx.cheer(); } });
     const t = this.finish.tape;
     this.tweens.add({ targets: t, scaleX: 0.1, alpha: 0, duration: 300 });
     burst(this, this.mars.x, this.ground - this.mh * 0.6, U, COLOR.merah, 12);
@@ -471,7 +475,7 @@ export class Lari extends Phaser.Scene {
 
   leave(){ this.done = true; goTo(this, "levels", { mission: "lari" }); }
 
-  ujiStatus(){ return `lari t${this.tier} L${this.level} jarak=${Math.round(this.dist / this.finishX * 100)}% tabrak=${this.hits} jeruk=${this.got} lompat=${this.jumps} rintangan=${this.course.length}`; }
+  ujiStatus(){ return `lari t${this.tier} L${this.level} jarak=${Math.round(this.dist / this.finishX * 100)}% tabrak=${this.hits} jeruk=${this.got} lompat=${this.jumps} rintangan=${this.course.length} suara=${retroReady()}`; }
   // Bot uji: pasang autopilot yang mengetuk tepat sebelum rintangan (dan lagi di udara untuk menara).
   ujiBot(){
     if (this.botOn) return; this.botOn = true;

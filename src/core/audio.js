@@ -21,6 +21,7 @@ export function unlock(){
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
   }
   if (ctx.state === "suspended") ctx.resume();
+  decodeRetro();
   // Beberapa perangkat baru memuat daftar suara setelah interaksi pertama.
   if ("speechSynthesis" in window) pickVoice();
 }
@@ -132,6 +133,34 @@ for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle
   const fn = sfx[k];
   sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
 }
+
+// ---------- efek retro 8-bit ----------
+// Berkas WAV kecil di folder sfx/, dibuat sendiri oleh tools/sfxr.mjs, ikut tersimpan untuk main tanpa internet.
+// Tetap tunduk pada tombol suara: kalau efek dimatikan, tidak ada yang berbunyi.
+export const RETRO = ["lompat", "lompat2", "jeruk", "bintang", "benar", "salah", "tabrak", "mendarat", "ciprat", "hitung", "mulai", "ketuk", "kunci", "langkah", "menang"];
+const retroRaw = {}, retroBuf = {};
+let retroDecoding = false;
+if (typeof window !== "undefined" && typeof fetch === "function"){
+  RETRO.forEach(n => fetch("sfx/" + n + ".wav").then(r => r.ok ? r.arrayBuffer() : null).then(a => { if (a){ retroRaw[n] = a; if (ctx) decodeOne(n); } }).catch(() => {}));
+}
+function decodeOne(n){
+  const a = retroRaw[n]; if (!a || retroBuf[n]) return;
+  delete retroRaw[n];
+  const done = b => { if (b) retroBuf[n] = b; };
+  try { const p = ctx.decodeAudioData(a, done, () => {}); if (p && p.then) p.then(done, () => {}); } catch (e) {}
+}
+function decodeRetro(){ if (retroDecoding) return; retroDecoding = true; Object.keys(retroRaw).forEach(decodeOne); }
+// Volume sengaja lebih kecil dari efek lain: gelombang kotak terdengar lebih nyaring di telinga.
+export function retro(name, opts = {}){
+  if (!ok()) return;
+  const b = retroBuf[name];
+  if (!b){ if (opts.fallback) opts.fallback(); return; }
+  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + (opts.when || 0);
+  s.buffer = b; s.playbackRate.value = opts.rate || 1;
+  g.gain.value = 0.5 * (opts.vol == null ? 1 : opts.vol);
+  s.connect(g); g.connect(sfxBus); s.start(t);
+}
+export const retroReady = () => Object.keys(retroBuf).length;
 
 // ---------- musik: lagu riang pendek berulang, volume rendah ----------
 // Progresi C - G - Am - F, marimba + bas + shaker. 100 BPM, 8 ketukan per bar (seperdelapan).

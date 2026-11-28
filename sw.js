@@ -1,10 +1,12 @@
 // Super Mars 2: supaya bisa dibuka tanpa internet setelah kunjungan pertama, dan bisa dipasang di layar HP.
 // Jaringan dicoba dulu agar versi terbaru selalu sampai; kalau gagal atau lambat, pakai salinan tersimpan.
 // VERSION diisi otomatis oleh tools/bundle.mjs.
-const VERSION = "52b53e6e18";
+const VERSION = "1c0921242d";
 const CACHE = "sm2-" + VERSION;
 const FILES = ["./", "index.html", "vendor/phaser.min.js", "dist/game.js?v=" + VERSION, "manifest.webmanifest",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+  "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",
+  // efek suara retro (tools/sfxr.mjs)
+  ...["lompat", "lompat2", "jeruk", "bintang", "benar", "salah", "tabrak", "mendarat", "ciprat", "hitung", "mulai", "ketuk", "kunci", "langkah", "menang"].map(n => "sfx/" + n + ".wav")];
 const SLOW_MS = 4000;
 
 const fill = () => caches.open(CACHE).then(c => c.addAll(FILES));

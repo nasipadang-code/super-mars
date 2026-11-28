@@ -3,7 +3,7 @@
 // tiap benda melompat bergiliran dengan nadanya sendiri, jadi polanya terdengar seperti lagu.
 // Dari game lama Lanjutkan Pola, dibuat jadi parade yang hidup. Tidak ada gagal: salah pilih hanya mengurangi bintang.
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
-import { sfx, speak, pick, hush } from "../core/audio.js";
+import { sfx, retro, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
 import { rig, wipeIn, goTo, drifting } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
@@ -244,7 +244,7 @@ export class Pola extends Phaser.Scene {
     if (b.t !== want){
       // Salah: gelembung bergoyang, bendanya menggeleng.
       this.mistakes++;
-      sfx.boing();
+      retro("salah", { vol: 0.8, fallback: () => sfx.boing() });
       this.mars.react("no");
       this.tweens.add({ targets: b, angle: { from: -12, to: 12 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => b.setAngle(0) });
       this.tweens.add({ targets: b.img, scaleX: -b.img.scaleX, duration: 120, yoyo: true, repeat: 1 });
@@ -273,7 +273,7 @@ export class Pola extends Phaser.Scene {
       slot.add(img); slot.gap = false;
       img.setScale(img.scale * 1.4);
       this.tweens.add({ targets: img, scale: img.scale / 1.4, duration: 260, ease: "Back.easeOut" });
-      sfx.snap();
+      retro("benar", { fallback: () => sfx.snap() });
       burst(this, tx, ty - this.s * 0.4, U, COLOR.oranye, 8);
       this.kid.react("happy");
       this.gapsLeft.shift();
