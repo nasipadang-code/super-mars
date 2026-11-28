@@ -160,7 +160,7 @@ export function retro(name, opts = {}){
   g.gain.value = 0.5 * (opts.vol == null ? 1 : opts.vol);
   s.connect(g); g.connect(sfxBus); s.start(t);
 }
-export const retroReady = () => Object.keys(retroBuf).length;
+export const retroReady = () => `${Object.keys(retroBuf).length}/${RETRO.length}${ctx ? "" : " mati"}${state.sfx ? "" : " bisu"}`;
 
 // ---------- musik: lagu riang pendek berulang, volume rendah ----------
 // Progresi C - G - Am - F, marimba + bas + shaker. 100 BPM, 8 ketukan per bar (seperdelapan).

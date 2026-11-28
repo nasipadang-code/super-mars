@@ -70,6 +70,8 @@ document.addEventListener("visibilitychange", () => {
     if (isMusicWanted()) startMusic();
   }
 });
+// Setiap sentuhan memastikan suara siap (HP sering menidurkan suara setelah diganggu telepon atau notifikasi).
+window.addEventListener("pointerdown", () => unlock(), { passive: true });
 setupUji(game);
 // Bisa dipasang di layar HP dan dibuka tanpa internet (tidak dipakai saat uji, kecuali ?sw=1).
 if (!new URLSearchParams(location.search).has("uji") || new URLSearchParams(location.search).get("sw") === "1") registerSW();
@@ -1225,7 +1227,7 @@ function retro(name, opts = {}){
   g.gain.value = 0.5 * (opts.vol == null ? 1 : opts.vol);
   s.connect(g); g.connect(sfxBus); s.start(t);
 }
-const retroReady = () => Object.keys(retroBuf).length;
+const retroReady = () => `${Object.keys(retroBuf).length}/${RETRO.length}${ctx ? "" : " mati"}${state.sfx ? "" : " bisu"}`;
 
 // ---------- musik: lagu riang pendek berulang, volume rendah ----------
 // Progresi C - G - Am - F, marimba + bas + shaker. 100 BPM, 8 ketukan per bar (seperdelapan).
