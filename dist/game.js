@@ -13207,10 +13207,11 @@ class Kartu extends Phaser.Scene {
     this.who = 0; this.score = [0, 0];
     if (this.duo){
       this.marker = turnMarker(this, U);
-      const py = landscape ? footY - mh * 1.45 : footY - mh * 1.25;
+      // Tumpukan bintang: di atas kepala (layar lebar, di atas panah giliran) atau di samping kaki (layar tegak).
+      const at = (c, dir) => landscape ? [c.x, footY - mh * 1.85] : [c.x + dir * mh * 0.95, footY - U * 7];
       this.piles = [
-        starPile(this, this.kid.x + (landscape ? 0 : -U * 2), py, U, DUO_NAMES[0], "#FFD23F", -1),
-        starPile(this, this.mars.x + (landscape ? 0 : U * 2), py, U, DUO_NAMES[1], "#FF8A1F", 1)
+        starPile(this, ...at(this.kid, -1), U, DUO_NAMES[0], "#FFD23F", -1),
+        starPile(this, ...at(this.mars, 1), U, DUO_NAMES[1], "#FF8A1F", 1)
       ];
       this.kid.hitArea(); this.kid.on("pointerdown", () => this.kid.react("happy"));
     }
