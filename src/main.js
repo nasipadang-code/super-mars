@@ -67,7 +67,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 // Setiap sentuhan memastikan suara siap (HP sering menidurkan suara setelah diganggu telepon atau notifikasi).
-window.addEventListener("pointerdown", () => unlock(), { passive: true });
+["pointerdown", "mousedown", "touchend", "keydown"].forEach(n => window.addEventListener(n, () => unlock(), { passive: true }));
 setupUji(game);
 // Bisa dipasang di layar HP dan dibuka tanpa internet (tidak dipakai saat uji, kecuali ?sw=1).
 if (!new URLSearchParams(location.search).has("uji") || new URLSearchParams(location.search).get("sw") === "1") registerSW();
