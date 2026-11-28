@@ -17,6 +17,7 @@ const { Kereta } = __req("src/missions/kereta.js");
 const { Terbang } = __req("src/missions/terbang.js");
 const { Dapur } = __req("src/missions/dapur.js");
 const { Jejak } = __req("src/missions/jejak.js");
+const { Tiru } = __req("src/missions/tiru.js");
 const { Gigi } = __req("src/missions/gigi.js");
 const { Umpet } = __req("src/missions/umpet.js");
 const { Warna } = __req("src/missions/warna.js");
@@ -54,7 +55,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Celebrate, Album, Panggung, Bos]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Tiru, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Celebrate, Album, Panggung, Bos]
 });
 
 let t = null;
@@ -732,7 +733,7 @@ const { cleanAlbum } = __req("src/core/stickers.js");
 
 const KEY = "sm2";
 // Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
-const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "jejak", "gigi", "umpet", "warna", "gambar", "puzzle", "pola", "kartu", "lari", "labirin"];
+const MISSIONS = ["nyamuk", "bola", "balon", "bebek", "kereta", "terbang", "dapur", "tiru", "jejak", "gigi", "umpet", "warna", "gambar", "puzzle", "pola", "kartu", "lari", "labirin"];
 const each = f => Object.fromEntries(MISSIONS.map(m => [m, f(m)]));
 const DEFAULTS = () => ({
   v: 1,
@@ -3660,6 +3661,7 @@ const MISSION_INFO = {
   kereta:  { house: "houseKereta",  name: "Kereta Buah!" },
   terbang: { house: "houseTerbang", name: "Terbang, Super Mars!" },
   dapur:   { house: "houseDapur",   name: "Dapur Pahlawan!" },
+  tiru:    { house: "houseJejak",   name: "Tiru Gerakan Super L!" },
   jejak:   { house: "houseJejak",   name: "Jejak Pahlawan!" },
   gigi:    { house: "houseJejak",   name: "Sikat Gigi Super!" },
   umpet:   { house: "houseJejak",   name: "Petak Umpet Kucing!" },
@@ -3693,6 +3695,7 @@ function praise(info){
     case "dapur": return `Hebat! Kamu melayani ${n} pelanggan! Semua kucing kenyang!`;
     case "jejak": return info.set === "huruf" ? "Keren! Kamu menulis huruf seperti pahlawan!"
       : `Pintar! ${n} jejak selesai, Mars dapat banyak jeruk!`;
+    case "tiru": return info.onBeat >= 6 ? `Wah! Kamu menari pas dengan irama ${angka(info.onBeat)} kali! Super L bangga!` : `Keren! Kamu meniru ${n} tarian Super L!`;
     case "umpet": return `Ciluk ba! ${n} kucing ketemu semua! Matamu jeli sekali!`;
     case "warna": return info.mode === "campur" || info.mode === "pesancampur" ? `Hebat! Kamu bisa mencampur warna! ${n} gambar jadi hidup!`
       : info.mode === "pesan" ? `Pintar! Kamu mendengarkan Mars dan mewarnai ${n} gambar!` : `Cantik sekali! ${n} gambar jadi berwarna dan hidup!`;
@@ -3963,6 +3966,39 @@ const BUILD = {
         onComplete: () => { if (!cat.active) return; cat.setTexture("catOrange");
           scene.tweens.add({ targets: cat, y: cat.y0 + s * 0.06, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut", hold: 600, repeatDelay: 800 }); } });
       scene.time.delayedCall(250, () => sfx.yum());
+    } };
+  },
+
+  tiru(scene, c, s){
+    pad(scene, c, s, 0xA879F0);
+    // Panggung mini: lantai kayu, lampu warna-warni; kepala Super L menari kiri-kanan, not musik melayang.
+    const lw = Math.max(2, s * 0.018), g = scene.add.graphics();
+    g.fillStyle(0xC98B52, 1); g.fillRoundedRect(-s * 0.36, -s * 0.16, s * 0.72, s * 0.12, s * 0.03);
+    g.fillStyle(0xE8A66B, 1); g.fillRect(-s * 0.34, -s * 0.16, s * 0.68, s * 0.03);
+    g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.36, -s * 0.16, s * 0.72, s * 0.12, s * 0.03);
+    g.fillStyle(0xE0414F, 1); g.fillRect(-s * 0.38, -s * 0.66, s * 0.08, s * 0.5); g.fillRect(s * 0.3, -s * 0.66, s * 0.08, s * 0.5);
+    g.fillRect(-s * 0.38, -s * 0.7, s * 0.76, s * 0.07);
+    g.strokeRect(-s * 0.38, -s * 0.66, s * 0.08, s * 0.5); g.strokeRect(s * 0.3, -s * 0.66, s * 0.08, s * 0.5); g.strokeRect(-s * 0.38, -s * 0.7, s * 0.76, s * 0.07);
+    c.add(g);
+    const bulbs = [0xFFD23F, 0x5BC0F8, 0xFF8FB1, 0x7ED36B, 0xFF8A1F].map((col, k) => { const b = scene.add.circle(-s * 0.28 + k * s * 0.14, -s * 0.665, s * 0.022, col).setStrokeStyle(Math.max(1, s * 0.008), LINE); c.add(b); return b; });
+    const kid = fit(scene.add.image(0, -s * 0.36, "kidHeadHappy"), s * 0.3); c.add(kid);
+    const ky = kid.y;
+    scene.tweens.add({ targets: kid, angle: { from: -12, to: 12 }, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    scene.tweens.add({ targets: kid, y: ky - s * 0.05, duration: 210, yoyo: true, repeat: -1, ease: "Quad.easeOut" });
+    let k = 0;
+    const note = () => {
+      if (!c.active) return;
+      const n = scene.add.text((k % 2 ? 1 : -1) * s * 0.2, -s * 0.4, k % 3 ? "\u266A" : "\u266B", { fontFamily: "Arial", fontSize: Math.round(s * 0.16) + "px", color: "#ffffff", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5);
+      c.add(n); k++;
+      scene.tweens.add({ targets: n, y: n.y - s * 0.3, x: n.x + (k % 2 ? -1 : 1) * s * 0.08, alpha: 0, duration: 1600, onComplete: () => n.destroy() });
+      bulbs.forEach((b, i) => b.setAlpha((i + k) % 2 ? 1 : 0.45));
+    };
+    const ev = scene.time.addEvent({ delay: 650, loop: true, callback: note });
+    c.once("destroy", () => ev.remove());
+    return { poke(){
+      sfx.count(5); scene.time.delayedCall(120, () => sfx.count(8)); note(); note();
+      scene.tweens.add({ targets: kid, scaleX: -kid.scaleX, duration: 160, yoyo: true, repeat: 1 });
+      burst(scene, c.x, c.y - s * 0.4, s * 0.08, 0xFF8FB1, 8);
     } };
   },
 
@@ -4321,7 +4357,8 @@ const BOSS_FIRST = 20, BOSS_NEXT = 25;
 
 const played = (d, m) => (d.wins[m] || 0) > 0 || (d.levels[m] || []).some(v => v > 0);
 const openCount = d => Math.min(MISSIONS.length, OPEN_START + Math.floor(d.stars / OPEN_EVERY));
-const isOpen = (d, i) => i < openCount(d) || played(d, MISSIONS[i]);
+// Tempat yang pernah terlihat terbuka (openSeen) tidak pernah terkunci lagi, walau daftar permainan bertambah.
+const isOpen = (d, i) => i < openCount(d) || played(d, MISSIONS[i]) || (Array.isArray(d.openSeen) && d.openSeen.includes(MISSIONS[i]));
 // Bintang total yang dibutuhkan supaya tempat ke-i terbuka (0 = sudah terbuka).
 function starsNeed(d, i){
   if (isOpen(d, i)) return 0;
@@ -9082,6 +9119,344 @@ class Jejak extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, Jejak: { get: () => Jejak, enumerable: true } });
+},
+"src/missions/tiru.js": function(__exp, __req){
+// Misi Tiru Gerakan Super L: Super L menari di panggung mengikuti ketukan (lompat, jongkok, ke kiri, ke kanan, tepuk tangan).
+// Setiap gerakan muncul sebagai kartu bergambar panah. Lalu giliran anak: geser layar ke arah gerakan atau ketuk tombol besar,
+// dan Mars meniru apa yang anak lakukan. Gerakan yang pas dengan ketukan mendapat kilau "Pas!".
+// Tidak ada gagal: gerakan yang keliru membuat Mars tersandung lucu, kartu yang benar berkedip sebagai petunjuk, lalu anak mencoba lagi.
+// Level tinggi: urutan lebih panjang, ketukan lebih cepat, dan kartu ditutup lagi setelah Super L selesai (harus diingat).
+const { unit, sky, COLOR, burst, hintHand, onResize, text } = __req("src/core/ui.js");
+const { sfx, speak, pick } = __req("src/core/audio.js");
+const { data, setupLevel } = __req("src/core/progress.js");
+const { rig, wipeIn, goTo, popNumber, sparkle, ring, dust } = __req("src/core/anim.js");
+const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
+const { wearHat } = __req("src/core/hats.js");
+const { isKidHero } = __req("src/core/hero.js");
+
+const TIERS = [
+  { moves: ["up", "clap"], len: 2, beat: 820, rounds: 3, hide: false },
+  { moves: ["up", "down", "clap"], len: 3, beat: 760, rounds: 4, hide: false },
+  { moves: ["up", "down", "left", "right"], len: 3, beat: 700, rounds: 4, hide: false },
+  { moves: ["up", "down", "left", "right", "clap"], len: 4, beat: 650, rounds: 4, hide: true },
+  { moves: ["up", "down", "left", "right", "clap"], len: 5, beat: 600, rounds: 5, hide: true }
+];
+const STEP = P => ({ ...P, len: Math.min(6, P.len + 1) });
+const L = COLOR.garis;
+const MOVE = {
+  up:    { name: "Lompat!", col: 0xFFD23F, note: 5 },
+  down:  { name: "Jongkok!", col: 0x5BC0F8, note: 1 },
+  left:  { name: "Ke kiri!", col: 0x7ED36B, note: 3 },
+  right: { name: "Ke kanan!", col: 0xFF8FB1, note: 4 },
+  clap:  { name: "Tepuk!", col: 0xFF8A1F, note: 6 }
+};
+
+// Urutan gerakan untuk satu ronde: tidak ada gerakan sama tiga kali berturut-turut.
+function makeSeq(P, rnd = Math.random){
+  const out = [];
+  while (out.length < P.len){
+    const m = P.moves[Math.floor(rnd() * P.moves.length)];
+    if (out.length >= 2 && out[out.length - 1] === m && out[out.length - 2] === m) continue;
+    out.push(m);
+  }
+  return out;
+}
+
+// Gambar ikon gerakan (panah atau tangan bertepuk) pada Graphics, di tengah (0,0), ukuran r.
+function drawIcon(g, kind, r){
+  g.fillStyle(0xffffff, 1); g.lineStyle(Math.max(2, r * 0.12), L, 1);
+  if (kind === "clap"){
+    for (const s of [-1, 1]){
+      g.fillRoundedRect(s * r * 0.08 - (s < 0 ? r * 0.42 : 0), -r * 0.5, r * 0.42, r * 0.85, r * 0.18);
+      g.strokeRoundedRect(s * r * 0.08 - (s < 0 ? r * 0.42 : 0), -r * 0.5, r * 0.42, r * 0.85, r * 0.18);
+    }
+    g.lineStyle(Math.max(2, r * 0.1), 0xffffff, 1);
+    for (const a of [-0.6, 0, 0.6]) g.lineBetween(Math.sin(a) * r * 0.62, -r * 0.62 - Math.cos(a) * r * 0.05, Math.sin(a) * r * 0.85, -r * 0.62 - Math.cos(a) * r * 0.25);
+    return;
+  }
+  const rot = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[kind];
+  const P = [[0, -0.62], [0.55, -0.02], [0.22, -0.02], [0.22, 0.6], [-0.22, 0.6], [-0.22, -0.02], [-0.55, -0.02]]
+    .map(([x, y]) => ({ x: (x * Math.cos(rot) - y * Math.sin(rot)) * r, y: (x * Math.sin(rot) + y * Math.cos(rot)) * r }));
+  g.fillPoints(P, true); g.strokePoints(P, true);
+}
+
+class Tiru extends Phaser.Scene {
+  constructor(){ super("tiru"); }
+
+  create(){
+    const { W, H, U, landscape } = unit(this);
+    const d = data(this.game);
+    setupLevel(this, "tiru", TIERS, STEP);
+    this.firstTime = d.wins.tiru === 0;
+    this.round = 0; this.mistakes = 0; this.onBeat = 0; this.done = false; this.turn = false; this.busy = true; this.hand = null;
+    this.talk = talker(this, 3000);
+    wipeIn(this);
+
+    // Panggung: langit senja ungu, lampu sorot yang bergoyang, lantai papan, tirai di kiri dan kanan.
+    sky(this, 0x7A5CC9, 0xFFB5CB);
+    const floorY = this.floorY = H * (landscape ? 0.62 : 0.5);
+    const g = this.add.graphics();
+    g.fillStyle(0xC98B52, 1); g.fillRect(0, floorY, W, H);
+    g.fillStyle(0xB5703A, 1); for (let y = floorY + U * 4; y < H; y += U * 6) g.fillRect(0, y, W, U * 0.6);
+    g.fillStyle(0xE8A66B, 1); g.fillRect(0, floorY, W, U * 2.2);
+    g.lineStyle(U * 0.6, L, 1); g.lineBetween(0, floorY, W, floorY);
+    for (const s of [0, 1]){
+      const cg = this.add.graphics().setDepth(2), x0 = s ? W : 0, dir = s ? -1 : 1;
+      cg.fillStyle(0xE0414F, 1);
+      cg.beginPath(); cg.moveTo(x0, 0); cg.lineTo(x0 + dir * W * 0.14, 0); cg.lineTo(x0 + dir * W * 0.06, floorY * 0.7); cg.lineTo(x0 + dir * W * 0.1, floorY + U * 2); cg.lineTo(x0, floorY + U * 2); cg.closePath(); cg.fillPath();
+      cg.lineStyle(U * 0.5, L, 1); cg.strokePath();
+      cg.lineStyle(U * 0.4, 0xB02A3A, 1); for (let k = 1; k < 4; k++) cg.lineBetween(x0 + dir * W * 0.035 * k, 0, x0 + dir * W * 0.02 * k, floorY);
+    }
+    const spot = (x, col, ph) => {
+      const sp = this.add.graphics().setPosition(x, -U * 2).setDepth(1).setAlpha(0.32);
+      sp.fillStyle(col, 1); sp.fillTriangle(0, 0, -W * 0.13, floorY + U * 4, W * 0.13, floorY + U * 4);
+      this.tweens.add({ targets: sp, angle: { from: -14, to: 14 }, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: ph });
+      return sp;
+    };
+    this.spots = [spot(W * 0.3, 0xFFF4A0, 0), spot(W * 0.7, 0xA0E8FF, 900)];
+    // Bintang kecil di langit berkedip mengikuti irama.
+    this.twk = [];
+    for (let i = 0; i < 9; i++){ const t = this.add.star(W * (0.15 + Math.random() * 0.7), floorY * (0.08 + Math.random() * 0.4), 5, U * 0.6, U * 1.4, 0xffffff).setAlpha(0.6); this.twk.push(t); }
+
+    // Super L di kiri memperagakan; Mars di kanan meniru gerakan anak.
+    const h = Math.min(floorY * 0.62, W * (landscape ? 0.2 : 0.34));
+    this.lx = W * (landscape ? 0.36 : 0.3); this.mx = W * (landscape ? 0.64 : 0.7);
+    this.kid = rig(this, "kid", this.lx, floorY + U * 1.5, h).setDepth(10);
+    this.mars = rig(this, "mars", this.mx, floorY + U * 1.5, h * 0.95).setDepth(10);
+    this.kid.fidget = this.mars.fidget = false;
+    this.kid.lookAt(this.mx); this.mars.lookAt(this.lx);
+    if (isKidHero(this)) wearHat(this, this.kid); else wearHat(this, this.mars);
+    this.tagL = text(this, this.lx, floorY + U * 6, "Super L", U * 4, "#FFD23F").setDepth(11);
+    this.tagM = text(this, this.mx, floorY + U * 6, "Kamu + Mars", U * 4, "#ffffff").setDepth(11);
+
+    // Kartu gerakan di tengah, tombol besar di bawah.
+    const P = this.P;
+    this.cardY = floorY + (H - floorY) * (landscape ? 0.3 : 0.25);
+    this.btnY = H - Math.min(U * 15, (H - floorY) * 0.28);
+    this.buttons = this.makeButtons(P.moves);
+
+    this.dots = progressDots(this, P.rounds, "iconStar");
+    homeButton(this, () => this.leave());
+    this.idle = idleHint(this, () => this.hint(), 5500);
+
+    // Geser di panggung = gerakan. Ketuk singkat = tepuk (kalau tepuk dipakai di level ini).
+    this.input.on("pointerdown", (p, objs) => { if (!objs.length) this.swipe0 = { x: p.x, y: p.y, t: this.time.now }; });
+    this.input.on("pointerup", p => {
+      const s = this.swipe0; this.swipe0 = null;
+      if (!s || !this.turn) return;
+      const dx = p.x - s.x, dy = p.y - s.y, dist = Math.hypot(dx, dy);
+      if (dist > U * 7) this.input2(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+      else if (P.moves.includes("clap") && this.time.now - s.t < 400) this.input2("clap");
+    });
+
+    this.time.delayedCall(700, () => {
+      speak(this.firstTime ? "Lihat Super L menari! Lalu tiru gerakannya. Geser layar atau ketuk tombolnya!" : pick(["Ayo menari bersama Super L!", "Siap? Lihat dan tiru!"]));
+      this.time.delayedCall(this.firstTime ? 3600 : 1800, () => this.newRound());
+    });
+    onResize(this, () => this.scene.restart());
+  }
+
+  makeButtons(moves){
+    const { W, U } = unit(this);
+    const n = moves.length, gap = Math.min(U * 19, (W - U * 10) / n), r = Math.min(U * 8, gap * 0.42);
+    return moves.map((m, i) => {
+      const x = W / 2 + (i - (n - 1) / 2) * gap;
+      const b = this.add.container(x, this.btnY).setDepth(30);
+      const bg = this.add.graphics();
+      bg.fillStyle(L, 0.2); bg.fillCircle(0, U * 0.8, r);
+      bg.fillStyle(MOVE[m].col, 1); bg.fillCircle(0, 0, r); bg.lineStyle(U * 0.7, L, 1); bg.strokeCircle(0, 0, r);
+      bg.fillStyle(0xffffff, 0.35); bg.fillEllipse(-r * 0.35, -r * 0.45, r * 0.7, r * 0.34);
+      const ic = this.add.graphics(); drawIcon(ic, m, r * 0.55);
+      b.add([bg, ic]); b.r = r; b.move = m;
+      b.setSize(r * 2.3, r * 2.3).setInteractive({ useHandCursor: true });
+      b.on("pointerdown", () => {
+        if (!this.turn) { this.tweens.add({ targets: b, scale: 0.9, duration: 80, yoyo: true }); return; }
+        this.tweens.add({ targets: b, scale: 0.85, duration: 70, yoyo: true });
+        this.input2(m);
+      });
+      return b;
+    });
+  }
+
+  // Kartu kosong sebanyak gerakan di ronde ini.
+  makeCards(n){
+    const { W, U } = unit(this);
+    if (this.cards) this.cards.forEach(c => c.destroy());
+    const gap = Math.min(U * 15, (W - U * 12) / n), sz = gap * 0.82;
+    this.cards = Array.from({ length: n }, (_, i) => {
+      const c = this.add.container(W / 2 + (i - (n - 1) / 2) * gap, this.cardY).setDepth(25);
+      const bg = this.add.graphics(), ic = this.add.graphics(), q = text(this, 0, 0, "?", sz * 0.5, "#ffffff");
+      c.add([bg, ic, q]); c.bg = bg; c.ic = ic; c.q = q; c.sz = sz;
+      c.paint = (move, state) => {
+        bg.clear(); ic.clear();
+        const col = state === "ok" ? 0x7ED36B : move ? MOVE[move].col : 0xffffff;
+        bg.fillStyle(L, 0.2); bg.fillRoundedRect(-sz / 2 + U * 0.5, -sz / 2 + U * 0.8, sz, sz, sz * 0.2);
+        bg.fillStyle(col, move || state === "ok" ? 1 : 0.55); bg.fillRoundedRect(-sz / 2, -sz / 2, sz, sz, sz * 0.2);
+        bg.lineStyle(U * 0.6, L, 1); bg.strokeRoundedRect(-sz / 2, -sz / 2, sz, sz, sz * 0.2);
+        q.setVisible(!move);
+        if (move) drawIcon(ic, move, sz * 0.32);
+      };
+      c.paint(null);
+      c.setScale(0); this.tweens.add({ targets: c, scale: 1, duration: 300, delay: i * 70, ease: "Back.easeOut" });
+      return c;
+    });
+  }
+
+  newRound(){
+    if (this.done) return;
+    this.seq = makeSeq(this.P);
+    this.pos = 0; this.turn = false; this.busy = true;
+    this.makeCards(this.seq.length);
+    this.tagL.setColor("#FFD23F"); this.tagM.setColor("#ffffff");
+    this.talk(pick(["Lihat Super L!", "Perhatikan, ya!", "Lihat baik-baik!"]), { force: true });
+    // Super L memperagakan gerakan satu per satu tepat di ketukan; kartunya terbuka bersamaan.
+    const beat = this.P.beat, t0 = 900;
+    this.seq.forEach((m, i) => this.time.delayedCall(t0 + i * beat, () => {
+      if (this.done) return;
+      this.tick(true);
+      this.perform(this.kid, m, this.lx);
+      const c = this.cards[i]; c.paint(m); this.tweens.add({ targets: c, scale: 1.2, duration: 110, yoyo: true });
+    }));
+    this.time.delayedCall(t0 + this.seq.length * beat + 250, () => {
+      if (this.done) return;
+      // Level tinggi: kartu ditutup lagi, anak harus mengingat urutannya.
+      if (this.P.hide) this.cards.forEach((c, i) => this.time.delayedCall(i * 60, () => { c.paint(null); this.tweens.add({ targets: c, scaleX: 0, duration: 90, yoyo: true }); }));
+      this.kid.lookAt(this.mx);
+      this.tagL.setColor("#ffffff"); this.tagM.setColor("#FFD23F");
+      this.talk(this.P.hide ? "Ingat urutannya? Giliranmu!" : "Giliranmu! Tiru Super L!", { force: true });
+      this.turn = true; this.busy = false; this.turnStart = this.time.now;
+      this.idle.poke();
+      // Ketukan tetap berbunyi pelan selama giliran anak, untuk irama.
+      if (this.metro) this.metro.remove();
+      this.metro = this.time.addEvent({ delay: beat, loop: true, callback: () => this.tick(false) });
+      this.lastBeat = this.time.now;
+      this.pulseCard();
+    });
+  }
+
+  // Ketukan irama: lampu dan bintang berdenyut, bunyi tik.
+  tick(loud){
+    this.lastBeat = this.time.now;
+    if (loud) sfx.tick();
+    this.twk.forEach((t, i) => { if ((i + this.round) % 2 === (this.beatN = (this.beatN || 0) + 1) % 2) this.tweens.add({ targets: t, scale: 1.8, alpha: 1, duration: 90, yoyo: true }); });
+    this.spots.forEach(s => this.tweens.add({ targets: s, alpha: 0.5, duration: 90, yoyo: true }));
+  }
+
+  // Tokoh melakukan satu gerakan.
+  perform(c, m, homeX){
+    const { U } = unit(this), h = c.rigH, limbs = !!c.parts.armL;
+    sfx.count(MOVE[m].note);
+    this.tweens.killTweensOf(c); this.tweens.killTweensOf(c.extra);
+    c.setScale(c.base); c.y = c.homeY; c.x = homeX; c.extra.lean = 0; c.jumping = false;
+    if (m === "up"){ c.jump(h * 0.32, { face: "happy", up: 200, down: 170 }); }
+    else if (m === "down"){
+      c.setFace("happy"); if (limbs) c.poseFor("ready", 420);
+      this.tweens.add({ targets: c, scaleY: c.base * 0.72, scaleX: c.base * 1.15, duration: 120, yoyo: true, hold: 160, ease: "Quad.easeOut" });
+      dust(this, c.x, c.y, h * 0.8, 4); sfx.thud();
+    } else if (m === "left" || m === "right"){
+      const dir = m === "left" ? -1 : 1;
+      c.setFace("happy"); if (limbs){ c.setPose("run", dir); this.time.delayedCall(380, () => c.active && c.setPose("idle", 0)); }
+      this.tweens.add({ targets: c, x: homeX + dir * h * 0.3, duration: 170, yoyo: true, hold: 60, ease: "Quad.easeOut" });
+      this.tweens.add({ targets: c.extra, lean: dir * 14, duration: 170, yoyo: true, hold: 60 });
+      sfx.whoosh();
+    } else {
+      c.setFace("happy"); if (limbs) c.poseFor("cheer", 450);
+      sfx.snap(); this.time.delayedCall(120, () => sfx.snap());
+      sparkle(this, c, 5);
+      ring(this, c.x, c.y - h * 0.6, unit(this).U, 0xFFD23F, 3);
+    }
+    this.time.delayedCall(560, () => { if (c.active && !c.jumping) c.setFace(c.restFace); });
+  }
+
+  input2(m){
+    if (!this.turn || this.done) return;
+    this.idle.poke();
+    if (this.hand){ this.hand.destroy(); this.hand = null; }
+    const { U } = unit(this), want = this.seq[this.pos], card = this.cards[this.pos];
+    this.perform(this.mars, m, this.mx);
+    if (m === want){
+      // Pas dengan ketukan (dekat ketukan sebelumnya atau berikutnya): kilau ekstra.
+      const ph = (this.time.now - this.lastBeat) % this.P.beat, near = Math.min(ph, this.P.beat - ph) < 190;
+      card.paint(m, "ok");
+      this.tweens.add({ targets: card, scale: 1.25, duration: 120, yoyo: true });
+      popNumber(this, card.x, card.y - card.sz * 0.7, this.pos + 1, U);
+      if (near){
+        this.onBeat++;
+        const t = text(this, card.x, card.y + card.sz * 0.75, "Pas!", U * 4.4, "#FFD23F").setDepth(40).setScale(0.3);
+        this.tweens.add({ targets: t, scale: 1, duration: 140, ease: "Back.easeOut" });
+        this.tweens.add({ targets: t, alpha: 0, y: t.y + U * 4, delay: 400, duration: 300, onComplete: () => t.destroy() });
+      }
+      this.pos++;
+      if (this.pos >= this.seq.length) this.roundDone();
+      else this.pulseCard();
+    } else {
+      this.mistakes++;
+      this.events.emit("miss");
+      this.time.delayedCall(200, () => this.mars.react("oops"));
+      // Kartu yang benar terbuka dan berkedip sebagai petunjuk.
+      card.paint(want);
+      this.tweens.add({ targets: card, x: card.x + U, duration: 50, yoyo: true, repeat: 3 });
+      this.talk(pick(["Hampir! ", "Ups! ", "Coba lagi! "]) + MOVE[want].name, { force: true });
+      this.flashButton(want);
+    }
+  }
+
+  pulseCard(){
+    if (this.cardPulse){ this.cardPulse.stop(); this.cards.forEach(c => c.setScale(1)); }
+    const c = this.cards[this.pos];
+    if (c) this.cardPulse = this.tweens.add({ targets: c, scale: 1.12, duration: 300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  }
+
+  flashButton(m){
+    const b = this.buttons.find(x => x.move === m);
+    if (b) this.tweens.add({ targets: b, scale: 1.25, duration: 160, yoyo: true, repeat: 2 });
+  }
+
+  hint(){
+    if (!this.turn || this.done) return;
+    const want = this.seq[this.pos], b = this.buttons.find(x => x.move === want);
+    this.cards[this.pos].paint(want);
+    this.talk(MOVE[want].name, { force: true });
+    if (b && !this.hand) this.hand = hintHand(this, unit(this).U).setPosition(b.x + b.r * 0.3, b.y + b.r * 0.2).setDepth(60);
+  }
+
+  roundDone(){
+    this.turn = false; this.busy = true;
+    if (this.metro){ this.metro.remove(); this.metro = null; }
+    if (this.cardPulse){ this.cardPulse.stop(); this.cardPulse = null; }
+    this.dots.fill(this.round);
+    this.round++;
+    // Super L dan Mars berjoget bersama sebentar.
+    sfx.cheer();
+    this.kid.react("happy"); this.time.delayedCall(150, () => this.mars.react("happy"));
+    this.cards.forEach((c, i) => this.time.delayedCall(i * 80, () => { burst(this, c.x, c.y, unit(this).U, MOVE[this.seq[i]].col, 6); }));
+    this.talk(pick(["Hebat! Kamu menari seperti Super L!", "Keren! Tarianmu sama persis!", "Hore! Kalian kompak!"]), { force: true });
+    if (this.round >= this.P.rounds) return this.finish();
+    this.time.delayedCall(1700, () => this.newRound());
+  }
+
+  finish(){
+    this.done = true; this.idle.stop();
+    const stars = this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1;
+    const result = this.mistakes <= this.P.rounds ? "win" : "ok";
+    this.kid.react("win"); this.time.delayedCall(200, () => this.mars.react("win"));
+    endRound(this, "tiru", stars, result, { count: this.round, onBeat: this.onBeat }, 2200);
+  }
+
+  leave(){ if (!this.leaving){ this.leaving = true; goTo(this, "levels", { mission: "tiru" }); } }
+
+  ujiStatus(){ return `tiru t${this.tier} ronde=${this.round}/${this.P.rounds} pos=${this.pos || 0}/${this.seq ? this.seq.length : 0} giliran=${this.turn} salah=${this.mistakes} pas=${this.onBeat}`; }
+  ujiBot(){
+    if (this.__bot) return;
+    this.__bot = this.time.addEvent({ delay: 450, loop: true, callback: () => {
+      if (!this.turn || this.done) return;
+      const want = this.seq[this.pos];
+      this.input2(Math.random() < 0.12 ? Phaser.Utils.Array.GetRandom(this.P.moves) : want);
+    }});
+  }
+}
+
+Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, MOVE: { get: () => MOVE, enumerable: true }, makeSeq: { get: () => makeSeq, enumerable: true }, Tiru: { get: () => Tiru, enumerable: true } });
 },
 "src/missions/gigi.js": function(__exp, __req){
 // Misi Sikat Gigi: kucing membuka mulut lebar, kuman lucu menempel di giginya. Anak menggosok kuman dengan sikat

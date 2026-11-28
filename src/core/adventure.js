@@ -9,7 +9,8 @@ export const BOSS_FIRST = 20, BOSS_NEXT = 25;
 
 export const played = (d, m) => (d.wins[m] || 0) > 0 || (d.levels[m] || []).some(v => v > 0);
 export const openCount = d => Math.min(MISSIONS.length, OPEN_START + Math.floor(d.stars / OPEN_EVERY));
-export const isOpen = (d, i) => i < openCount(d) || played(d, MISSIONS[i]);
+// Tempat yang pernah terlihat terbuka (openSeen) tidak pernah terkunci lagi, walau daftar permainan bertambah.
+export const isOpen = (d, i) => i < openCount(d) || played(d, MISSIONS[i]) || (Array.isArray(d.openSeen) && d.openSeen.includes(MISSIONS[i]));
 // Bintang total yang dibutuhkan supaya tempat ke-i terbuka (0 = sudah terbuka).
 export function starsNeed(d, i){
   if (isOpen(d, i)) return 0;

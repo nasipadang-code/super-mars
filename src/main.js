@@ -13,6 +13,7 @@ import { Kereta } from "./missions/kereta.js";
 import { Terbang } from "./missions/terbang.js";
 import { Dapur } from "./missions/dapur.js";
 import { Jejak } from "./missions/jejak.js";
+import { Tiru } from "./missions/tiru.js";
 import { Gigi } from "./missions/gigi.js";
 import { Umpet } from "./missions/umpet.js";
 import { Warna } from "./missions/warna.js";
@@ -50,7 +51,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Celebrate, Album, Panggung, Bos]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Tiru, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Celebrate, Album, Panggung, Bos]
 });
 
 let t = null;

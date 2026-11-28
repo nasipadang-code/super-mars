@@ -254,6 +254,39 @@ const BUILD = {
     } };
   },
 
+  tiru(scene, c, s){
+    pad(scene, c, s, 0xA879F0);
+    // Panggung mini: lantai kayu, lampu warna-warni; kepala Super L menari kiri-kanan, not musik melayang.
+    const lw = Math.max(2, s * 0.018), g = scene.add.graphics();
+    g.fillStyle(0xC98B52, 1); g.fillRoundedRect(-s * 0.36, -s * 0.16, s * 0.72, s * 0.12, s * 0.03);
+    g.fillStyle(0xE8A66B, 1); g.fillRect(-s * 0.34, -s * 0.16, s * 0.68, s * 0.03);
+    g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.36, -s * 0.16, s * 0.72, s * 0.12, s * 0.03);
+    g.fillStyle(0xE0414F, 1); g.fillRect(-s * 0.38, -s * 0.66, s * 0.08, s * 0.5); g.fillRect(s * 0.3, -s * 0.66, s * 0.08, s * 0.5);
+    g.fillRect(-s * 0.38, -s * 0.7, s * 0.76, s * 0.07);
+    g.strokeRect(-s * 0.38, -s * 0.66, s * 0.08, s * 0.5); g.strokeRect(s * 0.3, -s * 0.66, s * 0.08, s * 0.5); g.strokeRect(-s * 0.38, -s * 0.7, s * 0.76, s * 0.07);
+    c.add(g);
+    const bulbs = [0xFFD23F, 0x5BC0F8, 0xFF8FB1, 0x7ED36B, 0xFF8A1F].map((col, k) => { const b = scene.add.circle(-s * 0.28 + k * s * 0.14, -s * 0.665, s * 0.022, col).setStrokeStyle(Math.max(1, s * 0.008), LINE); c.add(b); return b; });
+    const kid = fit(scene.add.image(0, -s * 0.36, "kidHeadHappy"), s * 0.3); c.add(kid);
+    const ky = kid.y;
+    scene.tweens.add({ targets: kid, angle: { from: -12, to: 12 }, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    scene.tweens.add({ targets: kid, y: ky - s * 0.05, duration: 210, yoyo: true, repeat: -1, ease: "Quad.easeOut" });
+    let k = 0;
+    const note = () => {
+      if (!c.active) return;
+      const n = scene.add.text((k % 2 ? 1 : -1) * s * 0.2, -s * 0.4, k % 3 ? "\u266A" : "\u266B", { fontFamily: "Arial", fontSize: Math.round(s * 0.16) + "px", color: "#ffffff", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5);
+      c.add(n); k++;
+      scene.tweens.add({ targets: n, y: n.y - s * 0.3, x: n.x + (k % 2 ? -1 : 1) * s * 0.08, alpha: 0, duration: 1600, onComplete: () => n.destroy() });
+      bulbs.forEach((b, i) => b.setAlpha((i + k) % 2 ? 1 : 0.45));
+    };
+    const ev = scene.time.addEvent({ delay: 650, loop: true, callback: note });
+    c.once("destroy", () => ev.remove());
+    return { poke(){
+      sfx.count(5); scene.time.delayedCall(120, () => sfx.count(8)); note(); note();
+      scene.tweens.add({ targets: kid, scaleX: -kid.scaleX, duration: 160, yoyo: true, repeat: 1 });
+      burst(scene, c.x, c.y - s * 0.4, s * 0.08, 0xFF8FB1, 8);
+    } };
+  },
+
   jejak(scene, c, s){
     pad(scene, c, s, 0xFFD23F);
     const g = scene.add.graphics();

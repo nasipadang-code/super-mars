@@ -9,6 +9,7 @@ export const MISSION_INFO = {
   kereta:  { house: "houseKereta",  name: "Kereta Buah!" },
   terbang: { house: "houseTerbang", name: "Terbang, Super Mars!" },
   dapur:   { house: "houseDapur",   name: "Dapur Pahlawan!" },
+  tiru:    { house: "houseJejak",   name: "Tiru Gerakan Super L!" },
   jejak:   { house: "houseJejak",   name: "Jejak Pahlawan!" },
   gigi:    { house: "houseJejak",   name: "Sikat Gigi Super!" },
   umpet:   { house: "houseJejak",   name: "Petak Umpet Kucing!" },
@@ -42,6 +43,7 @@ export function praise(info){
     case "dapur": return `Hebat! Kamu melayani ${n} pelanggan! Semua kucing kenyang!`;
     case "jejak": return info.set === "huruf" ? "Keren! Kamu menulis huruf seperti pahlawan!"
       : `Pintar! ${n} jejak selesai, Mars dapat banyak jeruk!`;
+    case "tiru": return info.onBeat >= 6 ? `Wah! Kamu menari pas dengan irama ${angka(info.onBeat)} kali! Super L bangga!` : `Keren! Kamu meniru ${n} tarian Super L!`;
     case "umpet": return `Ciluk ba! ${n} kucing ketemu semua! Matamu jeli sekali!`;
     case "warna": return info.mode === "campur" || info.mode === "pesancampur" ? `Hebat! Kamu bisa mencampur warna! ${n} gambar jadi hidup!`
       : info.mode === "pesan" ? `Pintar! Kamu mendengarkan Mars dan mewarnai ${n} gambar!` : `Cantik sekali! ${n} gambar jadi berwarna dan hidup!`;
