@@ -178,7 +178,7 @@ export class Lari extends Phaser.Scene {
   press(){
     if (!this.running || this.done) return;
     if (this.hand){ this.hand.destroy(); this.hand = null; }
-    if (this.slowWant < 1){ this.slowWant = 1; this.coached = true; }
+    if (this.slowWant < 1){ this.slowWant = 1; this.slow = 1; this.coached = true; }
     if (!this.air){ this.jump(V0); return; }
     if (this.P.double && this.jumpsLeft > 0){ this.jumpsLeft--; this.jump(V2, true); return; }
     // Ketukan sedikit sebelum mendarat diingat, supaya lompat langsung saat kaki menyentuh jalan.
@@ -351,7 +351,8 @@ export class Lari extends Phaser.Scene {
       if (o.bang && ahead < this.sp * 1.1 && o.bang.alpha === 0) this.tweens.add({ targets: o.bang, alpha: 1, y: o.bang.y - U * 2, duration: 200, yoyo: true, repeat: 2 });
       if (this.coachLeft > 0 && !o.coached && !this.air && ahead < lead && ahead > 0){
         o.coached = true; this.coachLeft--;
-        this.slowWant = 0.12;
+        // Waktu berhenti sebentar sampai anak mengetuk.
+        this.slowWant = 0; this.slow = 0;
         this.hand = hintHand(this, U); this.hand.setPosition(this.mx + this.mh * 0.6, this.ground - this.mh * 1.6);
         this.talk(o.kind === "tower" ? "Ketuk, lalu ketuk lagi!" : "Sekarang! Ketuk untuk melompat!", { force: true });
       }
