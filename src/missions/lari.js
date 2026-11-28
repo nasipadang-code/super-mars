@@ -268,7 +268,7 @@ export class Lari extends Phaser.Scene {
     for (let i = 0; i < n; i++){
       const f = (i - (n - 1) / 2) * 0.55 * mh;
       const fy = gy - mh * (peak - Math.abs(f) / mh * 0.6) - mh * 0.15;
-      this.addFruit(o.x + w / 2 + f, fy, item.kind === "tower");
+      this.addFruit(o.x + f, fy, item.kind === "tower");
     }
     this.things.push(o);
     return o;
