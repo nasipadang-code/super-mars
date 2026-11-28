@@ -19,7 +19,7 @@ const RIGS = {
       { name: "body", key: "marsTorso", px: 100, py: 246 },
       { name: "head", key: "marsHead", px: 100, py: 150 }
     ],
-    hat: { dy: -104, s: 1.15 },
+    hat: { dy: -116, s: 1.15 },
     faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow", no: "marsHeadWow" },
     alias: { mars: "idle", marsHappy: "happy", marsWow: "wow", marsSleepy: "sleepy" }
   },
@@ -34,7 +34,7 @@ const RIGS = {
       { name: "body", key: "kidBody", px: 80, py: 206 },
       { name: "head", key: "kidHead", px: 80, py: 128 }
     ],
-    hat: { dy: -104, s: 1 },
+    hat: { dy: -112, s: 1 },
     faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops", no: "kidHeadNo" },
     alias: { kid: "idle" }
   }

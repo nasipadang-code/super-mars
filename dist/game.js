@@ -1800,7 +1800,7 @@ const RIGS = {
       { name: "body", key: "marsTorso", px: 100, py: 246 },
       { name: "head", key: "marsHead", px: 100, py: 150 }
     ],
-    hat: { dy: -104, s: 1.15 },
+    hat: { dy: -116, s: 1.15 },
     faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow", no: "marsHeadWow" },
     alias: { mars: "idle", marsHappy: "happy", marsWow: "wow", marsSleepy: "sleepy" }
   },
@@ -1815,7 +1815,7 @@ const RIGS = {
       { name: "body", key: "kidBody", px: 80, py: 206 },
       { name: "head", key: "kidHead", px: 80, py: 128 }
     ],
-    hat: { dy: -104, s: 1 },
+    hat: { dy: -112, s: 1 },
     faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops", no: "kidHeadNo" },
     alias: { kid: "idle" }
   }
@@ -13138,6 +13138,8 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Tidak muncul di menu anak. Setiap tokoh bisa disentuh untuk mengulang gerakannya.
 const { unit, sky, text } = __req("src/core/ui.js");
 const { rig } = __req("src/core/anim.js");
+const { drawHat } = __req("src/core/hats.js");
+const { params } = __req("src/core/testbot.js");
 
 const MOVES = [
   ["Diam", k => {}],
@@ -13164,7 +13166,9 @@ class Panggung extends Phaser.Scene {
     MOVES.forEach(([name, act, every], i) => {
       const x = cw * (i % cols + 0.5), y = U * 6 + ch * (Math.floor(i / cols) + 0.78);
       this.add.ellipse(x, y + U * 0.3, h * 0.5, U * 1.8, 0x000000, 0.15);
-      const k = rig(this, "kid", x, y, h).hitArea();
+      const k = rig(this, params.get("tokoh") === "mars" ? "mars" : "kid", x, y, h).hitArea();
+      // ?topi=semua: setiap tokoh memakai topi berbeda (untuk memeriksa letak topi).
+      if (params.get("topi") === "semua") k.setHat(drawHat(this, i % 8));
       k.fidget = i === 0;
       text(this, x, y + U * 3.5, name, U * 3.6);
       const go = () => act(k);

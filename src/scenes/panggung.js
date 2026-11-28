@@ -2,6 +2,8 @@
 // Tidak muncul di menu anak. Setiap tokoh bisa disentuh untuk mengulang gerakannya.
 import { unit, sky, text } from "../core/ui.js";
 import { rig } from "../core/anim.js";
+import { drawHat } from "../core/hats.js";
+import { params } from "../core/testbot.js";
 
 const MOVES = [
   ["Diam", k => {}],
@@ -28,7 +30,9 @@ export class Panggung extends Phaser.Scene {
     MOVES.forEach(([name, act, every], i) => {
       const x = cw * (i % cols + 0.5), y = U * 6 + ch * (Math.floor(i / cols) + 0.78);
       this.add.ellipse(x, y + U * 0.3, h * 0.5, U * 1.8, 0x000000, 0.15);
-      const k = rig(this, "kid", x, y, h).hitArea();
+      const k = rig(this, params.get("tokoh") === "mars" ? "mars" : "kid", x, y, h).hitArea();
+      // ?topi=semua: setiap tokoh memakai topi berbeda (untuk memeriksa letak topi).
+      if (params.get("topi") === "semua") k.setHat(drawHat(this, i % 8));
       k.fidget = i === 0;
       text(this, x, y + U * 3.5, name, U * 3.6);
       const go = () => act(k);
