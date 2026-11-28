@@ -20,6 +20,7 @@ import { stickerCount } from "../core/stickers.js";
 import { isOpen, starsNeed } from "../core/adventure.js";
 import { isKidHero } from "../core/hero.js";
 import { wearHat } from "../core/hats.js";
+import { tickle } from "../core/tickle.js";
 import { giftCover, lockedTap, unlockHouse, chestButton, hatButton, bossInSky } from "./cityAdventure.js";
 
 const REST_MINUTES = 20;
@@ -148,14 +149,10 @@ export class City extends Phaser.Scene {
     this.mars = mars; this.kid = kid;
     this.hero = isKidHero(this) ? kid : mars;
     wearHat(this, this.hero);
-    mars.on("pointerdown", () => {
-      if (this.walking) return;
-      if (mars.react("happy")){ sfx.meow(); speak(pick(["Halo! Aku Super Mars!", "Meong! Ayo main!", "Aku suka jeruk!"])); kid.lookAt(mars.x); }
-    });
-    kid.on("pointerdown", () => {
-      if (this.walking) return;
-      if (kid.jump(kh * 0.25, { face: "happy" })){ sfx.giggle(); speak(pick(["Halo, Super L!", "Super L hebat!", "Ayo, Super L!"])); mars.lookAt(kid.x); }
-    });
+    // Disentuh: setiap ketukan gerakan berbeda; diketuk cepat berkali-kali jadi pusing lucu.
+    const tm = tickle(this, mars, "mars"), tk = tickle(this, kid, "kid");
+    mars.on("pointerdown", () => { if (!this.walking && tm()) kid.lookAt(mars.x); });
+    kid.on("pointerdown", () => { if (!this.walking && tk()) mars.lookAt(kid.x); });
     // Sesekali mereka menoleh, melompat kecil, atau tempat yang disarankan melambai sendiri.
     this.time.addEvent({ delay: 3500, loop: true, callback: () => {
       if (this.resting || this.walking || this.entering) return;
@@ -170,6 +167,14 @@ export class City extends Phaser.Scene {
       const c = this.marks[this.recIdx];
       c.hop(); burst(this, c.x, c.y - s * 0.6, U, COLOR.kuning, 6);
     }});
+
+    // Rumput dan langit yang kosong juga bereaksi: di rumput tumbuh bunga kecil, di langit memercik bintang.
+    this.flowers = [];
+    this.input.on("pointerdown", (p, objs) => {
+      if (objs.length || this.entering || this.chestOpen || this.resting) return;
+      if (p.y > horizon + U * 8) this.flower(p.x, p.y);
+      else if (p.y > U * 18){ burst(this, p.x, p.y, U, COLOR.kuning, 7); sfx.tick(); }
+    });
 
     // Gelembung main (muncul setelah ketukan pertama).
     this.bubble = this.makeBubble(s, U);
@@ -477,6 +482,29 @@ export class City extends Phaser.Scene {
     this.kid.jump(this.mh * 0.2, { face: "happy", quiet: true });
     burst(this, c.x, c.y - s * 0.4, unit(this).U, COLOR.kuning, 12);
     this.time.delayedCall(480, () => goTo(this, "levels", { mission: m }, c.x, c.y - s * 0.4));
+  }
+
+  // Bunga kecil tumbuh dari rumput di titik sentuhan, bergoyang, lalu (bila sudah banyak) yang tertua layu.
+  flower(x, y){
+    const { U } = unit(this);
+    const f = this.add.container(x, y).setDepth(8 + y / unit(this).H * 2), g = this.add.graphics(), head = this.add.graphics();
+    const col = Phaser.Utils.Array.GetRandom([COLOR.merahMuda, COLOR.kuning, COLOR.ungu, COLOR.oranye, 0x8ED8FF]);
+    g.lineStyle(U * 0.8, COLOR.hijauTua, 1); g.lineBetween(0, 0, 0, -U * 5);
+    g.fillStyle(COLOR.hijauTua, 1); g.fillEllipse(U * 1.4, -U * 2, U * 2.6, U * 1.2);
+    head.y = -U * 5; head.fillStyle(col, 1); head.lineStyle(U * 0.35, COLOR.garis, 1);
+    for (let k = 0; k < 5; k++){ const a = k * Math.PI * 0.4; head.fillCircle(Math.cos(a) * U * 1.5, Math.sin(a) * U * 1.5, U * 1.3); head.strokeCircle(Math.cos(a) * U * 1.5, Math.sin(a) * U * 1.5, U * 1.3); }
+    head.fillStyle(0xFFF4E0, 1); head.fillCircle(0, 0, U * 1); head.strokeCircle(0, 0, U * 1);
+    f.add([g, head]); f.setScale(0.1, 0);
+    this.tweens.add({ targets: f, scaleX: 1, scaleY: 1, duration: 420, ease: "Back.easeOut" });
+    this.tweens.add({ targets: head, angle: 360, duration: 600, ease: "Back.easeOut" });
+    this.tweens.add({ targets: f, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 420 });
+    burst(this, x, y - U * 5, U, col, 5);
+    (this.flowers.length % 2 ? sfx.pop : sfx.chirp)();
+    this.flowers.push(f);
+    if (this.flowers.length > 10){
+      const old = this.flowers.shift();
+      this.tweens.add({ targets: old, scale: 0, alpha: 0, duration: 300, onComplete: () => old.destroy() });
+    }
   }
 
   // Kupu-kupu yang melayang di atas padang. Disentuh: terbang menjauh lalu kembali.

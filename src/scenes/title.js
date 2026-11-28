@@ -1,3 +1,5 @@
+import { tickle } from "../core/tickle.js";
+import { wearHat } from "../core/hats.js";
 import { unit, sky, fit, text, COLOR, onResize, burst } from "../core/ui.js";
 import { unlock, setPrefs, startMusic, speak, sfx } from "../core/audio.js";
 import { data } from "../core/progress.js";
@@ -79,8 +81,16 @@ export class Title extends Phaser.Scene {
       speak(c === kid ? "Super L siap beraksi!" : "Super Mars siap beraksi!");
       return true;
     };
-    mars.on("pointerdown", () => { choose(mars); spin(mars, () => sfx.meow()); });
-    kid.on("pointerdown", () => { choose(kid); spin(kid, () => sfx.giggle()); });
+    // Tokoh yang sudah dipilih: setiap sentuhan gerakan baru (melambai, berjoget, berputar...). Topi hadiah ikut dipakai.
+    const tm = tickle(this, mars, "mars"), tk = tickle(this, kid, "kid");
+    wearHat(this, chosen);
+    const pickOrTickle = (c, other, t, snd) => {
+      this.__partyTap = this.time.now;
+      if (choose(c)){ other.setHat(null); wearHat(this, c); spin(c, snd); }
+      else t();
+    };
+    mars.on("pointerdown", () => pickOrTickle(mars, kid, tm, () => sfx.meow()));
+    kid.on("pointerdown", () => pickOrTickle(kid, mars, tk, () => sfx.giggle()));
 
     const tx = landscape ? W * 0.66 : W * 0.5, ty = landscape ? H * 0.32 : H * 0.18;
     sunburst(this, tx, ty + U * 7, U * (landscape ? 42 : 34), { depth: 1, alpha: 0.32 });
@@ -92,6 +102,16 @@ export class Title extends Phaser.Scene {
       letters.forEach((l, i) => {
         l.x = x + l.width / 2; x += l.width + gap;
         l.setAngle(-4); l.y = y - H * 0.7;
+        // Huruf judul bisa disentuh: melonjak, membesar, berputar, dan berbunyi nada.
+        l.setInteractive({ useHandCursor: true });
+        l.on("pointerdown", () => {
+          this.__partyTap = this.time.now;
+          if (l.__poke) return; l.__poke = true;
+          sfx.count(i + 1 + (d0 > 1000 ? 5 : 0));
+          burst(this, l.x, l.y, U, PARTY[(i + 2) % PARTY.length], 6);
+          this.tweens.add({ targets: l, scale: 1.45, duration: 140, yoyo: true, ease: "Quad.easeOut" });
+          this.tweens.add({ targets: l, rotation: l.rotation + Math.PI * 2, duration: 450, ease: "Back.easeOut", onComplete: () => { l.__poke = false; } });
+        });
         const d = d0 + i * 110;
         this.tweens.add({ targets: l, y, duration: 700, delay: d, ease: "Bounce.easeOut", onStart: () => sfx.count(i + 1 + (d0 ? 5 : 0)),
           onComplete: () => {

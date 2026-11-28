@@ -1550,6 +1550,8 @@ function runQA(game, MISSIONS){
 Object.defineProperties(__exp, { params: { get: () => params, enumerable: true }, UJI: { get: () => UJI, enumerable: true }, setup: { get: () => setup, enumerable: true }, runQA: { get: () => runQA, enumerable: true } });
 },
 "src/scenes/title.js": function(__exp, __req){
+const { tickle } = __req("src/core/tickle.js");
+const { wearHat } = __req("src/core/hats.js");
 const { unit, sky, fit, text, COLOR, onResize, burst } = __req("src/core/ui.js");
 const { unlock, setPrefs, startMusic, speak, sfx } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
@@ -1631,8 +1633,16 @@ class Title extends Phaser.Scene {
       speak(c === kid ? "Super L siap beraksi!" : "Super Mars siap beraksi!");
       return true;
     };
-    mars.on("pointerdown", () => { choose(mars); spin(mars, () => sfx.meow()); });
-    kid.on("pointerdown", () => { choose(kid); spin(kid, () => sfx.giggle()); });
+    // Tokoh yang sudah dipilih: setiap sentuhan gerakan baru (melambai, berjoget, berputar...). Topi hadiah ikut dipakai.
+    const tm = tickle(this, mars, "mars"), tk = tickle(this, kid, "kid");
+    wearHat(this, chosen);
+    const pickOrTickle = (c, other, t, snd) => {
+      this.__partyTap = this.time.now;
+      if (choose(c)){ other.setHat(null); wearHat(this, c); spin(c, snd); }
+      else t();
+    };
+    mars.on("pointerdown", () => pickOrTickle(mars, kid, tm, () => sfx.meow()));
+    kid.on("pointerdown", () => pickOrTickle(kid, mars, tk, () => sfx.giggle()));
 
     const tx = landscape ? W * 0.66 : W * 0.5, ty = landscape ? H * 0.32 : H * 0.18;
     sunburst(this, tx, ty + U * 7, U * (landscape ? 42 : 34), { depth: 1, alpha: 0.32 });
@@ -1644,6 +1654,16 @@ class Title extends Phaser.Scene {
       letters.forEach((l, i) => {
         l.x = x + l.width / 2; x += l.width + gap;
         l.setAngle(-4); l.y = y - H * 0.7;
+        // Huruf judul bisa disentuh: melonjak, membesar, berputar, dan berbunyi nada.
+        l.setInteractive({ useHandCursor: true });
+        l.on("pointerdown", () => {
+          this.__partyTap = this.time.now;
+          if (l.__poke) return; l.__poke = true;
+          sfx.count(i + 1 + (d0 > 1000 ? 5 : 0));
+          burst(this, l.x, l.y, U, PARTY[(i + 2) % PARTY.length], 6);
+          this.tweens.add({ targets: l, scale: 1.45, duration: 140, yoyo: true, ease: "Quad.easeOut" });
+          this.tweens.add({ targets: l, rotation: l.rotation + Math.PI * 2, duration: 450, ease: "Back.easeOut", onComplete: () => { l.__poke = false; } });
+        });
         const d = d0 + i * 110;
         this.tweens.add({ targets: l, y, duration: 700, delay: d, ease: "Bounce.easeOut", onStart: () => sfx.count(i + 1 + (d0 ? 5 : 0)),
           onComplete: () => {
@@ -1709,74 +1729,58 @@ class Title extends Phaser.Scene {
 
 Object.defineProperties(__exp, { Title: { get: () => Title, enumerable: true } });
 },
-"src/core/progress.js": function(__exp, __req){
-// Menyimpan hasil satu ronde: bintang, tingkat kesulitan adaptif, dan jumlah kemenangan.
-const { save, unlockedDecor } = __req("src/core/save.js");
-const { createTracker, record } = __req("src/core/difficulty.js");
-const { stickerCount } = __req("src/core/stickers.js");
-const { recordLevel, unlockedLevel, tierOfLevel, paramsFor } = __req("src/core/levels.js");
+"src/core/tickle.js": function(__exp, __req){
+// Tokoh yang disentuh berkali-kali: setiap ketukan memberi gerakan berbeda (cekikikan melompat, melambai, berjoget,
+// berputar, bersorak). Kalau anak mengetuk sangat cepat berkali-kali, tokohnya pusing lucu, lalu pulih.
+const { sfx, speak, pick } = __req("src/core/audio.js");
+const { sparkle } = __req("src/core/anim.js");
 
-function data(game){ return game.registry.get("save"); }
-
-// result: "win" | "fail" | "ok" (ok = tidak mengubah tingkat). stars: 1 sampai 3.
-function finishRound(game, mission, stars, result){
-  const d = data(game);
-  const L = playLevel(game, mission);
-  const before = unlockedDecor(d.stars), stickersBefore = stickerCount(d.levels);
-  // Anak kecil tidak boleh terjebak: kalau level yang sama belum berhasil dua kali berturut-turut, yang kedua dihitung lulus.
-  const fails = game.registry.get("fails") || {}, key = mission + L;
-  let res = result;
-  if (result === "fail"){ fails[key] = (fails[key] || 0) + 1; if (fails[key] >= 2){ res = "ok"; fails[key] = 0; } }
-  else fails[key] = 0;
-  game.registry.set("fails", fails);
-  const unlocked = recordLevel(d.levels[mission], L, stars, res);
-  // Tingkat ikut level tertinggi yang terbuka (dipakai simpanan lama dan uji).
-  d.tiers[mission] = tierOfLevel(unlockedLevel(d.levels[mission]));
-  d.stars += stars;
-  d.wins[mission] += 1;
-  // Mode Jagoan: catat waktu ronde dan rekor pribadi per level (detik, makin cepat makin baik).
-  const st = game.registry.get("roundStart");
-  game.registry.set("lastRecord", null);
-  if (mode(d) === "jagoan" && st && st.mission === mission && timed(mission)){
-    const secs = Math.max(1, Math.round((Date.now() - st.t) / 1000)), key = mission + L, best = d.best[key] || 0;
-    const record = res !== "fail" && (!best || secs < best);
-    if (record) d.best[key] = secs;
-    game.registry.set("lastRecord", { mission, level: L, secs, best, record });
-  }
-  save(d);
-  return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before,
-    newSticker: stickerCount(d.levels) > stickersBefore ? stickersBefore : -1 };
+function tickle(scene, c, kind = "kid"){
+  let n = 0, taps = [], lastTalk = -1e9, dizzyUntil = 0;
+  const say = line => { if (scene.time.now - lastTalk > 2600){ lastTalk = scene.time.now; speak(line); } };
+  const spin = () => {
+    const s = c.base;
+    sfx.whoosh();
+    scene.tweens.chain({ targets: c, tweens: [
+      { scaleX: -s, duration: 130, ease: "Sine.easeInOut" }, { scaleX: s, duration: 130, ease: "Sine.easeInOut" },
+      { scaleX: -s, duration: 130, ease: "Sine.easeInOut" }, { scaleX: s, duration: 160, ease: "Back.easeOut" }
+    ]});
+    c.jumping = true; c.setFace("happy");
+    const y0 = c.y;
+    scene.tweens.add({ targets: c, y: y0 - c.rigH * 0.16, duration: 275, yoyo: true, ease: "Quad.easeOut",
+      onComplete: () => { c.y = y0; c.jumping = false; c.setFace(c.restFace); } });
+  };
+  const kidMoves = [
+    () => { sfx.giggle(); c.react("happy"); say(pick(["Hihihi!", "Geli!", "Hore!"])); },
+    () => { sfx.chirp(); c.setFace("happy"); c.poseFor("wave", 1300); say(pick(["Halo!", "Hai, teman!"])); scene.time.delayedCall(1300, () => c.active && c.setFace(c.restFace)); },
+    () => { sfx.ding(); c.setFace("happy"); c.discoSide = 1; c.poseFor("disco", 380); scene.time.delayedCall(400, () => { if (!c.active) return; c.discoSide = -1; c.poseFor("disco", 380); }); scene.time.delayedCall(800, () => c.active && c.setFace(c.restFace)); },
+    () => { spin(); say("Wusss!"); },
+    () => { sfx.cheer(); c.setFace("happy"); c.poseFor("cheer", 1100); sparkle(scene, c, 9, true); scene.time.delayedCall(1100, () => c.active && c.setFace(c.restFace)); }
+  ];
+  const marsMoves = [
+    () => { sfx.meow(); c.react("happy"); say(pick(["Meong!", "Halo! Aku Super Mars!"])); },
+    () => { sfx.eek(); c.react("wow"); },
+    () => { spin(); },
+    () => { sfx.meow(); c.wag = 3; c.setFace("happy"); scene.time.delayedCall(1200, () => { if (!c.active) return; c.wag = 1; c.setFace(c.restFace); }); say("Purrr..."); },
+    () => { sfx.cheer(); c.react("win"); }
+  ];
+  const moves = kind === "kid" ? kidMoves : marsMoves;
+  return () => {
+    const now = scene.time.now;
+    if (now < dizzyUntil) return false;
+    taps = taps.filter(t => now - t < 2500); taps.push(now);
+    if (taps.length >= 6){
+      taps = []; dizzyUntil = now + 1400;
+      sfx.dizzy(); c.react("oops"); say(pick(["Pusing! Hihi!", "Wah, pusing!"]));
+      return true;
+    }
+    if (c.jumping) return false;
+    moves[n++ % moves.length]();
+    return true;
+  };
 }
 
-// Level yang sedang dimainkan: yang dipilih di peta level, atau level terbaru yang terbuka.
-function playLevel(game, mission){
-  const p = game.registry.get("play"), d = data(game);
-  const top = unlockedLevel(d.levels[mission]);
-  const L = p && p.mission === mission ? p.level : top;
-  return Math.max(1, Math.min(top, L | 0 || 1));
-}
-
-// Dipanggil di awal setiap misi: tentukan level, tingkat, dan parameternya.
-function setupLevel(scene, mission, TIERS, step){
-  const L = playLevel(scene.game, mission);
-  scene.game.registry.set("play", { mission, level: L });
-  scene.game.registry.set("roundStart", { mission, t: Date.now() });
-  // Mode tantangan dari area orang tua: Kecil memakai aturan dua level lebih mudah, Jagoan dua level lebih sulit.
-  const eff = Math.max(1, Math.min(10, L + MODE_SHIFT[mode(data(scene.game))]));
-  const { tier, P } = paramsFor(TIERS, eff, step);
-  scene.level = L; scene.tier = tier; scene.P = P;
-  return P;
-}
-
-const MODE_SHIFT = { kecil: -2, biasa: 0, jagoan: 2 };
-const mode = d => (d && d.settings && MODE_SHIFT[d.settings.mode] !== undefined) ? d.settings.mode : "biasa";
-const modeOf = game => mode(data(game));
-// Permainan kreatif (mewarnai, menggambar) tidak diberi stopwatch.
-const timed = m => m !== "warna" && m !== "gambar";
-
-function saveNow(game){ save(data(game)); }
-
-Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, playLevel: { get: () => playLevel, enumerable: true }, setupLevel: { get: () => setupLevel, enumerable: true }, MODE_SHIFT: { get: () => MODE_SHIFT, enumerable: true }, mode: { get: () => mode, enumerable: true }, modeOf: { get: () => modeOf, enumerable: true }, timed: { get: () => timed, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
+Object.defineProperties(__exp, { tickle: { get: () => tickle, enumerable: true } });
 },
 "src/core/anim.js": function(__exp, __req){
 // Animasi yang membuat tokoh dan dunia terasa hidup.
@@ -1800,7 +1804,7 @@ const RIGS = {
       { name: "body", key: "marsTorso", px: 100, py: 246 },
       { name: "head", key: "marsHead", px: 100, py: 150 }
     ],
-    hat: { dy: -116, s: 1.15 },
+    hat: { dy: -106, s: 1.15 },
     faces: { idle: "marsHead", blink: "marsHeadBlink", happy: "marsHeadHappy", wow: "marsHeadWow", sleepy: "marsHeadSleepy", oops: "marsHeadWow", no: "marsHeadWow" },
     alias: { mars: "idle", marsHappy: "happy", marsWow: "wow", marsSleepy: "sleepy" }
   },
@@ -1815,7 +1819,7 @@ const RIGS = {
       { name: "body", key: "kidBody", px: 80, py: 206 },
       { name: "head", key: "kidHead", px: 80, py: 128 }
     ],
-    hat: { dy: -112, s: 1 },
+    hat: { dy: -107, s: 1 },
     faces: { idle: "kidHead", blink: "kidHeadBlink", happy: "kidHeadHappy", wow: "kidHeadWow", sleepy: "kidHeadBlink", oops: "kidHeadOops", no: "kidHeadNo" },
     alias: { kid: "idle" }
   }
@@ -2331,6 +2335,208 @@ function wipeIn(scene){
 
 Object.defineProperties(__exp, { rig: { get: () => rig, enumerable: true }, dust: { get: () => dust, enumerable: true }, sparkle: { get: () => sparkle, enumerable: true }, dizzy: { get: () => dizzy, enumerable: true }, sweat: { get: () => sweat, enumerable: true }, impact: { get: () => impact, enumerable: true }, ring: { get: () => ring, enumerable: true }, popNumber: { get: () => popNumber, enumerable: true }, sway: { get: () => sway, enumerable: true }, breathe: { get: () => breathe, enumerable: true }, grass: { get: () => grass, enumerable: true }, bird: { get: () => bird, enumerable: true }, leaves: { get: () => leaves, enumerable: true }, drifting: { get: () => drifting, enumerable: true }, goTo: { get: () => goTo, enumerable: true }, wipeIn: { get: () => wipeIn, enumerable: true } });
 },
+"src/core/hats.js": function(__exp, __req){
+// Topi hadiah dari peti harta. Digambar sendiri dengan Graphics dalam satuan tokoh (tinggi tokoh = 250),
+// titik (0,0) = dasar topi di puncak kepala. Beberapa topi punya bagian yang bergerak (baling-baling, telinga kelinci).
+const { data, saveNow } = __req("src/core/progress.js");
+
+const L = 0x2B2350, W5 = 5;
+const HATS = [
+  { key: "pesta", name: "topi pesta" },
+  { key: "baling", name: "topi baling-baling" },
+  { key: "bunga", name: "mahkota bunga" },
+  { key: "koboi", name: "topi koboi" },
+  { key: "koki", name: "topi koki" },
+  { key: "penyihir", name: "topi penyihir" },
+  { key: "kelinci", name: "telinga kelinci" },
+  { key: "mahkota", name: "mahkota raja", boss: true }
+];
+const CHEST_HATS = HATS.filter(h => !h.boss);
+
+// Topi yang sudah dimiliki: satu dari setiap peti yang dibuka, mahkota dari mengalahkan bos.
+function ownedHats(d){
+  const out = CHEST_HATS.slice(0, Math.min(CHEST_HATS.length, d.chests || 0)).map(h => HATS.indexOf(h));
+  if ((d.boss || 0) > 0) out.push(HATS.findIndex(h => h.boss));
+  return out;
+}
+// Peti ke-n (mulai 1) memberi topi ini; setelah semua topi didapat, peti memberi kilau saja (null).
+const hatFromChest = n => n >= 1 && n <= CHEST_HATS.length ? HATS.indexOf(CHEST_HATS[n - 1]) : null;
+const wornHat = game => { const d = data(game); return d && d.hat > 0 && ownedHats(d).includes(d.hat - 1) ? d.hat - 1 : -1; };
+function setWorn(game, idx){ const d = data(game); d.hat = idx >= 0 ? idx + 1 : 0; saveNow(game); }
+// Ganti ke topi berikutnya yang dimiliki (lalu tanpa topi). Hasil: indeks topi baru atau -1.
+function nextHat(game){
+  const d = data(game), own = ownedHats(d), cur = wornHat(game);
+  const k = own.indexOf(cur), nx = k < 0 ? (own.length ? own[0] : -1) : (k + 1 < own.length ? own[k + 1] : -1);
+  setWorn(game, nx);
+  return nx;
+}
+
+// Membuat gambar topi. Hasilnya Container; .anim(t) dipanggil setiap bingkai untuk bagian yang bergerak.
+function drawHat(scene, idx){
+  const c = scene.add.container(0, 0), g = scene.add.graphics();
+  c.add(g); c.anim = null;
+  const key = HATS[idx] && HATS[idx].key;
+  g.lineStyle(W5, L, 1);
+  if (key === "pesta"){
+    g.fillStyle(0xFF8FB1, 1); g.fillTriangle(-34, 4, 34, 4, 4, -92); g.strokeTriangle(-34, 4, 34, 4, 4, -92);
+    g.fillStyle(0xFFD23F, 1); g.fillTriangle(-21, -30, 23, -30, 12, -56); g.fillTriangle(-30, -6, 31, -6, 25, -18);
+    g.fillStyle(0x5BC0F8, 1); [[-12, -12], [14, -40], [2, -70]].forEach(([x, y]) => g.fillCircle(x, y, 5));
+    const pom = scene.add.circle(4, -96, 12, 0xFFD23F).setStrokeStyle(W5, L); c.add(pom);
+    c.anim = t => { pom.setScale(1 + Math.sin(t * 9) * 0.08); };
+  } else if (key === "baling"){
+    g.fillStyle(0x5BC0F8, 1); g.slice(0, 4, 40, Math.PI, 0, false); g.fillPath();
+    g.beginPath(); g.arc(0, 4, 40, Math.PI, 0, false); g.strokePath(); g.lineBetween(-40, 4, 40, 4);
+    g.fillStyle(0xFFD23F, 1); g.slice(0, 4, 40, Math.PI * 1.33, Math.PI * 1.66, false); g.fillPath();
+    g.fillStyle(0xFF5A5A, 1); g.slice(0, 4, 40, Math.PI, Math.PI * 1.33, false); g.fillPath();
+    g.slice(0, 4, 40, Math.PI * 1.66, Math.PI * 2, false); g.fillPath();
+    g.lineStyle(W5, L, 1); g.beginPath(); g.arc(0, 4, 40, Math.PI, 0, false); g.strokePath();
+    g.fillStyle(L, 1); g.fillRect(-3, -50, 6, 16);
+    const prop = scene.add.graphics(); prop.y = -52; c.add(prop);
+    prop.fillStyle(0xFF8A1F, 1); prop.lineStyle(4, L, 1);
+    prop.fillEllipse(-26, 0, 50, 13); prop.strokeEllipse(-26, 0, 50, 13); prop.fillEllipse(26, 0, 50, 13); prop.strokeEllipse(26, 0, 50, 13);
+    prop.fillStyle(0xFFD23F, 1); prop.fillCircle(0, 0, 7); prop.strokeCircle(0, 0, 7);
+    c.anim = t => { prop.scaleX = Math.cos(t * 16); };
+  } else if (key === "bunga"){
+    g.lineStyle(7, 0x4FA84A, 1); g.beginPath(); g.arc(0, 30, 52, Math.PI * 1.12, Math.PI * 1.88, false); g.strokePath();
+    const cols = [0xFF8FB1, 0xFFD23F, 0xA879F0, 0xFF8A1F, 0x5BC0F8];
+    const fl = [];
+    cols.forEach((col, k) => {
+      const a = Math.PI * (1.16 + k * 0.17), x = Math.cos(a) * 52, y = 30 + Math.sin(a) * 52;
+      const f = scene.add.container(x, y), fg = scene.add.graphics();
+      fg.fillStyle(col, 1); fg.lineStyle(3.5, L, 1);
+      for (let p = 0; p < 5; p++){ const q = p * Math.PI * 0.4; fg.fillCircle(Math.cos(q) * 9, Math.sin(q) * 9, 8); fg.strokeCircle(Math.cos(q) * 9, Math.sin(q) * 9, 8); }
+      fg.fillStyle(0xFFF4E0, 1); fg.fillCircle(0, 0, 7); fg.strokeCircle(0, 0, 7);
+      f.add(fg); c.add(f); fl.push(f);
+    });
+    c.anim = t => fl.forEach((f, k) => { f.angle = Math.sin(t * 2.2 + k) * 14; });
+  } else if (key === "koboi"){
+    g.fillStyle(0xB5703A, 1); g.fillEllipse(0, 0, 130, 26); g.strokeEllipse(0, 0, 130, 26);
+    g.fillRoundedRect(-34, -52, 68, 54, 18); g.strokeRoundedRect(-34, -52, 68, 54, 18);
+    g.fillStyle(0xFF5A5A, 1); g.fillRect(-34, -14, 68, 11); g.lineBetween(-34, -14, 34, -14); g.lineBetween(-34, -3, 34, -3);
+    const st = scene.add.star(0, -30, 5, 6, 13, 0xFFD23F).setStrokeStyle(3, L); c.add(st);
+    c.anim = t => { st.angle = Math.sin(t * 3) * 12; };
+  } else if (key === "koki"){
+    g.fillStyle(0xffffff, 1);
+    [[-24, -46, 26], [24, -46, 26], [0, -64, 30]].forEach(([x, y, r]) => { g.fillCircle(x, y, r); g.strokeCircle(x, y, r); });
+    g.fillRect(-36, -40, 72, 44); g.strokeRect(-36, -40, 72, 44);
+    g.fillStyle(0xffffff, 1); [[-24, -46, 22], [24, -46, 22], [0, -62, 26]].forEach(([x, y, r]) => g.fillCircle(x, y, r));
+    g.lineStyle(3, 0xC9CFDA, 1); g.lineBetween(-14, -30, -14, 0); g.lineBetween(14, -30, 14, 0);
+    c.anim = t => { g.scaleY = 1 + Math.sin(t * 4) * 0.04; };
+  } else if (key === "penyihir"){
+    g.fillStyle(0xA879F0, 1); g.fillEllipse(0, 0, 120, 24); g.strokeEllipse(0, 0, 120, 24);
+    g.fillTriangle(-38, -2, 38, -2, 18, -110); g.strokeTriangle(-38, -2, 38, -2, 18, -110);
+    g.fillStyle(0xFFD23F, 1); g.fillRect(-36, -18, 70, 12); g.strokeRect(-36, -18, 70, 12);
+    const s1 = scene.add.star(2, -52, 5, 5, 11, 0xFFD23F).setStrokeStyle(3, L), s2 = scene.add.star(16, -82, 5, 3, 7, 0xffffff).setStrokeStyle(2.5, L);
+    c.add([s1, s2]);
+    c.anim = t => { s1.setScale(1 + Math.sin(t * 5) * 0.2); s2.setAlpha(0.6 + Math.sin(t * 7) * 0.4); };
+  } else if (key === "kelinci"){
+    const ear = side => {
+      const e = scene.add.container(side * 22, 4), eg = scene.add.graphics();
+      eg.fillStyle(0xffffff, 1); eg.lineStyle(W5, L, 1); eg.fillEllipse(0, -46, 30, 92); eg.strokeEllipse(0, -46, 30, 92);
+      eg.fillStyle(0xFF8FB1, 1); eg.fillEllipse(0, -46, 14, 66);
+      e.add(eg); c.add(e); return e;
+    };
+    const a = ear(-1), b = ear(1);
+    g.fillStyle(0xFF8FB1, 1); g.fillRoundedRect(-44, -4, 88, 12, 6); g.strokeRoundedRect(-44, -4, 88, 12, 6);
+    c.bringToTop(g);
+    c.anim = t => { a.angle = -10 + Math.sin(t * 3.4) * 9; b.angle = 10 + Math.sin(t * 3.4 + 1.3) * 9; };
+  } else if (key === "mahkota"){
+    g.fillStyle(0xFFD23F, 1);
+    g.beginPath(); g.moveTo(-40, 4); g.lineTo(-44, -44); g.lineTo(-22, -20); g.lineTo(0, -56); g.lineTo(22, -20); g.lineTo(44, -44); g.lineTo(40, 4); g.closePath(); g.fillPath(); g.strokePath();
+    g.fillStyle(0xFF5A5A, 1); g.fillCircle(0, -14, 8); g.strokeCircle(0, -14, 8);
+    g.fillStyle(0x5BC0F8, 1); g.fillCircle(-26, -6, 6); g.fillCircle(26, -6, 6);
+    const shine = scene.add.star(-30, -36, 4, 2, 9, 0xffffff); c.add(shine);
+    c.anim = t => { const k = (t * 0.7) % 1; shine.setAlpha(k < 0.3 ? Math.sin(k / 0.3 * Math.PI) : 0); shine.angle = t * 90; };
+  }
+  return c;
+}
+
+// Topi kecil sebagai ikon tombol (ukuran h piksel).
+function hatIcon(scene, idx, h){
+  const c = drawHat(scene, idx); c.setScale(h / 120);
+  const tick = (time) => { if (c.active && c.anim) c.anim(time / 1000); };
+  scene.events.on("update", tick); c.once("destroy", () => scene.events.off("update", tick));
+  return c;
+}
+
+// Pasang topi yang sedang dipakai ke tokoh pahlawan (kalau ada).
+function wearHat(scene, c){
+  const i = wornHat(scene.game);
+  c.setHat(i >= 0 ? drawHat(scene, i) : null);
+  return i;
+}
+
+Object.defineProperties(__exp, { HATS: { get: () => HATS, enumerable: true }, ownedHats: { get: () => ownedHats, enumerable: true }, hatFromChest: { get: () => hatFromChest, enumerable: true }, wornHat: { get: () => wornHat, enumerable: true }, setWorn: { get: () => setWorn, enumerable: true }, nextHat: { get: () => nextHat, enumerable: true }, drawHat: { get: () => drawHat, enumerable: true }, hatIcon: { get: () => hatIcon, enumerable: true }, wearHat: { get: () => wearHat, enumerable: true } });
+},
+"src/core/progress.js": function(__exp, __req){
+// Menyimpan hasil satu ronde: bintang, tingkat kesulitan adaptif, dan jumlah kemenangan.
+const { save, unlockedDecor } = __req("src/core/save.js");
+const { createTracker, record } = __req("src/core/difficulty.js");
+const { stickerCount } = __req("src/core/stickers.js");
+const { recordLevel, unlockedLevel, tierOfLevel, paramsFor } = __req("src/core/levels.js");
+
+function data(game){ return game.registry.get("save"); }
+
+// result: "win" | "fail" | "ok" (ok = tidak mengubah tingkat). stars: 1 sampai 3.
+function finishRound(game, mission, stars, result){
+  const d = data(game);
+  const L = playLevel(game, mission);
+  const before = unlockedDecor(d.stars), stickersBefore = stickerCount(d.levels);
+  // Anak kecil tidak boleh terjebak: kalau level yang sama belum berhasil dua kali berturut-turut, yang kedua dihitung lulus.
+  const fails = game.registry.get("fails") || {}, key = mission + L;
+  let res = result;
+  if (result === "fail"){ fails[key] = (fails[key] || 0) + 1; if (fails[key] >= 2){ res = "ok"; fails[key] = 0; } }
+  else fails[key] = 0;
+  game.registry.set("fails", fails);
+  const unlocked = recordLevel(d.levels[mission], L, stars, res);
+  // Tingkat ikut level tertinggi yang terbuka (dipakai simpanan lama dan uji).
+  d.tiers[mission] = tierOfLevel(unlockedLevel(d.levels[mission]));
+  d.stars += stars;
+  d.wins[mission] += 1;
+  // Mode Jagoan: catat waktu ronde dan rekor pribadi per level (detik, makin cepat makin baik).
+  const st = game.registry.get("roundStart");
+  game.registry.set("lastRecord", null);
+  if (mode(d) === "jagoan" && st && st.mission === mission && timed(mission)){
+    const secs = Math.max(1, Math.round((Date.now() - st.t) / 1000)), key = mission + L, best = d.best[key] || 0;
+    const record = res !== "fail" && (!best || secs < best);
+    if (record) d.best[key] = secs;
+    game.registry.set("lastRecord", { mission, level: L, secs, best, record });
+  }
+  save(d);
+  return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before,
+    newSticker: stickerCount(d.levels) > stickersBefore ? stickersBefore : -1 };
+}
+
+// Level yang sedang dimainkan: yang dipilih di peta level, atau level terbaru yang terbuka.
+function playLevel(game, mission){
+  const p = game.registry.get("play"), d = data(game);
+  const top = unlockedLevel(d.levels[mission]);
+  const L = p && p.mission === mission ? p.level : top;
+  return Math.max(1, Math.min(top, L | 0 || 1));
+}
+
+// Dipanggil di awal setiap misi: tentukan level, tingkat, dan parameternya.
+function setupLevel(scene, mission, TIERS, step){
+  const L = playLevel(scene.game, mission);
+  scene.game.registry.set("play", { mission, level: L });
+  scene.game.registry.set("roundStart", { mission, t: Date.now() });
+  // Mode tantangan dari area orang tua: Kecil memakai aturan dua level lebih mudah, Jagoan dua level lebih sulit.
+  const eff = Math.max(1, Math.min(10, L + MODE_SHIFT[mode(data(scene.game))]));
+  const { tier, P } = paramsFor(TIERS, eff, step);
+  scene.level = L; scene.tier = tier; scene.P = P;
+  return P;
+}
+
+const MODE_SHIFT = { kecil: -2, biasa: 0, jagoan: 2 };
+const mode = d => (d && d.settings && MODE_SHIFT[d.settings.mode] !== undefined) ? d.settings.mode : "biasa";
+const modeOf = game => mode(data(game));
+// Permainan kreatif (mewarnai, menggambar) tidak diberi stopwatch.
+const timed = m => m !== "warna" && m !== "gambar";
+
+function saveNow(game){ save(data(game)); }
+
+Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, playLevel: { get: () => playLevel, enumerable: true }, setupLevel: { get: () => setupLevel, enumerable: true }, MODE_SHIFT: { get: () => MODE_SHIFT, enumerable: true }, mode: { get: () => mode, enumerable: true }, modeOf: { get: () => modeOf, enumerable: true }, timed: { get: () => timed, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
+},
 "src/core/hero.js": function(__exp, __req){
 // Jagoan yang dimainkan anak: Super Mars (kucing) atau Super L. Dipilih di Home, tersimpan di perangkat.
 // Misi aksi memakai heroType untuk tokoh utama dan buddyType untuk teman yang menyemangati.
@@ -2732,6 +2938,7 @@ const { stickerCount } = __req("src/core/stickers.js");
 const { isOpen, starsNeed } = __req("src/core/adventure.js");
 const { isKidHero } = __req("src/core/hero.js");
 const { wearHat } = __req("src/core/hats.js");
+const { tickle } = __req("src/core/tickle.js");
 const { giftCover, lockedTap, unlockHouse, chestButton, hatButton, bossInSky } = __req("src/scenes/cityAdventure.js");
 
 const REST_MINUTES = 20;
@@ -2860,14 +3067,10 @@ class City extends Phaser.Scene {
     this.mars = mars; this.kid = kid;
     this.hero = isKidHero(this) ? kid : mars;
     wearHat(this, this.hero);
-    mars.on("pointerdown", () => {
-      if (this.walking) return;
-      if (mars.react("happy")){ sfx.meow(); speak(pick(["Halo! Aku Super Mars!", "Meong! Ayo main!", "Aku suka jeruk!"])); kid.lookAt(mars.x); }
-    });
-    kid.on("pointerdown", () => {
-      if (this.walking) return;
-      if (kid.jump(kh * 0.25, { face: "happy" })){ sfx.giggle(); speak(pick(["Halo, Super L!", "Super L hebat!", "Ayo, Super L!"])); mars.lookAt(kid.x); }
-    });
+    // Disentuh: setiap ketukan gerakan berbeda; diketuk cepat berkali-kali jadi pusing lucu.
+    const tm = tickle(this, mars, "mars"), tk = tickle(this, kid, "kid");
+    mars.on("pointerdown", () => { if (!this.walking && tm()) kid.lookAt(mars.x); });
+    kid.on("pointerdown", () => { if (!this.walking && tk()) mars.lookAt(kid.x); });
     // Sesekali mereka menoleh, melompat kecil, atau tempat yang disarankan melambai sendiri.
     this.time.addEvent({ delay: 3500, loop: true, callback: () => {
       if (this.resting || this.walking || this.entering) return;
@@ -2882,6 +3085,14 @@ class City extends Phaser.Scene {
       const c = this.marks[this.recIdx];
       c.hop(); burst(this, c.x, c.y - s * 0.6, U, COLOR.kuning, 6);
     }});
+
+    // Rumput dan langit yang kosong juga bereaksi: di rumput tumbuh bunga kecil, di langit memercik bintang.
+    this.flowers = [];
+    this.input.on("pointerdown", (p, objs) => {
+      if (objs.length || this.entering || this.chestOpen || this.resting) return;
+      if (p.y > horizon + U * 8) this.flower(p.x, p.y);
+      else if (p.y > U * 18){ burst(this, p.x, p.y, U, COLOR.kuning, 7); sfx.tick(); }
+    });
 
     // Gelembung main (muncul setelah ketukan pertama).
     this.bubble = this.makeBubble(s, U);
@@ -3189,6 +3400,29 @@ class City extends Phaser.Scene {
     this.kid.jump(this.mh * 0.2, { face: "happy", quiet: true });
     burst(this, c.x, c.y - s * 0.4, unit(this).U, COLOR.kuning, 12);
     this.time.delayedCall(480, () => goTo(this, "levels", { mission: m }, c.x, c.y - s * 0.4));
+  }
+
+  // Bunga kecil tumbuh dari rumput di titik sentuhan, bergoyang, lalu (bila sudah banyak) yang tertua layu.
+  flower(x, y){
+    const { U } = unit(this);
+    const f = this.add.container(x, y).setDepth(8 + y / unit(this).H * 2), g = this.add.graphics(), head = this.add.graphics();
+    const col = Phaser.Utils.Array.GetRandom([COLOR.merahMuda, COLOR.kuning, COLOR.ungu, COLOR.oranye, 0x8ED8FF]);
+    g.lineStyle(U * 0.8, COLOR.hijauTua, 1); g.lineBetween(0, 0, 0, -U * 5);
+    g.fillStyle(COLOR.hijauTua, 1); g.fillEllipse(U * 1.4, -U * 2, U * 2.6, U * 1.2);
+    head.y = -U * 5; head.fillStyle(col, 1); head.lineStyle(U * 0.35, COLOR.garis, 1);
+    for (let k = 0; k < 5; k++){ const a = k * Math.PI * 0.4; head.fillCircle(Math.cos(a) * U * 1.5, Math.sin(a) * U * 1.5, U * 1.3); head.strokeCircle(Math.cos(a) * U * 1.5, Math.sin(a) * U * 1.5, U * 1.3); }
+    head.fillStyle(0xFFF4E0, 1); head.fillCircle(0, 0, U * 1); head.strokeCircle(0, 0, U * 1);
+    f.add([g, head]); f.setScale(0.1, 0);
+    this.tweens.add({ targets: f, scaleX: 1, scaleY: 1, duration: 420, ease: "Back.easeOut" });
+    this.tweens.add({ targets: head, angle: 360, duration: 600, ease: "Back.easeOut" });
+    this.tweens.add({ targets: f, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 420 });
+    burst(this, x, y - U * 5, U, col, 5);
+    (this.flowers.length % 2 ? sfx.pop : sfx.chirp)();
+    this.flowers.push(f);
+    if (this.flowers.length > 10){
+      const old = this.flowers.shift();
+      this.tweens.add({ targets: old, scale: 0, alpha: 0, duration: 300, onComplete: () => old.destroy() });
+    }
   }
 
   // Kupu-kupu yang melayang di atas padang. Disentuh: terbang menjauh lalu kembali.
@@ -4106,139 +4340,6 @@ const bossReady = d => d.stars >= bossNeed(d);
 
 Object.defineProperties(__exp, { OPEN_START: { get: () => OPEN_START, enumerable: true }, CHEST_EVERY: { get: () => CHEST_EVERY, enumerable: true }, BOSS_FIRST: { get: () => BOSS_FIRST, enumerable: true }, played: { get: () => played, enumerable: true }, openCount: { get: () => openCount, enumerable: true }, isOpen: { get: () => isOpen, enumerable: true }, starsNeed: { get: () => starsNeed, enumerable: true }, openSet: { get: () => openSet, enumerable: true }, chestsEarned: { get: () => chestsEarned, enumerable: true }, chestsReady: { get: () => chestsReady, enumerable: true }, chestProgress: { get: () => chestProgress, enumerable: true }, bossNeed: { get: () => bossNeed, enumerable: true }, bossReady: { get: () => bossReady, enumerable: true } });
 },
-"src/core/hats.js": function(__exp, __req){
-// Topi hadiah dari peti harta. Digambar sendiri dengan Graphics dalam satuan tokoh (tinggi tokoh = 250),
-// titik (0,0) = dasar topi di puncak kepala. Beberapa topi punya bagian yang bergerak (baling-baling, telinga kelinci).
-const { data, saveNow } = __req("src/core/progress.js");
-
-const L = 0x2B2350, W5 = 5;
-const HATS = [
-  { key: "pesta", name: "topi pesta" },
-  { key: "baling", name: "topi baling-baling" },
-  { key: "bunga", name: "mahkota bunga" },
-  { key: "koboi", name: "topi koboi" },
-  { key: "koki", name: "topi koki" },
-  { key: "penyihir", name: "topi penyihir" },
-  { key: "kelinci", name: "telinga kelinci" },
-  { key: "mahkota", name: "mahkota raja", boss: true }
-];
-const CHEST_HATS = HATS.filter(h => !h.boss);
-
-// Topi yang sudah dimiliki: satu dari setiap peti yang dibuka, mahkota dari mengalahkan bos.
-function ownedHats(d){
-  const out = CHEST_HATS.slice(0, Math.min(CHEST_HATS.length, d.chests || 0)).map(h => HATS.indexOf(h));
-  if ((d.boss || 0) > 0) out.push(HATS.findIndex(h => h.boss));
-  return out;
-}
-// Peti ke-n (mulai 1) memberi topi ini; setelah semua topi didapat, peti memberi kilau saja (null).
-const hatFromChest = n => n >= 1 && n <= CHEST_HATS.length ? HATS.indexOf(CHEST_HATS[n - 1]) : null;
-const wornHat = game => { const d = data(game); return d && d.hat > 0 && ownedHats(d).includes(d.hat - 1) ? d.hat - 1 : -1; };
-function setWorn(game, idx){ const d = data(game); d.hat = idx >= 0 ? idx + 1 : 0; saveNow(game); }
-// Ganti ke topi berikutnya yang dimiliki (lalu tanpa topi). Hasil: indeks topi baru atau -1.
-function nextHat(game){
-  const d = data(game), own = ownedHats(d), cur = wornHat(game);
-  const k = own.indexOf(cur), nx = k < 0 ? (own.length ? own[0] : -1) : (k + 1 < own.length ? own[k + 1] : -1);
-  setWorn(game, nx);
-  return nx;
-}
-
-// Membuat gambar topi. Hasilnya Container; .anim(t) dipanggil setiap bingkai untuk bagian yang bergerak.
-function drawHat(scene, idx){
-  const c = scene.add.container(0, 0), g = scene.add.graphics();
-  c.add(g); c.anim = null;
-  const key = HATS[idx] && HATS[idx].key;
-  g.lineStyle(W5, L, 1);
-  if (key === "pesta"){
-    g.fillStyle(0xFF8FB1, 1); g.fillTriangle(-34, 4, 34, 4, 4, -92); g.strokeTriangle(-34, 4, 34, 4, 4, -92);
-    g.fillStyle(0xFFD23F, 1); g.fillTriangle(-21, -30, 23, -30, 12, -56); g.fillTriangle(-30, -6, 31, -6, 25, -18);
-    g.fillStyle(0x5BC0F8, 1); [[-12, -12], [14, -40], [2, -70]].forEach(([x, y]) => g.fillCircle(x, y, 5));
-    const pom = scene.add.circle(4, -96, 12, 0xFFD23F).setStrokeStyle(W5, L); c.add(pom);
-    c.anim = t => { pom.setScale(1 + Math.sin(t * 9) * 0.08); };
-  } else if (key === "baling"){
-    g.fillStyle(0x5BC0F8, 1); g.slice(0, 4, 40, Math.PI, 0, false); g.fillPath();
-    g.beginPath(); g.arc(0, 4, 40, Math.PI, 0, false); g.strokePath(); g.lineBetween(-40, 4, 40, 4);
-    g.fillStyle(0xFFD23F, 1); g.slice(0, 4, 40, Math.PI * 1.33, Math.PI * 1.66, false); g.fillPath();
-    g.fillStyle(0xFF5A5A, 1); g.slice(0, 4, 40, Math.PI, Math.PI * 1.33, false); g.fillPath();
-    g.slice(0, 4, 40, Math.PI * 1.66, Math.PI * 2, false); g.fillPath();
-    g.lineStyle(W5, L, 1); g.beginPath(); g.arc(0, 4, 40, Math.PI, 0, false); g.strokePath();
-    g.fillStyle(L, 1); g.fillRect(-3, -50, 6, 16);
-    const prop = scene.add.graphics(); prop.y = -52; c.add(prop);
-    prop.fillStyle(0xFF8A1F, 1); prop.lineStyle(4, L, 1);
-    prop.fillEllipse(-26, 0, 50, 13); prop.strokeEllipse(-26, 0, 50, 13); prop.fillEllipse(26, 0, 50, 13); prop.strokeEllipse(26, 0, 50, 13);
-    prop.fillStyle(0xFFD23F, 1); prop.fillCircle(0, 0, 7); prop.strokeCircle(0, 0, 7);
-    c.anim = t => { prop.scaleX = Math.cos(t * 16); };
-  } else if (key === "bunga"){
-    g.lineStyle(7, 0x4FA84A, 1); g.beginPath(); g.arc(0, 30, 52, Math.PI * 1.12, Math.PI * 1.88, false); g.strokePath();
-    const cols = [0xFF8FB1, 0xFFD23F, 0xA879F0, 0xFF8A1F, 0x5BC0F8];
-    const fl = [];
-    cols.forEach((col, k) => {
-      const a = Math.PI * (1.16 + k * 0.17), x = Math.cos(a) * 52, y = 30 + Math.sin(a) * 52;
-      const f = scene.add.container(x, y), fg = scene.add.graphics();
-      fg.fillStyle(col, 1); fg.lineStyle(3.5, L, 1);
-      for (let p = 0; p < 5; p++){ const q = p * Math.PI * 0.4; fg.fillCircle(Math.cos(q) * 9, Math.sin(q) * 9, 8); fg.strokeCircle(Math.cos(q) * 9, Math.sin(q) * 9, 8); }
-      fg.fillStyle(0xFFF4E0, 1); fg.fillCircle(0, 0, 7); fg.strokeCircle(0, 0, 7);
-      f.add(fg); c.add(f); fl.push(f);
-    });
-    c.anim = t => fl.forEach((f, k) => { f.angle = Math.sin(t * 2.2 + k) * 14; });
-  } else if (key === "koboi"){
-    g.fillStyle(0xB5703A, 1); g.fillEllipse(0, 0, 130, 26); g.strokeEllipse(0, 0, 130, 26);
-    g.fillRoundedRect(-34, -52, 68, 54, 18); g.strokeRoundedRect(-34, -52, 68, 54, 18);
-    g.fillStyle(0xFF5A5A, 1); g.fillRect(-34, -14, 68, 11); g.lineBetween(-34, -14, 34, -14); g.lineBetween(-34, -3, 34, -3);
-    const st = scene.add.star(0, -30, 5, 6, 13, 0xFFD23F).setStrokeStyle(3, L); c.add(st);
-    c.anim = t => { st.angle = Math.sin(t * 3) * 12; };
-  } else if (key === "koki"){
-    g.fillStyle(0xffffff, 1);
-    [[-24, -46, 26], [24, -46, 26], [0, -64, 30]].forEach(([x, y, r]) => { g.fillCircle(x, y, r); g.strokeCircle(x, y, r); });
-    g.fillRect(-36, -40, 72, 44); g.strokeRect(-36, -40, 72, 44);
-    g.fillStyle(0xffffff, 1); [[-24, -46, 22], [24, -46, 22], [0, -62, 26]].forEach(([x, y, r]) => g.fillCircle(x, y, r));
-    g.lineStyle(3, 0xC9CFDA, 1); g.lineBetween(-14, -30, -14, 0); g.lineBetween(14, -30, 14, 0);
-    c.anim = t => { g.scaleY = 1 + Math.sin(t * 4) * 0.04; };
-  } else if (key === "penyihir"){
-    g.fillStyle(0xA879F0, 1); g.fillEllipse(0, 0, 120, 24); g.strokeEllipse(0, 0, 120, 24);
-    g.fillTriangle(-38, -2, 38, -2, 18, -110); g.strokeTriangle(-38, -2, 38, -2, 18, -110);
-    g.fillStyle(0xFFD23F, 1); g.fillRect(-36, -18, 70, 12); g.strokeRect(-36, -18, 70, 12);
-    const s1 = scene.add.star(2, -52, 5, 5, 11, 0xFFD23F).setStrokeStyle(3, L), s2 = scene.add.star(16, -82, 5, 3, 7, 0xffffff).setStrokeStyle(2.5, L);
-    c.add([s1, s2]);
-    c.anim = t => { s1.setScale(1 + Math.sin(t * 5) * 0.2); s2.setAlpha(0.6 + Math.sin(t * 7) * 0.4); };
-  } else if (key === "kelinci"){
-    const ear = side => {
-      const e = scene.add.container(side * 22, 4), eg = scene.add.graphics();
-      eg.fillStyle(0xffffff, 1); eg.lineStyle(W5, L, 1); eg.fillEllipse(0, -46, 30, 92); eg.strokeEllipse(0, -46, 30, 92);
-      eg.fillStyle(0xFF8FB1, 1); eg.fillEllipse(0, -46, 14, 66);
-      e.add(eg); c.add(e); return e;
-    };
-    const a = ear(-1), b = ear(1);
-    g.fillStyle(0xFF8FB1, 1); g.fillRoundedRect(-44, -4, 88, 12, 6); g.strokeRoundedRect(-44, -4, 88, 12, 6);
-    c.bringToTop(g);
-    c.anim = t => { a.angle = -10 + Math.sin(t * 3.4) * 9; b.angle = 10 + Math.sin(t * 3.4 + 1.3) * 9; };
-  } else if (key === "mahkota"){
-    g.fillStyle(0xFFD23F, 1);
-    g.beginPath(); g.moveTo(-40, 4); g.lineTo(-44, -44); g.lineTo(-22, -20); g.lineTo(0, -56); g.lineTo(22, -20); g.lineTo(44, -44); g.lineTo(40, 4); g.closePath(); g.fillPath(); g.strokePath();
-    g.fillStyle(0xFF5A5A, 1); g.fillCircle(0, -14, 8); g.strokeCircle(0, -14, 8);
-    g.fillStyle(0x5BC0F8, 1); g.fillCircle(-26, -6, 6); g.fillCircle(26, -6, 6);
-    const shine = scene.add.star(-30, -36, 4, 2, 9, 0xffffff); c.add(shine);
-    c.anim = t => { const k = (t * 0.7) % 1; shine.setAlpha(k < 0.3 ? Math.sin(k / 0.3 * Math.PI) : 0); shine.angle = t * 90; };
-  }
-  return c;
-}
-
-// Topi kecil sebagai ikon tombol (ukuran h piksel).
-function hatIcon(scene, idx, h){
-  const c = drawHat(scene, idx); c.setScale(h / 120);
-  const tick = (time) => { if (c.active && c.anim) c.anim(time / 1000); };
-  scene.events.on("update", tick); c.once("destroy", () => scene.events.off("update", tick));
-  return c;
-}
-
-// Pasang topi yang sedang dipakai ke tokoh pahlawan (kalau ada).
-function wearHat(scene, c){
-  const i = wornHat(scene.game);
-  c.setHat(i >= 0 ? drawHat(scene, i) : null);
-  return i;
-}
-
-Object.defineProperties(__exp, { HATS: { get: () => HATS, enumerable: true }, ownedHats: { get: () => ownedHats, enumerable: true }, hatFromChest: { get: () => hatFromChest, enumerable: true }, wornHat: { get: () => wornHat, enumerable: true }, setWorn: { get: () => setWorn, enumerable: true }, nextHat: { get: () => nextHat, enumerable: true }, drawHat: { get: () => drawHat, enumerable: true }, hatIcon: { get: () => hatIcon, enumerable: true }, wearHat: { get: () => wearHat, enumerable: true } });
-},
 "src/scenes/cityAdventure.js": function(__exp, __req){
 // Bagian petualangan di Kota Jeruk: kado yang menutup tempat bermain yang belum terbuka, animasi membuka tempat baru,
 // peti harta berisi topi, tombol ganti topi, dan Awan Cemberut (bos mini) di langit.
@@ -4707,8 +4808,9 @@ class Bos extends Phaser.Scene {
   paintSky(t){
     const { W, H } = unit(this), g = this.skyG;
     g.clear();
-    g.fillGradientStyle(lerpCol(0x6F7A9E, 0x8ED8FF, t), lerpCol(0x6F7A9E, 0x8ED8FF, t), lerpCol(0xC5CCDC, 0xFFF4E0, t), lerpCol(0xC5CCDC, 0xFFF4E0, t), 1);
-    g.fillRect(0, 0, W, H);
+    // Pita-pita warna (gradasi buatan sendiri, supaya juga tampil di HP yang memakai kanvas biasa).
+    const top = lerpCol(0x6F7A9E, 0x8ED8FF, t), bot = lerpCol(0xC5CCDC, 0xFFF4E0, t), n = 16;
+    for (let i = 0; i < n; i++){ g.fillStyle(lerpCol(top, bot, i / (n - 1)), 1); g.fillRect(0, H * i / n, W, H / n + 1); }
   }
 
   drawMeter(){
@@ -4731,10 +4833,11 @@ class Bos extends Phaser.Scene {
     const c = this.cloud;
     if (!this.done){
       const sp = 0.55 + this.lvl * 0.08 + (this.hits / this.maxHp) * 0.35;
-      c.x = W / 2 + Math.sin(this.t * sp) * (W / 2 - this.S * 0.55) + (this.angry > 0 ? Math.sin(this.t * 60) * U * 1.2 : 0);
+      c.x = W / 2 + Math.sin(this.t * sp) * (W / 2 - this.S * 0.64) + (this.angry > 0 ? Math.sin(this.t * 60) * U * 1.2 : 0);
       c.y = this.cloudY + Math.sin(this.t * 1.7) * U * 2.5;
       c.angle = Math.sin(this.t * sp) * -4;
       if (this.angry > 0) this.angry -= dt;
+      if (this.hand) this.hand.setPosition(c.x + U * 4, c.y + U * 4);
     }
     // Tetes hujan jatuh; yang mengenai pahlawan membuatnya basah, yang jatuh ke tanah menumbuhkan bunga kecil.
     const hero = this.hero, top = hero.y - hero.rigH * 0.85;

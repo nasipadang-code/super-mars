@@ -130,8 +130,9 @@ export class Bos extends Phaser.Scene {
   paintSky(t){
     const { W, H } = unit(this), g = this.skyG;
     g.clear();
-    g.fillGradientStyle(lerpCol(0x6F7A9E, 0x8ED8FF, t), lerpCol(0x6F7A9E, 0x8ED8FF, t), lerpCol(0xC5CCDC, 0xFFF4E0, t), lerpCol(0xC5CCDC, 0xFFF4E0, t), 1);
-    g.fillRect(0, 0, W, H);
+    // Pita-pita warna (gradasi buatan sendiri, supaya juga tampil di HP yang memakai kanvas biasa).
+    const top = lerpCol(0x6F7A9E, 0x8ED8FF, t), bot = lerpCol(0xC5CCDC, 0xFFF4E0, t), n = 16;
+    for (let i = 0; i < n; i++){ g.fillStyle(lerpCol(top, bot, i / (n - 1)), 1); g.fillRect(0, H * i / n, W, H / n + 1); }
   }
 
   drawMeter(){
@@ -154,10 +155,11 @@ export class Bos extends Phaser.Scene {
     const c = this.cloud;
     if (!this.done){
       const sp = 0.55 + this.lvl * 0.08 + (this.hits / this.maxHp) * 0.35;
-      c.x = W / 2 + Math.sin(this.t * sp) * (W / 2 - this.S * 0.55) + (this.angry > 0 ? Math.sin(this.t * 60) * U * 1.2 : 0);
+      c.x = W / 2 + Math.sin(this.t * sp) * (W / 2 - this.S * 0.64) + (this.angry > 0 ? Math.sin(this.t * 60) * U * 1.2 : 0);
       c.y = this.cloudY + Math.sin(this.t * 1.7) * U * 2.5;
       c.angle = Math.sin(this.t * sp) * -4;
       if (this.angry > 0) this.angry -= dt;
+      if (this.hand) this.hand.setPosition(c.x + U * 4, c.y + U * 4);
     }
     // Tetes hujan jatuh; yang mengenai pahlawan membuatnya basah, yang jatuh ke tanah menumbuhkan bunga kecil.
     const hero = this.hero, top = hero.y - hero.rigH * 0.85;
