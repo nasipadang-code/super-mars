@@ -53,10 +53,29 @@ export class Celebrate extends Phaser.Scene {
     if (info.unlocked){ line += ` Level ${angka(info.unlocked)} terbuka!`; this.game.registry.set("justUnlocked", { mission: info.mission, level: info.unlocked }); }
     else if (L === 10 && info.passed) line += " Semua level selesai! Kamu jagoan super!";
     else if (info.passed === false) line += " Ayo coba lagi, pasti bisa!";
+    // Mode Jagoan: rekor waktu pribadi untuk level ini.
+    const rec = this.game.registry.get("lastRecord");
+    const recHere = rec && rec.mission === info.mission && rec.level === L ? rec : null;
+    if (recHere && recHere.record) line += ` Rekor baru, ${angka(recHere.secs)} detik!`;
     this.time.delayedCall(500, () => speak(line));
 
     const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
+    if (recHere){
+      const ry = cy + U * (L ? 27 : 18);
+      const rb = this.add.container(cx, ry).setDepth(20);
+      const g = this.add.graphics(), w = U * 52, h = U * 10;
+      g.fillStyle(recHere.record ? COLOR.merahMuda : 0xffffff, 1); g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      const msg = recHere.record ? `Rekor baru! ${recHere.secs} detik` : `${recHere.secs} detik (rekor ${recHere.best})`;
+      rb.add([g, text(this, 0, 0, msg, U * 4.6, "#ffffff")]);
+      rb.setScale(0);
+      this.tweens.add({ targets: rb, scale: 1, duration: 500, delay: 900, ease: "Back.easeOut" });
+      if (recHere.record){
+        this.tweens.add({ targets: rb, angle: { from: -4, to: 4 }, duration: 300, yoyo: true, repeat: -1, delay: 1400 });
+        this.time.delayedCall(1100, () => { sfx.ding(); [0, 250, 500].forEach(t => this.time.delayedCall(t, () => firework(this, cx + (Math.random() - 0.5) * U * 50, ry - U * 10, U))); });
+      }
+    }
     if (L){
       const lv = text(this, cx, cy + U * 18, `Level ${L}`, U * 6, "#ffffff", "#E0610A");
       this.tweens.add({ targets: lv, scale: { from: 0.9, to: 1.08 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });

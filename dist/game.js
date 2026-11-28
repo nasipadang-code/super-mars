@@ -129,6 +129,7 @@ class Boot extends Phaser.Scene {
         if (params.has("peti")) d.chests = Number(params.get("peti")) || 0;
         if (params.has("bos")) d.boss = Number(params.get("bos")) || 0;
         if (params.has("lihat")) d.openSeen = MISSIONS.slice(0, Number(params.get("lihat")) || 0);
+        if (["kecil", "biasa", "jagoan"].includes(params.get("modus"))) d.settings.mode = params.get("modus");
         if (params.has("topi")) d.hat = Number(params.get("topi")) || 0;
         if (params.has("bintang")) d.stars = Number(params.get("bintang")) || 0;
         if (params.get("baru") === "1") for (const m of MISSIONS) d.wins[m] = 0;
@@ -1733,6 +1734,15 @@ function finishRound(game, mission, stars, result){
   d.tiers[mission] = tierOfLevel(unlockedLevel(d.levels[mission]));
   d.stars += stars;
   d.wins[mission] += 1;
+  // Mode Jagoan: catat waktu ronde dan rekor pribadi per level (detik, makin cepat makin baik).
+  const st = game.registry.get("roundStart");
+  game.registry.set("lastRecord", null);
+  if (mode(d) === "jagoan" && st && st.mission === mission && timed(mission)){
+    const secs = Math.max(1, Math.round((Date.now() - st.t) / 1000)), key = mission + L, best = d.best[key] || 0;
+    const record = res !== "fail" && (!best || secs < best);
+    if (record) d.best[key] = secs;
+    game.registry.set("lastRecord", { mission, level: L, secs, best, record });
+  }
   save(d);
   return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before,
     newSticker: stickerCount(d.levels) > stickersBefore ? stickersBefore : -1 };
@@ -1750,14 +1760,23 @@ function playLevel(game, mission){
 function setupLevel(scene, mission, TIERS, step){
   const L = playLevel(scene.game, mission);
   scene.game.registry.set("play", { mission, level: L });
-  const { tier, P } = paramsFor(TIERS, L, step);
+  scene.game.registry.set("roundStart", { mission, t: Date.now() });
+  // Mode tantangan dari area orang tua: Kecil memakai aturan dua level lebih mudah, Jagoan dua level lebih sulit.
+  const eff = Math.max(1, Math.min(10, L + MODE_SHIFT[mode(data(scene.game))]));
+  const { tier, P } = paramsFor(TIERS, eff, step);
   scene.level = L; scene.tier = tier; scene.P = P;
   return P;
 }
 
+const MODE_SHIFT = { kecil: -2, biasa: 0, jagoan: 2 };
+const mode = d => (d && d.settings && MODE_SHIFT[d.settings.mode] !== undefined) ? d.settings.mode : "biasa";
+const modeOf = game => mode(data(game));
+// Permainan kreatif (mewarnai, menggambar) tidak diberi stopwatch.
+const timed = m => m !== "warna" && m !== "gambar";
+
 function saveNow(game){ save(data(game)); }
 
-Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, playLevel: { get: () => playLevel, enumerable: true }, setupLevel: { get: () => setupLevel, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
+Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, playLevel: { get: () => playLevel, enumerable: true }, setupLevel: { get: () => setupLevel, enumerable: true }, MODE_SHIFT: { get: () => MODE_SHIFT, enumerable: true }, mode: { get: () => mode, enumerable: true }, modeOf: { get: () => modeOf, enumerable: true }, timed: { get: () => timed, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
 },
 "src/core/anim.js": function(__exp, __req){
 // Animasi yang membuat tokoh dan dunia terasa hidup.
@@ -3308,7 +3327,7 @@ class City extends Phaser.Scene {
     const title = this.add.text(W / 2, py + U * 7, "Pengaturan orang tua", { fontFamily: FONT, fontSize: Math.round(U * 5.5) + "px", fontStyle: "bold", color: PALETTE.garis }).setOrigin(0.5);
     layer.add(title);
 
-    const rowH = Math.min(U * 12, (ph - U * 20) / 7.3), bw = pw - U * 12;
+    const rowH = Math.min(U * 12, (ph - U * 20) / 8.4), bw = pw - U * 12;
     const rows = [
       ["sfx", "Efek suara"], ["music", "Musik"], ["voice", "Suara bicara"], ["english", "Hitung juga dalam bahasa Inggris"]
     ];
@@ -3319,9 +3338,16 @@ class City extends Phaser.Scene {
       });
       layer.add(b);
     });
+    // Mode tantangan: Kecil (lebih mudah, untuk adik), Biasa, Jagoan (lebih sulit, stopwatch dan rekor waktu).
+    const MODES = ["kecil", "biasa", "jagoan"], MODE_NAME = { kecil: "Kecil (lebih mudah)", biasa: "Biasa", jagoan: "Jagoan (stopwatch dan rekor)" };
+    const my = py + U * 15 + rowH * 1.1 * 4 + rowH / 2;
+    layer.add(this.pill(W / 2, my, bw, rowH, () => `Tantangan: ${MODE_NAME[s.mode] || "Biasa"}`,
+      () => ({ kecil: COLOR.hijau, biasa: COLOR.kuning, jagoan: COLOR.oranye })[s.mode] || COLOR.kuning, () => {
+        s.mode = MODES[(MODES.indexOf(s.mode) + 1) % 3]; saveNow(this.game);
+      }));
     // Pasang di layar HP: memakai tawaran pasang dari browser bila ada; kalau tidak, tunjukkan langkahnya.
     let tip = "";
-    const iy = py + U * 15 + rowH * 1.1 * 4 + rowH / 2;
+    const iy = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
     const installLabel = () => {
       if (tip) return tip;
       const st = installState();
@@ -3337,13 +3363,13 @@ class City extends Phaser.Scene {
     });
     layer.add(inst);
     // Hapus progres: harus ditahan 3 detik supaya tidak terhapus tak sengaja.
-    const ry = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
+    const ry = py + U * 15 + rowH * 1.1 * 6 + rowH / 2;
     const resetBtn = this.pill(W / 2, ry, bw, rowH, () => "Tahan 3 detik: hapus semua bintang", () => 0xFFD9D9, null, 3, () => {
       const fresh = reset(); fresh.settings = s; this.game.registry.set("save", fresh); saveNow(this.game);
       layer.destroy(); this.scene.restart();
     });
     layer.add(resetBtn);
-    const cy = py + U * 15 + rowH * 1.1 * 6 + rowH / 2;
+    const cy = py + U * 15 + rowH * 1.1 * 7 + rowH / 2;
     const close = this.pill(W / 2, cy, bw * 0.6, rowH, () => "Selesai", () => COLOR.oranye, () => {
       layer.destroy(); this.counter.set(data(this.game).stars);
     });
@@ -4976,6 +5002,7 @@ const { unit, text, COLOR, burst } = __req("src/core/ui.js");
 const { sfx } = __req("src/core/audio.js");
 const { rig, ring } = __req("src/core/anim.js");
 const { firework } = __req("src/core/juice.js");
+const { modeOf, timed } = __req("src/core/progress.js");
 
 const STAR_COLORS = [0xFFD23F, 0xFF8A1F, 0xFF8FB1, 0x8ED8FF, 0xA879F0];
 
@@ -5082,6 +5109,8 @@ function missionFlair(scene){
   if (scene.noFlair) return;
   const { U } = unit(scene);
   if (scene.level) scene.time.delayedCall(250, () => levelBanner(scene, scene.level));
+  const jagoan = modeOf(scene.game) === "jagoan";
+  if (jagoan && timed(scene.scene.key)) stopwatch(scene);
   // Misi yang sudah punya Super L sendiri (Balon) memakai tokoh itu, supaya tidak ada dua Super L.
   const kid = scene.kid && scene.kid.jump ? hostCheer(scene, scene.kid) : sidekick(scene);
   let combo = 0, last = -1e9, total = 0;
@@ -5097,6 +5126,7 @@ function missionFlair(scene){
       if (combo >= 3) firework(scene, x, y - U * 6, U, STAR_COLORS[combo % 5]);
     }
     if (total === 1 || combo === 3 || combo === 5) kid.cheer(combo >= 5);
+    if (combo >= 3) comboText(scene, x, y, combo, jagoan);
   });
   // Misi memberi tanda "miss" saat anak salah: Super L ikut tersandung lucu, paling sering sekali tiap 2,5 detik.
   let lastMiss = -1e9;
@@ -5107,6 +5137,37 @@ function missionFlair(scene){
   });
   // Hal terakhir dikumpulkan: Super L bersorak besar.
   scene.events.on("allDone", () => scene.time.delayedCall(200, () => kid.cheer(true)));
+}
+
+// Tulisan "Combo xN!" yang meletup dan bergoyang; di mode Jagoan lebih besar dan berbunyi.
+function comboText(scene, x, y, n, big){
+  const { W, U } = unit(scene);
+  const t = text(scene, Phaser.Math.Clamp(x, U * 22, W - U * 22), Math.max(U * 24, y - U * 16), `Combo x${n}!`, U * (big ? 8 : 6), "#FFD23F").setDepth(46).setScale(0.2).setAngle(-10);
+  if (big) sfx.ding();
+  scene.tweens.chain({ targets: t, tweens: [
+    { scale: 1.25, angle: 6, duration: 160, ease: "Back.easeOut" },
+    { scale: 1, angle: 0, duration: 140 },
+    { y: t.y - U * 10, alpha: 0, delay: 500, duration: 450, ease: "Quad.easeIn", onComplete: () => t.destroy() }
+  ]});
+}
+
+// Stopwatch mode Jagoan di pojok kanan atas: jarum berputar dan angka detik berjalan.
+function stopwatch(scene){
+  const { W, U } = unit(scene), t0 = Date.now();
+  const c = scene.add.container(W - U * 13, U * 9).setDepth(75);
+  const g = scene.add.graphics();
+  g.fillStyle(0xffffff, 1); g.fillRoundedRect(-U * 11, -U * 5, U * 22, U * 10, U * 5);
+  g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-U * 11, -U * 5, U * 22, U * 10, U * 5);
+  g.fillStyle(COLOR.oranye, 1); g.fillCircle(-U * 6, 0, U * 3.6); g.strokeCircle(-U * 6, 0, U * 3.6); g.fillRect(-U * 6.8, -U * 5.4, U * 1.6, U * 1.4);
+  const hand = scene.add.rectangle(-U * 6, 0, U * 0.6, U * 2.8, COLOR.garis).setOrigin(0.5, 1);
+  const tx = scene.add.text(U * 3, 0, "0", { fontFamily: '"Arial Rounded MT Bold", Arial, sans-serif', fontSize: Math.round(U * 5) + "px", fontStyle: "bold", color: "#2B2350" }).setOrigin(0.5);
+  c.add([g, hand, tx]);
+  scene.time.addEvent({ delay: 200, loop: true, callback: () => {
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    hand.angle = (Date.now() - t0) / 1000 * 360 / 4;
+    if (tx.text !== String(sec)){ tx.setText(String(sec)); if (sec % 10 === 0 && sec) scene.tweens.add({ targets: c, scale: 1.15, duration: 120, yoyo: true }); }
+  }});
+  return c;
 }
 
 // Lingkaran terakhir yang masih kosong ikut berdenyut, supaya anak tahu tinggal satu lagi.
@@ -5583,10 +5644,29 @@ class Celebrate extends Phaser.Scene {
     if (info.unlocked){ line += ` Level ${angka(info.unlocked)} terbuka!`; this.game.registry.set("justUnlocked", { mission: info.mission, level: info.unlocked }); }
     else if (L === 10 && info.passed) line += " Semua level selesai! Kamu jagoan super!";
     else if (info.passed === false) line += " Ayo coba lagi, pasti bisa!";
+    // Mode Jagoan: rekor waktu pribadi untuk level ini.
+    const rec = this.game.registry.get("lastRecord");
+    const recHere = rec && rec.mission === info.mission && rec.level === L ? rec : null;
+    if (recHere && recHere.record) line += ` Rekor baru, ${angka(recHere.secs)} detik!`;
     this.time.delayedCall(500, () => speak(line));
 
     const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
+    if (recHere){
+      const ry = cy + U * (L ? 27 : 18);
+      const rb = this.add.container(cx, ry).setDepth(20);
+      const g = this.add.graphics(), w = U * 52, h = U * 10;
+      g.fillStyle(recHere.record ? COLOR.merahMuda : 0xffffff, 1); g.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      const msg = recHere.record ? `Rekor baru! ${recHere.secs} detik` : `${recHere.secs} detik (rekor ${recHere.best})`;
+      rb.add([g, text(this, 0, 0, msg, U * 4.6, "#ffffff")]);
+      rb.setScale(0);
+      this.tweens.add({ targets: rb, scale: 1, duration: 500, delay: 900, ease: "Back.easeOut" });
+      if (recHere.record){
+        this.tweens.add({ targets: rb, angle: { from: -4, to: 4 }, duration: 300, yoyo: true, repeat: -1, delay: 1400 });
+        this.time.delayedCall(1100, () => { sfx.ding(); [0, 250, 500].forEach(t => this.time.delayedCall(t, () => firework(this, cx + (Math.random() - 0.5) * U * 50, ry - U * 10, U))); });
+      }
+    }
     if (L){
       const lv = text(this, cx, cy + U * 18, `Level ${L}`, U * 6, "#ffffff", "#E0610A");
       this.tweens.add({ targets: lv, scale: { from: 0.9, to: 1.08 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });

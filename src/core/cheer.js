@@ -5,6 +5,7 @@ import { unit, text, COLOR, burst } from "./ui.js";
 import { sfx } from "./audio.js";
 import { rig, ring } from "./anim.js";
 import { firework } from "./juice.js";
+import { modeOf, timed } from "./progress.js";
 
 const STAR_COLORS = [0xFFD23F, 0xFF8A1F, 0xFF8FB1, 0x8ED8FF, 0xA879F0];
 
@@ -111,6 +112,8 @@ export function missionFlair(scene){
   if (scene.noFlair) return;
   const { U } = unit(scene);
   if (scene.level) scene.time.delayedCall(250, () => levelBanner(scene, scene.level));
+  const jagoan = modeOf(scene.game) === "jagoan";
+  if (jagoan && timed(scene.scene.key)) stopwatch(scene);
   // Misi yang sudah punya Super L sendiri (Balon) memakai tokoh itu, supaya tidak ada dua Super L.
   const kid = scene.kid && scene.kid.jump ? hostCheer(scene, scene.kid) : sidekick(scene);
   let combo = 0, last = -1e9, total = 0;
@@ -126,6 +129,7 @@ export function missionFlair(scene){
       if (combo >= 3) firework(scene, x, y - U * 6, U, STAR_COLORS[combo % 5]);
     }
     if (total === 1 || combo === 3 || combo === 5) kid.cheer(combo >= 5);
+    if (combo >= 3) comboText(scene, x, y, combo, jagoan);
   });
   // Misi memberi tanda "miss" saat anak salah: Super L ikut tersandung lucu, paling sering sekali tiap 2,5 detik.
   let lastMiss = -1e9;
@@ -136,6 +140,37 @@ export function missionFlair(scene){
   });
   // Hal terakhir dikumpulkan: Super L bersorak besar.
   scene.events.on("allDone", () => scene.time.delayedCall(200, () => kid.cheer(true)));
+}
+
+// Tulisan "Combo xN!" yang meletup dan bergoyang; di mode Jagoan lebih besar dan berbunyi.
+function comboText(scene, x, y, n, big){
+  const { W, U } = unit(scene);
+  const t = text(scene, Phaser.Math.Clamp(x, U * 22, W - U * 22), Math.max(U * 24, y - U * 16), `Combo x${n}!`, U * (big ? 8 : 6), "#FFD23F").setDepth(46).setScale(0.2).setAngle(-10);
+  if (big) sfx.ding();
+  scene.tweens.chain({ targets: t, tweens: [
+    { scale: 1.25, angle: 6, duration: 160, ease: "Back.easeOut" },
+    { scale: 1, angle: 0, duration: 140 },
+    { y: t.y - U * 10, alpha: 0, delay: 500, duration: 450, ease: "Quad.easeIn", onComplete: () => t.destroy() }
+  ]});
+}
+
+// Stopwatch mode Jagoan di pojok kanan atas: jarum berputar dan angka detik berjalan.
+function stopwatch(scene){
+  const { W, U } = unit(scene), t0 = Date.now();
+  const c = scene.add.container(W - U * 13, U * 9).setDepth(75);
+  const g = scene.add.graphics();
+  g.fillStyle(0xffffff, 1); g.fillRoundedRect(-U * 11, -U * 5, U * 22, U * 10, U * 5);
+  g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-U * 11, -U * 5, U * 22, U * 10, U * 5);
+  g.fillStyle(COLOR.oranye, 1); g.fillCircle(-U * 6, 0, U * 3.6); g.strokeCircle(-U * 6, 0, U * 3.6); g.fillRect(-U * 6.8, -U * 5.4, U * 1.6, U * 1.4);
+  const hand = scene.add.rectangle(-U * 6, 0, U * 0.6, U * 2.8, COLOR.garis).setOrigin(0.5, 1);
+  const tx = scene.add.text(U * 3, 0, "0", { fontFamily: '"Arial Rounded MT Bold", Arial, sans-serif', fontSize: Math.round(U * 5) + "px", fontStyle: "bold", color: "#2B2350" }).setOrigin(0.5);
+  c.add([g, hand, tx]);
+  scene.time.addEvent({ delay: 200, loop: true, callback: () => {
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    hand.angle = (Date.now() - t0) / 1000 * 360 / 4;
+    if (tx.text !== String(sec)){ tx.setText(String(sec)); if (sec % 10 === 0 && sec) scene.tweens.add({ targets: c, scale: 1.15, duration: 120, yoyo: true }); }
+  }});
+  return c;
 }
 
 // Lingkaran terakhir yang masih kosong ikut berdenyut, supaya anak tahu tinggal satu lagi.

@@ -615,7 +615,7 @@ export class City extends Phaser.Scene {
     const title = this.add.text(W / 2, py + U * 7, "Pengaturan orang tua", { fontFamily: FONT, fontSize: Math.round(U * 5.5) + "px", fontStyle: "bold", color: PALETTE.garis }).setOrigin(0.5);
     layer.add(title);
 
-    const rowH = Math.min(U * 12, (ph - U * 20) / 7.3), bw = pw - U * 12;
+    const rowH = Math.min(U * 12, (ph - U * 20) / 8.4), bw = pw - U * 12;
     const rows = [
       ["sfx", "Efek suara"], ["music", "Musik"], ["voice", "Suara bicara"], ["english", "Hitung juga dalam bahasa Inggris"]
     ];
@@ -626,9 +626,16 @@ export class City extends Phaser.Scene {
       });
       layer.add(b);
     });
+    // Mode tantangan: Kecil (lebih mudah, untuk adik), Biasa, Jagoan (lebih sulit, stopwatch dan rekor waktu).
+    const MODES = ["kecil", "biasa", "jagoan"], MODE_NAME = { kecil: "Kecil (lebih mudah)", biasa: "Biasa", jagoan: "Jagoan (stopwatch dan rekor)" };
+    const my = py + U * 15 + rowH * 1.1 * 4 + rowH / 2;
+    layer.add(this.pill(W / 2, my, bw, rowH, () => `Tantangan: ${MODE_NAME[s.mode] || "Biasa"}`,
+      () => ({ kecil: COLOR.hijau, biasa: COLOR.kuning, jagoan: COLOR.oranye })[s.mode] || COLOR.kuning, () => {
+        s.mode = MODES[(MODES.indexOf(s.mode) + 1) % 3]; saveNow(this.game);
+      }));
     // Pasang di layar HP: memakai tawaran pasang dari browser bila ada; kalau tidak, tunjukkan langkahnya.
     let tip = "";
-    const iy = py + U * 15 + rowH * 1.1 * 4 + rowH / 2;
+    const iy = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
     const installLabel = () => {
       if (tip) return tip;
       const st = installState();
@@ -644,13 +651,13 @@ export class City extends Phaser.Scene {
     });
     layer.add(inst);
     // Hapus progres: harus ditahan 3 detik supaya tidak terhapus tak sengaja.
-    const ry = py + U * 15 + rowH * 1.1 * 5 + rowH / 2;
+    const ry = py + U * 15 + rowH * 1.1 * 6 + rowH / 2;
     const resetBtn = this.pill(W / 2, ry, bw, rowH, () => "Tahan 3 detik: hapus semua bintang", () => 0xFFD9D9, null, 3, () => {
       const fresh = reset(); fresh.settings = s; this.game.registry.set("save", fresh); saveNow(this.game);
       layer.destroy(); this.scene.restart();
     });
     layer.add(resetBtn);
-    const cy = py + U * 15 + rowH * 1.1 * 6 + rowH / 2;
+    const cy = py + U * 15 + rowH * 1.1 * 7 + rowH / 2;
     const close = this.pill(W / 2, cy, bw * 0.6, rowH, () => "Selesai", () => COLOR.oranye, () => {
       layer.destroy(); this.counter.set(data(this.game).stars);
     });
