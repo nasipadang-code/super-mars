@@ -4802,7 +4802,7 @@ class Bos extends Phaser.Scene {
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game), mode = d.settings.mode || "biasa";
     wipeIn(this); startMusic();
-    this.done = false; this.hits = 0; this.popped = 0; this.wet = 0; this.drops = []; this.__bot = null;
+    this.done = false; this.hits = 0; this.popped = 0; this.wet = 0; this.drops = []; this.__bot = null; this.leaving = false; this.canLeave = false;
     const lvl = this.lvl = d.boss || 0;
     const mk = { kecil: 0.7, biasa: 1, jagoan: 1.35 }[mode] || 1;
     this.maxHp = Math.round((mode === "kecil" ? 6 : mode === "jagoan" ? 12 : 8) + lvl * (mode === "kecil" ? 1 : 2));
