@@ -50,6 +50,7 @@ export class Lari extends Phaser.Scene {
   constructor(){ super("lari"); }
 
   create(){
+    this.botOn = false;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "lari", TIERS, STEP);

@@ -109,6 +109,7 @@ export class Labirin extends Phaser.Scene {
   constructor(){ super("labirin"); }
 
   create(){
+    this.botOn = false;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "labirin", TIERS, STEP);
