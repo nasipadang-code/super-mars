@@ -22,7 +22,7 @@ export class Panggung extends Phaser.Scene {
   constructor(){ super("panggung"); }
   create(){
     const { W, H, U, landscape } = unit(this);
-    sky(this);
+    sky(this, 0x8ED8FF, 0xE6F7FF);
     const cols = landscape ? 6 : 3, rows = Math.ceil(MOVES.length / cols);
     const cw = W / cols, ch = (H - U * 6) / rows, h = Math.min(ch * 0.62, cw * 1.1);
     MOVES.forEach(([name, act, every], i) => {
