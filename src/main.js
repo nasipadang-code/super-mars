@@ -25,7 +25,7 @@ import { Lari } from "./missions/lari.js";
 import { Labirin } from "./missions/labirin.js";
 import { Panggung } from "./scenes/panggung.js";
 import { Bos } from "./scenes/bos.js";
-import { setup as setupUji } from "./core/testbot.js";
+import { setup as setupUji, profiler } from "./core/testbot.js";
 import { installJuice } from "./core/juice.js";
 import { missionFlair } from "./core/cheer.js";
 import { MISSIONS } from "./core/save.js";
@@ -72,6 +72,7 @@ document.addEventListener("visibilitychange", () => {
 // Setiap sentuhan memastikan suara siap (HP sering menidurkan suara setelah diganggu telepon atau notifikasi).
 ["pointerdown", "mousedown", "touchend", "keydown"].forEach(n => window.addEventListener(n, () => unlock(), { passive: true }));
 setupUji(game);
+profiler(game);
 // Bisa dipasang di layar HP dan dibuka tanpa internet (tidak dipakai saat uji, kecuali ?sw=1).
 if (!new URLSearchParams(location.search).has("uji") || new URLSearchParams(location.search).get("sw") === "1") registerSW();
 // Sentuhan ajaib (riak dan kilau) di semua layar.

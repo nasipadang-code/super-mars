@@ -29,7 +29,7 @@ const { Lari } = __req("src/missions/lari.js");
 const { Labirin } = __req("src/missions/labirin.js");
 const { Panggung } = __req("src/scenes/panggung.js");
 const { Bos } = __req("src/scenes/bos.js");
-const { setup: setupUji } = __req("src/core/testbot.js");
+const { setup: setupUji, profiler } = __req("src/core/testbot.js");
 const { installJuice } = __req("src/core/juice.js");
 const { missionFlair } = __req("src/core/cheer.js");
 const { MISSIONS } = __req("src/core/save.js");
@@ -76,6 +76,7 @@ document.addEventListener("visibilitychange", () => {
 // Setiap sentuhan memastikan suara siap (HP sering menidurkan suara setelah diganggu telepon atau notifikasi).
 ["pointerdown", "mousedown", "touchend", "keydown"].forEach(n => window.addEventListener(n, () => unlock(), { passive: true }));
 setupUji(game);
+profiler(game);
 // Bisa dipasang di layar HP dan dibuka tanpa internet (tidak dipakai saat uji, kecuali ?sw=1).
 if (!new URLSearchParams(location.search).has("uji") || new URLSearchParams(location.search).get("sw") === "1") registerSW();
 // Sentuhan ajaib (riak dan kilau) di semua layar.
@@ -1585,7 +1586,54 @@ function runQA(game, MISSIONS){
   next();
 }
 
-Object.defineProperties(__exp, { params: { get: () => params, enumerable: true }, UJI: { get: () => UJI, enumerable: true }, setup: { get: () => setup, enumerable: true }, runQA: { get: () => runQA, enumerable: true } });
+// ?profil=1: mengukur apa yang paling berat di layar yang sedang tampil. Setelah 5 detik: menghitung objek per jenis,
+// jumlah perintah gambar Graphics (digambar ulang setiap bingkai), lalu mengukur waktu gambar dengan tiap kelompok
+// dan tiap objek teratas disembunyikan sebentar. Hasilnya ditulis di halaman (elemen #profil).
+function profiler(game){
+  if (params.get("profil") !== "1") return;
+  let tA = 0, acc = 0, n = 0, uA = 0, uAcc = 0;
+  game.events.on("prerender", () => { tA = performance.now(); });
+  game.events.on("postrender", () => { acc += performance.now() - tA; n++; });
+  game.events.on("prestep", () => { uA = performance.now(); });
+  game.events.on("poststep", () => { uAcc += performance.now() - uA; });
+  const box = document.createElement("pre");
+  box.id = "profil"; box.style.cssText = "position:fixed;left:0;top:0;margin:0;font:11px monospace;background:#fffe;color:#000;z-index:30;max-height:100vh;overflow:auto;pointer-events:none;white-space:pre-wrap";
+  document.body.appendChild(box);
+  const out = []; const say = s => { out.push(s); box.textContent = out.join("\n"); };
+  const frames = k => new Promise(res => { acc = 0; n = 0; uAcc = 0; const f = () => n >= k ? res({ r: acc / n, u: uAcc / n }) : requestAnimationFrame(f); requestAnimationFrame(f); });
+  const walk = (list, fn, depth = 0) => list.forEach(o => { fn(o, depth); if (o.list) walk(o.list, fn, depth + 1); });
+  setTimeout(async () => {
+    const s = game.scene.getScenes(true)[0];
+    const top = s.children.list.slice();
+    const types = {}; let gcmd = 0; const gs = [];
+    walk(top, o => { types[o.type] = (types[o.type] || 0) + 1; if (o.type === "Graphics"){ gcmd += o.commandBuffer.length; gs.push(o); } });
+    say(`layar=${s.scene.key} ${game.renderer.type === 2 ? "webgl" : "canvas"} kanvas=${game.scale.width}x${game.scale.height} tween=${s.tweens.getTweens().length} timer=${s.time.getAllEvents ? s.time.getAllEvents().length : "?"} ringan=${!!window.__lite}`);
+    say("jenis: " + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + "=" + v).join(" "));
+    say(`perintah Graphics total=${gcmd} di ${gs.length} Graphics`);
+    gs.sort((a, b) => b.commandBuffer.length - a.commandBuffer.length).slice(0, 10).forEach(g => say(`  G cmd=${g.commandBuffer.length} d=${g.depth} xy=${Math.round(g.x)},${Math.round(g.y)} di=${g.parentContainer ? "wadah" : "atas"} tampak=${g.visible}`));
+    const base = await frames(90);
+    say(`dasar: gambar=${base.r.toFixed(2)}ms hitung=${base.u.toFixed(2)}ms`);
+    const groups = { Graphics: o => o.type === "Graphics", Teks: o => o.type === "Text", Bentuk: o => ["Arc", "Star", "Triangle", "Rectangle", "Ellipse", "Polygon"].includes(o.type), Gambar: o => o.type === "Image" || o.type === "Sprite" };
+    for (const [name, test] of Object.entries(groups)){
+      const hid = []; walk(top, o => { if (test(o) && o.visible){ o.visible = false; hid.push(o); } });
+      const m = await frames(60); hid.forEach(o => { o.visible = true; });
+      say(`tanpa ${name} (${hid.length}): gambar=${m.r.toFixed(2)}ms (hemat ${(base.r - m.r).toFixed(2)})`);
+    }
+    s.tweens.pauseAll(); const tp = await frames(60); s.tweens.resumeAll();
+    say(`tween dijeda: hitung=${tp.u.toFixed(2)}ms (hemat ${(base.u - tp.u).toFixed(2)})`);
+    const per = [];
+    for (const o of top){
+      if (!o.active || !o.visible) continue;
+      o.visible = false; const m = await frames(12); o.visible = true;
+      let kids = 0; if (o.list) walk(o.list, () => kids++);
+      per.push({ o, d: base.r - m.r, kids });
+    }
+    per.sort((a, b) => b.d - a.d).slice(0, 14).forEach(({ o, d, kids }) => say(`  ${d.toFixed(2)}ms ${o.type}${o.texture && o.texture.key !== "__DEFAULT" ? ":" + o.texture.key : ""}${o.type === "Graphics" ? " cmd=" + o.commandBuffer.length : ""}${kids ? " isi=" + kids : ""} d=${o.depth} xy=${Math.round(o.x)},${Math.round(o.y)}`));
+    say("SELESAI"); document.title = "PROFIL SELESAI";
+  }, Number(params.get("tunggu")) || 5000);
+}
+
+Object.defineProperties(__exp, { params: { get: () => params, enumerable: true }, UJI: { get: () => UJI, enumerable: true }, setup: { get: () => setup, enumerable: true }, runQA: { get: () => runQA, enumerable: true }, profiler: { get: () => profiler, enumerable: true } });
 },
 "src/scenes/title.js": function(__exp, __req){
 const { tickle } = __req("src/core/tickle.js");
