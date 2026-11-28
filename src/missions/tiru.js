@@ -1,11 +1,12 @@
 // Misi Tiru Gerakan Super L: Super L menari di panggung mengikuti ketukan (lompat, jongkok, ke kiri, ke kanan, tepuk tangan).
-// Setiap gerakan muncul sebagai kartu bergambar panah. Lalu giliran anak: geser layar ke arah gerakan atau ketuk tombol besar,
+// Setiap gerakan muncul sebagai kartu bergambar pose Super L (lompat, jongkok, lambai, putar, tepuk); di mode Jagoan kartunya
+// berupa panah yang lebih abstrak. Lalu giliran anak: ketuk tombol bergambar pose atau geser layar,
 // dan Mars meniru apa yang anak lakukan. Gerakan yang pas dengan ketukan mendapat kilau "Pas!".
 // Tidak ada gagal: gerakan yang keliru membuat Mars tersandung lucu, kartu yang benar berkedip sebagai petunjuk, lalu anak mencoba lagi.
 // Level tinggi: urutan lebih panjang, ketukan lebih cepat, dan kartu ditutup lagi setelah Super L selesai (harus diingat).
 import { unit, sky, COLOR, burst, hintHand, onResize, text } from "../core/ui.js";
 import { sfx, speak, pick } from "../core/audio.js";
-import { data, setupLevel } from "../core/progress.js";
+import { data, setupLevel, modeOf } from "../core/progress.js";
 import { rig, wipeIn, goTo, popNumber, sparkle, ring, dust } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 import { wearHat } from "../core/hats.js";
@@ -27,6 +28,40 @@ export const MOVE = {
   right: { name: "Ke kanan!", col: 0xFF8FB1, note: 4 },
   clap:  { name: "Tepuk!", col: 0xFF8A1F, note: 6 }
 };
+// Mode biasa: kiri dan kanan menjadi gerakan pose yang mudah dikenali anak kecil.
+const POSE_NAME = { up: "Lompat!", down: "Jongkok!", left: "Lambai!", right: "Putar!", clap: "Tepuk!" };
+
+// Gambar pose Super L untuk kartu dan tombol: tokoh sungguhan dipotret sekali ke tekstur (tiruPose_<gerak>).
+const POSE = {
+  up:    { aL: 155, aR: -155, lL: 0.45, lR: 0.45, rL: -14, rR: 14, tilt: 0, sy: 1, dy: -0.08 },
+  down:  { aL: 78, aR: -78, lL: 0.42, lR: 0.42, rL: -10, rR: 10, tilt: 0, sy: 0.8, dy: 0 },
+  left:  { aL: 10, aR: -150, lL: 0, lR: 0, rL: 0, rR: 0, tilt: 5, sy: 1, dy: 0 },
+  right: { aL: 150, aR: -25, lL: 0, lR: 0.25, rL: 0, rR: 6, tilt: -7, sy: 1, dy: 0 },
+  clap:  { aL: 128, aR: -128, lL: 0, lR: 0, rL: -4, rR: 4, tilt: 0, sy: 1, dy: 0 }
+};
+export function poseTextures(scene){
+  const S = 200;
+  for (const m in POSE){
+    const key = "tiruPose_" + m;
+    if (scene.textures.exists(key)) continue;
+    const P = POSE[m], c = rig(scene, "kid", 0, 0, S * 0.7, "happy"), p = c.parts;
+    c.fidget = false;
+    p.armL.angle = P.aL; p.armR.angle = P.aR; p.legL.angle = P.rL; p.legR.angle = P.rR;
+    p.legL.scaleY = p.legL.bs * (1 - P.lL); p.legR.scaleY = p.legR.bs * (1 - P.lR);
+    c.angle = P.tilt; c.scaleY = c.base * P.sy; c.scaleX = c.base * (P.sy < 1 ? 1.08 : 1);
+    const dt = scene.textures.addDynamicTexture(key, S, S);
+    const fx = scene.add.graphics(), cx = S / 2, fy = S * 0.9 + P.dy * S;
+    fx.lineStyle(S * 0.03, 0xffffff, 1);
+    if (m === "up"){ fx.lineBetween(cx - S * 0.12, S * 0.97, cx - S * 0.08, S * 0.9); fx.lineBetween(cx + S * 0.12, S * 0.97, cx + S * 0.08, S * 0.9); }
+    if (m === "down"){ fx.lineBetween(cx - S * 0.36, S * 0.5, cx - S * 0.36, S * 0.66); fx.lineBetween(cx + S * 0.36, S * 0.5, cx + S * 0.36, S * 0.66); }
+    if (m === "left"){ for (const k of [0, 1]){ fx.beginPath(); fx.arc(cx + S * 0.2, S * 0.2, S * (0.09 + k * 0.07), -1.9, -0.6, false); fx.strokePath(); } }
+    if (m === "right"){ fx.beginPath(); fx.arc(cx, S * 0.55, S * 0.4, 0.3, 2.8, false); fx.strokePath(); fx.fillStyle(0xffffff, 1); fx.fillTriangle(cx - S * 0.36, S * 0.68, cx - S * 0.43, S * 0.56, cx - S * 0.28, S * 0.58); }
+    if (m === "clap"){ for (const a of [-0.7, 0, 0.7]) fx.lineBetween(cx + Math.sin(a) * S * 0.2, S * 0.1 - Math.cos(a) * S * 0.02 + S * 0.06, cx + Math.sin(a) * S * 0.3, S * 0.02 + S * 0.06 - Math.cos(a) * S * 0.05); }
+    dt.draw(c, cx, fy);
+    dt.draw(fx, 0, 0);
+    c.destroy(); fx.destroy();
+  }
+}
 
 // Urutan gerakan untuk satu ronde: tidak ada gerakan sama tiga kali berturut-turut.
 export function makeSeq(P, rnd = Math.random){
@@ -57,6 +92,14 @@ function drawIcon(g, kind, r){
   g.fillPoints(P, true); g.strokePoints(P, true);
 }
 
+// Ikon gerakan sesuai mode: gambar pose Super L (biasa) atau panah (Jagoan). Hasilnya objek yang ditaruh di wadah.
+function iconFor(scene, kind, r, arrows){
+  if (arrows){ const g = scene.add.graphics(); drawIcon(g, kind, r); return g; }
+  const img = scene.add.image(0, 0, "tiruPose_" + kind);
+  img.setScale(r * 2.5 / img.width);
+  return img;
+}
+
 export class Tiru extends Phaser.Scene {
   constructor(){ super("tiru"); }
 
@@ -68,6 +111,10 @@ export class Tiru extends Phaser.Scene {
     this.__bot = null; this.leaving = false; this.metro = null; this.cardPulse = null; this.cards = null;
     this.round = 0; this.mistakes = 0; this.onBeat = 0; this.done = false; this.turn = false; this.busy = true; this.hand = null;
     this.talk = talker(this, 3000);
+    // Mode Jagoan memakai panah (lebih abstrak); mode lain memakai gambar pose yang langsung dikenali.
+    this.arrows = modeOf(this.game) === "jagoan";
+    poseTextures(this);
+    this.moveName = m => this.arrows ? MOVE[m].name : POSE_NAME[m];
     wipeIn(this);
 
     // Panggung: langit senja ungu, lampu sorot yang bergoyang, lantai papan, tirai di kiri dan kanan.
@@ -147,12 +194,16 @@ export class Tiru extends Phaser.Scene {
       bg.fillStyle(L, 0.2); bg.fillCircle(0, U * 0.8, r);
       bg.fillStyle(MOVE[m].col, 1); bg.fillCircle(0, 0, r); bg.lineStyle(U * 0.7, L, 1); bg.strokeCircle(0, 0, r);
       bg.fillStyle(0xffffff, 0.35); bg.fillEllipse(-r * 0.35, -r * 0.45, r * 0.7, r * 0.34);
-      const ic = this.add.graphics(); drawIcon(ic, m, r * 0.55);
-      b.add([bg, ic]); b.r = r; b.move = m;
+      const ic = iconFor(this, m, this.arrows ? r * 0.55 : r * 0.62, this.arrows);
+      if (!this.arrows) ic.y = -r * 0.04;
+      b.add([bg, ic]); b.r = r; b.move = m; b.ic = ic;
+      // Gambar pose di tombol bergoyang pelan bergantian, seperti sedang menari.
+      if (!this.arrows) this.tweens.add({ targets: ic, angle: { from: -6, to: 6 }, duration: 700 + i * 90, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       b.setSize(r * 2.3, r * 2.3).setInteractive({ useHandCursor: true });
       b.on("pointerdown", () => {
         if (!this.turn) { this.tweens.add({ targets: b, scale: 0.9, duration: 80, yoyo: true }); return; }
         this.tweens.add({ targets: b, scale: 0.85, duration: 70, yoyo: true });
+        if (b.ic && !this.arrows) this.tweens.add({ targets: b.ic, y: b.ic.y - r * 0.25, duration: 110, yoyo: true, ease: "Quad.easeOut" });
         this.input2(m);
       });
       return b;
@@ -166,16 +217,16 @@ export class Tiru extends Phaser.Scene {
     const gap = Math.min(U * 15, (W - U * 12) / n), sz = Math.min(gap * 0.82, this.cardMax);
     this.cards = Array.from({ length: n }, (_, i) => {
       const c = this.add.container(W / 2 + (i - (n - 1) / 2) * gap, this.cardY).setDepth(25);
-      const bg = this.add.graphics(), ic = this.add.graphics(), q = text(this, 0, 0, "?", sz * 0.5, "#ffffff");
-      c.add([bg, ic, q]); c.bg = bg; c.ic = ic; c.q = q; c.sz = sz;
+      const bg = this.add.graphics(), q = text(this, 0, 0, "?", sz * 0.5, "#ffffff");
+      c.add([bg, q]); c.bg = bg; c.ic = null; c.q = q; c.sz = sz;
       c.paint = (move, state) => {
-        bg.clear(); ic.clear();
+        bg.clear(); if (c.ic){ c.ic.destroy(); c.ic = null; }
         const col = state === "ok" ? 0x7ED36B : move ? MOVE[move].col : 0xffffff;
         bg.fillStyle(L, 0.2); bg.fillRoundedRect(-sz / 2 + U * 0.5, -sz / 2 + U * 0.8, sz, sz, sz * 0.2);
         bg.fillStyle(col, move || state === "ok" ? 1 : 0.55); bg.fillRoundedRect(-sz / 2, -sz / 2, sz, sz, sz * 0.2);
         bg.lineStyle(U * 0.6, L, 1); bg.strokeRoundedRect(-sz / 2, -sz / 2, sz, sz, sz * 0.2);
         q.setVisible(!move);
-        if (move) drawIcon(ic, move, sz * 0.32);
+        if (move){ c.ic = iconFor(this, move, this.arrows ? sz * 0.32 : sz * 0.4, this.arrows); c.add(c.ic); }
       };
       c.paint(null);
       c.setScale(0); this.tweens.add({ targets: c, scale: 1, duration: 300, delay: i * 70, ease: "Back.easeOut" });
@@ -234,6 +285,22 @@ export class Tiru extends Phaser.Scene {
       c.setFace("happy"); if (limbs) c.poseFor("ready", 420);
       this.tweens.add({ targets: c, scaleY: c.base * 0.72, scaleX: c.base * 1.15, duration: 120, yoyo: true, hold: 160, ease: "Quad.easeOut" });
       dust(this, c.x, c.y, h * 0.8, 4); sfx.thud();
+    } else if (!this.arrows && m === "left"){
+      // Lambai: Super L melambai dengan tangan tinggi; Mars (tanpa tangan) memiringkan badan kiri-kanan sambil mengibas ekor.
+      c.setFace("happy"); sfx.chirp();
+      if (limbs) c.poseFor("wave", 650);
+      else { c.wag = 3; this.time.delayedCall(650, () => { if (c.active) c.wag = 1; }); this.tweens.add({ targets: c.extra, lean: { from: -12, to: 12 }, duration: 160, yoyo: true, repeat: 1, onComplete: () => { c.extra.lean = 0; } }); }
+      this.tweens.add({ targets: c, y: c.homeY - h * 0.06, duration: 150, yoyo: true, ease: "Quad.easeOut" });
+    } else if (!this.arrows && m === "right"){
+      // Putar: berbalik dua kali (balik badan) sambil sedikit melayang.
+      const s0 = c.base; sfx.whoosh(); c.setFace("happy");
+      if (limbs){ c.discoSide = 1; c.poseFor("disco", 520); }
+      this.tweens.chain({ targets: c, tweens: [
+        { scaleX: -s0, duration: 110, ease: "Sine.easeInOut" }, { scaleX: s0, duration: 110, ease: "Sine.easeInOut" },
+        { scaleX: -s0, duration: 110, ease: "Sine.easeInOut" }, { scaleX: s0, duration: 130, ease: "Back.easeOut" }
+      ]});
+      this.tweens.add({ targets: c, y: c.homeY - h * 0.12, duration: 230, yoyo: true, ease: "Quad.easeOut" });
+      ring(this, c.x, c.y - h * 0.45, U, 0xA0E8FF, 3);
     } else if (m === "left" || m === "right"){
       const dir = m === "left" ? -1 : 1;
       c.setFace("happy"); if (limbs){ c.setPose("run", dir); this.time.delayedCall(380, () => c.active && c.setPose("idle", 0)); }
@@ -278,7 +345,7 @@ export class Tiru extends Phaser.Scene {
       // Kartu yang benar terbuka dan berkedip sebagai petunjuk.
       card.paint(want);
       this.tweens.add({ targets: card, x: card.x + U, duration: 50, yoyo: true, repeat: 3 });
-      this.talk(pick(["Hampir! ", "Ups! ", "Coba lagi! "]) + MOVE[want].name, { force: true });
+      this.talk(pick(["Hampir! ", "Ups! ", "Coba lagi! "]) + this.moveName(want), { force: true });
       this.flashButton(want);
     }
   }
@@ -298,7 +365,7 @@ export class Tiru extends Phaser.Scene {
     if (!this.turn || this.done) return;
     const want = this.seq[this.pos], b = this.buttons.find(x => x.move === want);
     this.cards[this.pos].paint(want);
-    this.talk(MOVE[want].name, { force: true });
+    this.talk(this.moveName(want), { force: true });
     if (b && !this.hand) this.hand = hintHand(this, unit(this).U).setPosition(b.x + b.r * 0.3, b.y + b.r * 0.2).setDepth(60);
   }
 
