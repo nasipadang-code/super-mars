@@ -11267,6 +11267,8 @@ class Lari extends Phaser.Scene {
     if (this.botOn) return; this.botOn = true;
     this.time.addEvent({ delay: 30, loop: true, callback: () => {
       if (!this.running || this.done) return;
+      // Pelatih menghentikan waktu dan menunggu ketukan: bot mengetuk seperti anak.
+      if (this.slowWant < 1 && this.hand) return this.press();
       const mR = this.mx + this.mh * 0.2;
       const o = this.things.find(t => t.state === "live" && t.x - this.dist + t.w / 2 > this.mx);
       if (!o) return;
