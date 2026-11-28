@@ -34,11 +34,18 @@ const { installJuice } = __req("src/core/juice.js");
 const { missionFlair } = __req("src/core/cheer.js");
 const { MISSIONS } = __req("src/core/save.js");
 const { setLite, isLite } = __req("src/core/party.js");
+const { installGraphicsCache } = __req("src/core/gcache.js");
 const { registerSW } = __req("src/core/install.js");
 const { unlock, startMusic, stopMusic, isMusicWanted } = __req("src/core/audio.js");
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
-const DPR = Math.min(window.devicePixelRatio || 1, 2);
+// HP yang pernah tersendat diingat: sejak dibuka langsung memakai mode hemat dengan kerapatan lebih rendah (1,25x).
+const Q = new URLSearchParams(location.search);
+const LITE_KEY = "sm2-hemat";
+const remembered = (() => { try { return localStorage.getItem(LITE_KEY) === "1"; } catch (e){ return false; } })();
+const startLite = Q.get("ringan") === "1" || (remembered && Q.get("ringan") !== "0");
+const LITE_DPR = 1.25;
+let DPR = Math.min(window.devicePixelRatio || 1, startLite ? LITE_DPR : 2);
 const size = () => ({ w: Math.max(320, window.innerWidth), h: Math.max(320, window.innerHeight) });
 const s = size();
 
@@ -61,7 +68,7 @@ const game = new Phaser.Game({
 let t = null;
 window.addEventListener("resize", () => {
   clearTimeout(t);
-  t = setTimeout(() => { const n = size(); game.scale.resize(Math.round(n.w * DPR), Math.round(n.h * DPR)); }, 120);
+  t = setTimeout(() => { const n = size(); game.scale.resize(Math.round(n.w * DPR), Math.round(n.h * DPR)); game.scale.setZoom(1 / DPR); }, 120);
 });
 // Musik dan suara berhenti saat aplikasi ditinggal (misalnya HP dikunci).
 document.addEventListener("visibilitychange", () => {
@@ -75,6 +82,8 @@ document.addEventListener("visibilitychange", () => {
 });
 // Setiap sentuhan memastikan suara siap (HP sering menidurkan suara setelah diganggu telepon atau notifikasi).
 ["pointerdown", "mousedown", "touchend", "keydown"].forEach(n => window.addEventListener(n, () => unlock(), { passive: true }));
+// Graphics yang diam dipotret jadi tekstur (?gc=0 mematikannya, untuk membandingkan).
+installGraphicsCache(game, Q.get("gc") === "0");
 setupUji(game);
 profiler(game);
 // Bisa dipasang di layar HP dan dibuka tanpa internet (tidak dipakai saat uji, kecuali ?sw=1).
@@ -85,13 +94,31 @@ game.events.once("ready", () => {
   // membaca jam lama (waktu game baru menyala), sehingga misalnya Bebek langsung "dibantu" dan dianggap gagal.
   game.scene.scenes.forEach(sc => sc.sys.events.on("start", () => { sc.time.now = game.loop.time; }));
   installJuice(game);
-  // Penjaga kelancaran: bila FPS di bawah 42 selama 4 detik berturut-turut, pesta beralih ke mode ringan.
-  if (new URLSearchParams(location.search).get("ringan") === "1") setLite(true);
-  let slowSec = 0;
+  // Penjaga kelancaran: bila FPS di bawah 45 selama 3 detik berturut-turut (setelah 6 detik pertama, saat semua sedang dimuat),
+  // game beralih ke mode hemat: partikel lebih sedikit dan kanvas digambar dengan kerapatan 1,25x (jauh lebih ringan
+  // untuk HP berlayar tajam). Pilihan ini diingat untuk pembukaan berikutnya. Kerapatan baru dipasang saat layar menu
+  // (judul, kota, peta level, album) tampil, supaya permainan yang sedang berjalan tidak dimulai ulang.
+  if (startLite) setLite(true);
+  let slowSec = 0, pendingDpr = false;
+  const MENU = ["title", "city", "levels", "album"];
+  const applyDpr = () => {
+    const want = Math.min(window.devicePixelRatio || 1, LITE_DPR);
+    if (want >= DPR - 0.01) { pendingDpr = false; return; }
+    const act = game.scene.getScenes(true)[0];
+    if (!act || !MENU.includes(act.scene.key)) { pendingDpr = true; return; }
+    pendingDpr = false; DPR = want;
+    const n = size(); game.scale.resize(Math.round(n.w * DPR), Math.round(n.h * DPR)); game.scale.setZoom(1 / DPR);
+  };
+  game.scene.scenes.forEach(sc => sc.sys.events.on("create", () => { if (pendingDpr && MENU.includes(sc.scene.key)) setTimeout(applyDpr, 400); }));
+  const born = performance.now();
   setInterval(() => {
-    if (document.hidden || isLite()) return;
-    slowSec = game.loop.actualFps < 42 ? slowSec + 1 : 0;
-    if (slowSec >= 4) setLite(true);
+    if (document.hidden || isLite() || performance.now() - born < 6000) return;
+    slowSec = game.loop.actualFps < 45 ? slowSec + 1 : 0;
+    if (slowSec >= 3){
+      setLite(true);
+      try { localStorage.setItem(LITE_KEY, "1"); } catch (e) {}
+      applyDpr();
+    }
   }, 1000);
   // Papan level, Super L yang bersorak, dan combo di setiap misi.
   MISSIONS.forEach(k => { const sc = game.scene.getScene(k); sc && sc.events.on("create", () => missionFlair(sc)); });
@@ -14693,6 +14720,129 @@ class Bos extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { Bos: { get: () => Bos, enumerable: true } });
+},
+"src/core/gcache.js": function(__exp, __req){
+// Simpan gambar Graphics yang diam menjadi tekstur, supaya HP tidak menggambar ulang ribuan bentuk setiap bingkai.
+// Phaser menggambar ulang setiap Graphics di setiap bingkai (jalan pasir kota saja berisi ribuan lingkaran).
+// Graphics yang isinya tidak berubah selama 20 bingkai dipotret sekali ke tekstur, lalu ditampilkan sebagai gambar biasa
+// dengan posisi, skala, putaran, dan transparansi yang sama, jadi tween dan wadah tetap bekerja seperti biasa.
+// Begitu kodenya menggambar ulang (clear atau perintah baru), potretnya dibuang dan Graphics digambar biasa lagi.
+// Graphics yang terus-menerus digambar ulang (animasi per bingkai) tidak pernah dipotret.
+
+const MIN_CMDS = 40;      // Graphics kecil murah digambar; tidak perlu dipotret.
+const STABLE = 20;        // bingkai tanpa perubahan sebelum dipotret
+const MAX_REBAKE = 3;     // lebih sering berubah dari ini: dianggap animasi, berhenti dipotret
+const PER_FRAME = 8;      // paling banyak dipotret per bingkai, supaya tidak tersendat
+
+let OFF = false, N = 0;
+const stats = { baked: 0, dropped: 0, skipped: 0 };
+const gcacheStats = () => ({ ...stats, off: OFF });
+
+// Batas gambar (koordinat lokal) dari daftar perintah. null bila ada perintah yang tidak bisa dihitung.
+function bounds(cb){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, lw = 0;
+  const pt = (x, y, r = 0) => { if (x - r < x0) x0 = x - r; if (y - r < y0) y0 = y - r; if (x + r > x1) x1 = x + r; if (y + r > y1) y1 = y + r; };
+  for (let i = 0; i < cb.length;){
+    const c = cb[i++];
+    switch (c){
+      case 0: pt(cb[i], cb[i + 1], cb[i + 2]); i += 7; break;                       // ARC
+      case 1: case 2: case 8: case 9: break;                                         // BEGIN, CLOSE, FILL, STROKE
+      case 3: pt(cb[i], cb[i + 1]); pt(cb[i] + cb[i + 2], cb[i + 1] + cb[i + 3]); i += 4; break; // FILL_RECT
+      case 4: case 5: pt(cb[i], cb[i + 1]); i += 2; break;                          // LINE_TO, MOVE_TO
+      case 6: lw = Math.max(lw, cb[i]); i += 3; break;                              // LINE_STYLE
+      case 7: i += 2; break;                                                         // FILL_STYLE
+      case 10: case 11: pt(cb[i], cb[i + 1]); pt(cb[i + 2], cb[i + 3]); pt(cb[i + 4], cb[i + 5]); i += 6; break; // TRIANGLES
+      case 21: i += 8; break;                                                        // GRADIENT_FILL
+      case 22: i += 6; break;                                                        // GRADIENT_LINE
+      default: return null;                                                          // SAVE, TRANSLATE, SCALE, ROTATE...
+    }
+  }
+  if (!isFinite(x0)) return null;
+  const p = lw / 2 + 2;
+  return { x: Math.floor(x0 - p), y: Math.floor(y0 - p), w: Math.ceil(x1 - x0 + p * 2) + 1, h: Math.ceil(y1 - y0 + p * 2) + 1 };
+}
+
+function drop(g){
+  const c = g.__gc; if (!c) return;
+  g.__gc = null; stats.dropped++;
+  c.img.destroy();
+  if (c.game.textures.exists(c.key)) c.game.textures.remove(c.key);
+}
+
+function bake(g, game){
+  g.__queued = false;
+  if (!g.active || g.__gc || g.__noCache || g.__len !== g.commandBuffer.length) return;
+  const b = bounds(g.commandBuffer), W = game.scale.width, H = game.scale.height;
+  if (!b || b.w < 2 || b.h < 2 || b.w > 4096 || b.h > 4096 || b.w * b.h > W * H * 1.3){ g.__noCache = true; stats.skipped++; return; }
+  const key = "gc_" + (N++);
+  const dt = game.textures.addDynamicTexture(key, b.w, b.h);
+  if (!dt){ g.__noCache = true; return; }
+  // Potret dengan skala 1, tanpa putaran dan transparansi: wadah dan tween menerapkannya nanti seperti biasa.
+  const keep = { sx: g.scaleX, sy: g.scaleY, r: g.rotation, a: g.alpha, v: g.visible };
+  g.scaleX = 1; g.scaleY = 1; g.rotation = 0; g.alpha = 1; g.visible = true; g.__baking = true;
+  try { dt.draw(g, -b.x, -b.y); } finally {
+    g.__baking = false; g.scaleX = keep.sx; g.scaleY = keep.sy; g.rotation = keep.r; g.alpha = keep.a; g.visible = keep.v;
+  }
+  const img = new Phaser.GameObjects.Image(g.scene, 0, 0, key);
+  img.setDisplayOrigin(-b.x, -b.y);
+  g.__gc = { img, key, game, len: g.commandBuffer.length };
+  g.__bakes = (g.__bakes || 0) + 1;
+  stats.baked++;
+}
+
+function sync(g, img){
+  img.x = g.x; img.y = g.y; img.scaleX = g.scaleX; img.scaleY = g.scaleY; img.rotation = g.rotation;
+  img.alpha = g.alpha; img.blendMode = g.blendMode; img.scrollFactorX = g.scrollFactorX; img.scrollFactorY = g.scrollFactorY;
+}
+
+// Dipasang sekali, sebelum game dibuat.
+function installGraphicsCache(game, off){
+  OFF = !!off;
+  const P = Phaser.GameObjects.Graphics.prototype;
+  const rW = P.renderWebGL, rC = P.renderCanvas, clear = P.clear, destroy = P.destroy, mask = P.createGeometryMask;
+  const queue = [];
+  const watch = g => {
+    if (OFF || g.__noCache || g.__baking) return;
+    const len = g.commandBuffer.length;
+    if (len < MIN_CMDS){ g.__stable = 0; g.__len = len; return; }
+    if (len !== g.__len){ g.__len = len; g.__stable = 0; return; }
+    if (++g.__stable === STABLE && !g.__queued){ g.__queued = true; queue.push(g); }
+  };
+  const fresh = g => { const c = g.__gc; if (c && c.len !== g.commandBuffer.length){ drop(g); g.__stable = 0; g.__len = -1; return null; } return c; };
+  P.renderWebGL = function(renderer, src, camera, parentMatrix){
+    const c = !src.__baking && fresh(src);
+    if (!c){ watch(src); return rW.call(this, renderer, src, camera, parentMatrix); }
+    camera.addToRenderList(src);
+    sync(src, c.img);
+    c.img.pipeline.batchSprite(c.img, camera, parentMatrix);
+  };
+  P.renderCanvas = function(renderer, src, camera, parentMatrix){
+    const c = !src.__baking && fresh(src);
+    if (!c){ watch(src); return rC.call(this, renderer, src, camera, parentMatrix); }
+    camera.addToRenderList(src);
+    sync(src, c.img);
+    renderer.batchSprite(c.img, c.img.frame, camera, parentMatrix);
+  };
+  P.clear = function(){
+    if (this.__gc){ drop(this); if ((this.__bakes || 0) >= MAX_REBAKE) this.__noCache = true; }
+    this.__stable = 0; this.__len = -1;
+    return clear.call(this);
+  };
+  P.destroy = function(fromScene){ drop(this); this.__noCache = true; return destroy.call(this, fromScene); };
+  // Graphics yang dipakai sebagai topeng harus digambar sebagai bentuk asli.
+  P.createGeometryMask = function(){ this.__noCache = true; return mask.apply(this, arguments); };
+  // Potret dibuat di luar proses menggambar (setelah update), supaya tidak mengganggu bingkai yang sedang digambar.
+  game.events.on("poststep", () => {
+    if (!queue.length) return;
+    for (let k = 0; k < PER_FRAME && queue.length; k++){
+      const g = queue.shift();
+      try { bake(g, game); } catch (e){ g.__noCache = true; stats.skipped++; }
+    }
+  });
+}
+function setGraphicsCache(on){ OFF = !on; }
+
+Object.defineProperties(__exp, { gcacheStats: { get: () => gcacheStats, enumerable: true }, installGraphicsCache: { get: () => installGraphicsCache, enumerable: true }, setGraphicsCache: { get: () => setGraphicsCache, enumerable: true } });
 }
 };
 const __cache = {};

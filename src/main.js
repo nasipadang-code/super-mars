@@ -30,11 +30,18 @@ import { installJuice } from "./core/juice.js";
 import { missionFlair } from "./core/cheer.js";
 import { MISSIONS } from "./core/save.js";
 import { setLite, isLite } from "./core/party.js";
+import { installGraphicsCache } from "./core/gcache.js";
 import { registerSW } from "./core/install.js";
 import { unlock, startMusic, stopMusic, isMusicWanted } from "./core/audio.js";
 
 // Kanvas digambar dengan kerapatan piksel layar (maksimal 2x) supaya tajam tapi tetap ringan di HP menengah.
-const DPR = Math.min(window.devicePixelRatio || 1, 2);
+// HP yang pernah tersendat diingat: sejak dibuka langsung memakai mode hemat dengan kerapatan lebih rendah (1,25x).
+const Q = new URLSearchParams(location.search);
+const LITE_KEY = "sm2-hemat";
+const remembered = (() => { try { return localStorage.getItem(LITE_KEY) === "1"; } catch (e){ return false; } })();
+const startLite = Q.get("ringan") === "1" || (remembered && Q.get("ringan") !== "0");
+const LITE_DPR = 1.25;
+let DPR = Math.min(window.devicePixelRatio || 1, startLite ? LITE_DPR : 2);
 const size = () => ({ w: Math.max(320, window.innerWidth), h: Math.max(320, window.innerHeight) });
 const s = size();
 
@@ -57,7 +64,7 @@ const game = new Phaser.Game({
 let t = null;
 window.addEventListener("resize", () => {
   clearTimeout(t);
-  t = setTimeout(() => { const n = size(); game.scale.resize(Math.round(n.w * DPR), Math.round(n.h * DPR)); }, 120);
+  t = setTimeout(() => { const n = size(); game.scale.resize(Math.round(n.w * DPR), Math.round(n.h * DPR)); game.scale.setZoom(1 / DPR); }, 120);
 });
 // Musik dan suara berhenti saat aplikasi ditinggal (misalnya HP dikunci).
 document.addEventListener("visibilitychange", () => {
@@ -71,6 +78,8 @@ document.addEventListener("visibilitychange", () => {
 });
 // Setiap sentuhan memastikan suara siap (HP sering menidurkan suara setelah diganggu telepon atau notifikasi).
 ["pointerdown", "mousedown", "touchend", "keydown"].forEach(n => window.addEventListener(n, () => unlock(), { passive: true }));
+// Graphics yang diam dipotret jadi tekstur (?gc=0 mematikannya, untuk membandingkan).
+installGraphicsCache(game, Q.get("gc") === "0");
 setupUji(game);
 profiler(game);
 // Bisa dipasang di layar HP dan dibuka tanpa internet (tidak dipakai saat uji, kecuali ?sw=1).
@@ -81,13 +90,31 @@ game.events.once("ready", () => {
   // membaca jam lama (waktu game baru menyala), sehingga misalnya Bebek langsung "dibantu" dan dianggap gagal.
   game.scene.scenes.forEach(sc => sc.sys.events.on("start", () => { sc.time.now = game.loop.time; }));
   installJuice(game);
-  // Penjaga kelancaran: bila FPS di bawah 42 selama 4 detik berturut-turut, pesta beralih ke mode ringan.
-  if (new URLSearchParams(location.search).get("ringan") === "1") setLite(true);
-  let slowSec = 0;
+  // Penjaga kelancaran: bila FPS di bawah 45 selama 3 detik berturut-turut (setelah 6 detik pertama, saat semua sedang dimuat),
+  // game beralih ke mode hemat: partikel lebih sedikit dan kanvas digambar dengan kerapatan 1,25x (jauh lebih ringan
+  // untuk HP berlayar tajam). Pilihan ini diingat untuk pembukaan berikutnya. Kerapatan baru dipasang saat layar menu
+  // (judul, kota, peta level, album) tampil, supaya permainan yang sedang berjalan tidak dimulai ulang.
+  if (startLite) setLite(true);
+  let slowSec = 0, pendingDpr = false;
+  const MENU = ["title", "city", "levels", "album"];
+  const applyDpr = () => {
+    const want = Math.min(window.devicePixelRatio || 1, LITE_DPR);
+    if (want >= DPR - 0.01) { pendingDpr = false; return; }
+    const act = game.scene.getScenes(true)[0];
+    if (!act || !MENU.includes(act.scene.key)) { pendingDpr = true; return; }
+    pendingDpr = false; DPR = want;
+    const n = size(); game.scale.resize(Math.round(n.w * DPR), Math.round(n.h * DPR)); game.scale.setZoom(1 / DPR);
+  };
+  game.scene.scenes.forEach(sc => sc.sys.events.on("create", () => { if (pendingDpr && MENU.includes(sc.scene.key)) setTimeout(applyDpr, 400); }));
+  const born = performance.now();
   setInterval(() => {
-    if (document.hidden || isLite()) return;
-    slowSec = game.loop.actualFps < 42 ? slowSec + 1 : 0;
-    if (slowSec >= 4) setLite(true);
+    if (document.hidden || isLite() || performance.now() - born < 6000) return;
+    slowSec = game.loop.actualFps < 45 ? slowSec + 1 : 0;
+    if (slowSec >= 3){
+      setLite(true);
+      try { localStorage.setItem(LITE_KEY, "1"); } catch (e) {}
+      applyDpr();
+    }
   }, 1000);
   // Papan level, Super L yang bersorak, dan combo di setiap misi.
   MISSIONS.forEach(k => { const sc = game.scene.getScene(k); sc && sc.events.on("create", () => missionFlair(sc)); });
