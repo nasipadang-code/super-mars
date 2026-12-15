@@ -101,9 +101,10 @@ export class Makan extends Phaser.Scene {
     const f = this.add.graphics().setDepth(20);
     f.fillStyle(0xF4D7A1, 1); f.lineStyle(U * 0.6, COLOR.garis, 1);
     [-U * 1.5, U * 4].forEach(dy => { f.fillRoundedRect(-U * 2, fenceY + dy, W + U * 4, U * 3, U); f.strokeRoundedRect(-U * 2, fenceY + dy, W + U * 4, U * 3, U); });
+    // Tiang pagar pendek, supaya mulut hewan selalu terlihat di atasnya.
     for (let x = U * 3; x < W; x += U * 12){
-      f.fillRoundedRect(x, fenceY - U * 6, U * 4, U * 16, U * 1.4); f.strokeRoundedRect(x, fenceY - U * 6, U * 4, U * 16, U * 1.4);
-      f.fillTriangle(x, fenceY - U * 6, x + U * 4, fenceY - U * 6, x + U * 2, fenceY - U * 8.5);
+      f.fillRoundedRect(x, fenceY - U * 3, U * 4, U * 13, U * 1.4); f.strokeRoundedRect(x, fenceY - U * 3, U * 4, U * 13, U * 1.4);
+      f.fillTriangle(x, fenceY - U * 3, x + U * 4, fenceY - U * 3, x + U * 2, fenceY - U * 5.5);
     }
 
     // Jagoan berdiri di ujung kiri pagar dan ikut bergembira setiap hewan kenyang.
@@ -171,11 +172,11 @@ export class Makan extends Phaser.Scene {
     const kinds = shuffle(pickA.map(a => a.food).concat(shuffle(others).slice(0, this.P.extra)));
     this.slots.forEach((sl, i) => { sl.kind = kinds[i]; this.spawnFood(sl, i * 90); });
 
-    const x0 = W * (this.L ? 0.2 : 0.24), x1 = W * (this.L ? 0.76 : 0.97);
+    const x0 = W * (this.L ? 0.18 : 0.24), x1 = W * (this.L ? 0.84 : 0.97);
     const slotW = (x1 - x0) / n;
     const ha = Math.min(this.L ? this.hh * 0.95 : this.hh * 1.25, slotW * 0.92 * 170 / 180);
     this.animals = pickA.map((A, i) => {
-      const x = x0 + slotW * (i + 0.5), bottom = this.fenceY + ha * 0.22;
+      const x = x0 + slotW * (i + 0.5), bottom = this.fenceY + ha * 0.04;
       const c = this.add.container(W + U * 20 + i * U * 18, bottom).setDepth(10);
       const img = fit(this.add.image(0, 0, A.img), ha).setOrigin(0.5, 1);
       c.add(img);
