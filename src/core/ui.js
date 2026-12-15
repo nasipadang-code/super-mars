@@ -92,6 +92,7 @@ export function holdButton(scene, x, y, size, iconKey, seconds, onDone){
 
 // Ledakan bintang kecil di titik sentuh.
 export function burst(scene, x, y, U, color = COLOR.kuning, n = 10){
+  if (typeof window !== "undefined" && window.__lite) n = Math.min(n, 3); // mode hemat: percikan sedikit saja
   for (let i = 0; i < n; i++){
     const a = (i / n) * Math.PI * 2 + Math.random() * 0.4, d = U * (8 + Math.random() * 8);
     const s = scene.add.star(x, y, 5, U * 0.9, U * 2, i % 2 ? color : 0xffffff).setStrokeStyle(U * 0.4, COLOR.garis);

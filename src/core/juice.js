@@ -1,7 +1,8 @@
 // Efek kecil yang membuat seluruh game terasa ajaib saat disentuh. Dipasang sekali untuk semua layar (lihat main.js).
 // Semua efek pendek dan jumlahnya dibatasi supaya tetap ringan di HP kelas menengah.
 import { unit, fit, COLOR, burst, confetti } from "./ui.js";
-import { sfx } from "./audio.js";
+import { sfx, musicFor } from "./audio.js";
+import { isLite } from "./party.js";
 
 const SPARK = [0xFFD23F, 0xFF8A1F, 0xFF8FB1, 0x8ED8FF, 0xffffff, 0xA879F0];
 
@@ -25,10 +26,23 @@ export function touchMagic(scene){
     down = true; lastX = p.x; lastY = p.y; lastT = scene.time.now;
     const r = scene.add.circle(p.x, p.y, U * 2.5, 0xffffff, 0).setStrokeStyle(U * 0.6, 0xffffff, 0.9).setDepth(950);
     scene.tweens.add({ targets: r, scale: 2.6, alpha: 0, duration: 380, ease: "Quad.easeOut", onComplete: () => r.destroy() });
-    for (let i = 0; i < 5; i++) spark(p.x, p.y, U * 1.3, 420 + Math.random() * 200, U * 7);
+    // Mode hemat: tanpa percikan, cukup cincin.
+    if (!isLite()) for (let i = 0; i < 5; i++) spark(p.x, p.y, U * 1.3, 420 + Math.random() * 200, U * 7);
+  });
+  // Benda yang disentuh selalu "kenyal": gepeng sebentar lalu memantul kembali ke ukuran aslinya.
+  // Dilewati bila benda itu sedang punya gerakan sendiri (supaya ukurannya tidak rusak) atau ditandai noSquish.
+  scene.input.on("gameobjectdown", (p, o) => {
+    if (!o || o.noSquish || o.type === "Zone" || o.setPose || !o.visible || scene.tweens.isTweening(o)) return;
+    const sx = o.scaleX, sy = o.scaleY;
+    if (!sx || !sy) return;
+    scene.tweens.chain({ targets: o, tweens: [
+      { scaleX: sx * 1.14, scaleY: sy * 0.86, duration: 70, ease: "Quad.easeOut" },
+      { scaleX: sx * 0.94, scaleY: sy * 1.07, duration: 90, ease: "Quad.easeInOut" },
+      { scaleX: sx, scaleY: sy, duration: 160, ease: "Back.easeOut" }
+    ], onComplete: () => { if (o.active) o.setScale(sx, sy); } });
   });
   scene.input.on("pointermove", p => {
-    if (!down || !p.isDown || scene.noTrail) return;
+    if (!down || !p.isDown || scene.noTrail || isLite()) return;
     const { U } = unit(scene), now = scene.time.now;
     if (now - lastT < 40 || Math.hypot(p.x - lastX, p.y - lastY) < U * 2) return;
     lastX = p.x; lastY = p.y; lastT = now;
@@ -77,6 +91,6 @@ export function surpriseBalloons(scene, opts = {}){
 
 // Memasang sentuhan ajaib di setiap layar setiap kali layar itu dibuat.
 export function installJuice(game){
-  const hook = s => s.events.on("create", () => touchMagic(s));
+  const hook = s => s.events.on("create", () => { touchMagic(s); musicFor(s.scene.key); });
   game.scene.scenes.forEach(hook);
 }

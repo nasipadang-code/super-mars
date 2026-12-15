@@ -312,7 +312,7 @@ export class Labirin extends Phaser.Scene {
     const U = unit(this).U, cs = this.cell;
     // Menabrak pagar terkunci: gemboknya bergoyang.
     if (this.gate && this.gate.closed && !this.hasKey && open(this.m, this.mc, this.mr, dc, dr)){
-      retro("salah", { vol: 0.8, fallback: () => sfx.tick() }); this.events.emit("miss"); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
+      sfx.oops(); this.events.emit("miss"); this.tweens.add({ targets: this.lock, angle: { from: this.lock.angle - 15, to: this.lock.angle + 15 }, duration: 80, yoyo: true, repeat: 2 });
       this.mars.react("no");
       this.talk("Pagarnya terkunci! Cari kunci emas dulu.", { force: true });
       return;

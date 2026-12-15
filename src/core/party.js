@@ -56,6 +56,7 @@ export function confettiRain(scene, opts = {}){
   const { U } = unit(scene);
   const depth = opts.depth ?? 6;
   return scene.time.addEvent({ delay: opts.every || 200, loop: true, callback: () => {
+    if (LITE) return; // mode hemat: tanpa partikel hiasan
     const pm = manager(scene);
     if (pm.list.length > (opts.max || 40) * (LITE ? 0.4 : 1) || (LITE && Math.random() < 0.5)) return;
     const W = scene.scale.width;
@@ -133,6 +134,7 @@ export function skyShow(scene, opts = {}){
   const { W, H } = unit(scene);
   const top = opts.top ?? H * 0.08, bottom = opts.bottom ?? H * 0.28;
   return scene.time.addEvent({ delay: opts.every || 3600, loop: true, startAt: opts.startAt || 0, callback: () => {
+    if (LITE) return; // mode hemat: tanpa partikel hiasan
     if (scene.quietParty || (LITE && Math.random() < 0.5)) return;
     rocket(scene, W * rnd(0.15, 0.85), rnd(top, bottom), { depth: opts.depth, quiet: opts.quiet });
   }});
@@ -211,6 +213,7 @@ export function orbit(scene, x, y, r, n = 5, opts = {}){
 export function twinkles(scene, area, opts = {}){
   const { U } = unit(scene);
   return scene.time.addEvent({ delay: opts.every || 350, loop: true, callback: () => {
+    if (LITE) return; // mode hemat: tanpa partikel hiasan
     const s = scene.add.star(area.x + Math.random() * area.w, area.y + Math.random() * area.h, 4, U * 0.4, U * 1.4, 0xffffff).setDepth(opts.depth ?? 2).setScale(0).setAlpha(0.95);
     scene.tweens.add({ targets: s, scale: 1, angle: 90, duration: 380, yoyo: true, ease: "Sine.easeInOut", onComplete: () => s.destroy() });
   }});

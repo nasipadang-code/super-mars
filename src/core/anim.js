@@ -519,6 +519,7 @@ export function leaves(scene, U, opts = {}){
 // Awan yang terus berjalan pelan ke kanan lalu muncul lagi dari kiri. Awan kecil lebih lambat (seolah lebih jauh).
 export function drifting(scene, clouds, U){
   const { W } = unit(scene);
+  if (typeof window !== "undefined" && window.__lite) return; // mode hemat: latar diam
   const tick = (time, delta) => {
     const dt = Math.min(delta, 50) / 1000;
     for (const c of clouds){

@@ -1,6 +1,6 @@
 // Bagian yang sama di semua misi baru: baris hitungan di atas, tombol pulang, bicara yang tidak berebut, dan akhir ronde.
 import { unit, fit, COLOR, iconButton, burst } from "./ui.js";
-import { speak } from "./audio.js";
+import { speak, sfx } from "./audio.js";
 import { finishRound } from "./progress.js";
 import { goTo } from "./anim.js";
 import { pulseLast } from "./cheer.js";
@@ -27,6 +27,8 @@ export function progressDots(scene, n, iconKey, opts = {}){
       if (s.pulsing){ s.pulsing.stop(); s.pulsing = null; s.b.setScale(s.bs); s.m.setScale(s.ms); }
       if (tex) s.m.setTexture(tex);
       s.m.setAlpha(1); s.b.setFillStyle(COLOR.kuning, 1);
+      // Nada "benar" berlapis yang naik setiap kali satu lagi terkumpul; musik ikut naik satu lapis.
+      sfx.good(slots.filter(o => o.full).length);
       scene.tweens.add({ targets: [s.b, s.m], scale: "*=1.3", duration: 140, yoyo: true });
       scene.time.delayedCall(150, () => burst(scene, s.b.x, s.b.y, U, COLOR.oranye, 6));
       const empty = slots.filter(o => !o.full);

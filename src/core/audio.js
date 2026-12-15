@@ -127,11 +127,41 @@ export const sfx = {
   tick(){ if (!ok()) return; tone("sine", 1800, 0, 0.05, 0.06); },
   pick(){ if (!ok()) return; tone("triangle", 660, 990, 0.09, 0.16); tone("sine", 1320, 0, 0.12, 0.06, 0.06); },
   mix(){ if (!ok()) return; [0, 0.08, 0.16, 0.24].forEach((w, i) => tone("sine", 400 + i * 180, 700 + i * 220, 0.12, 0.12, w)); noise(0.3, 0.12, "bandpass", 1200, 1, 0, sfxBus, 3000); },
-  trace(p){ if (!ok()) return; tone("sine", 400 + p * 800, 0, 0.05, 0.07); }
+  trace(p){ if (!ok()) return; tone("sine", 400 + p * 800, 0, 0.05, 0.07); },
+  // Jawaban benar berlapis: nada naik setiap benar beruntun (n = urutan), kilau tinggi, dan dentum lembut di bawah.
+  good(n = 1){ if (!ok()) return; const sc = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760], f = sc[Math.max(0, Math.min(9, n - 1))];
+    tone("triangle", f, 0, 0.28, 0.26); tone("sine", f * 1.5, 0, 0.2, 0.08, 0.05); tone("sine", f * 2, 0, 0.16, 0.06, 0.1);
+    tone("sine", f / 4, f / 4.4, 0.16, 0.16); noise(0.18, 0.06, "highpass", 6000, 1, 0.04);
+    musicLift(n >= 3 ? 2 : 1); },
+  // Salah: netral dan lembut ("hm-mm"), bukan bunyi gagal.
+  oops(){ if (!ok()) return; tone("sine", 392, 370, 0.14, 0.12); tone("sine", 349, 330, 0.18, 0.1, 0.16); },
+  // Kilau kecil: tiga ting tinggi berurutan.
+  sparkle(){ if (!ok()) return; [2093, 2637, 3136].forEach((f, i) => tone("sine", f, 0, 0.12, 0.05, i * 0.05)); },
+  // Tombol ditekan: "pop" bulat + ketukan kayu + kilau.
+  button(){ if (!ok()) return; tone("sine", 420, 980, 0.09, 0.3); noise(0.03, 0.18, "bandpass", 2400, 2); tone("sine", 1760, 0, 0.1, 0.05, 0.05); }
 };
 for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek", "quack", "bubble", "chug", "yum"]){
   const fn = sfx[k];
   sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
+}
+// Paling banyak sekitar 4 lapis efek berbunyi bersamaan, supaya tidak riuh dan ringan di HP.
+// Efek kecil yang sering berulang (gores, centang) hanya menempati sebentar dan dilewati lebih dulu bila sudah penuh.
+const LOW = new Set(["trace", "stretch", "tick", "scribble", "chug", "tap", "chirp"]);
+const BIG = new Set(["good", "star", "cheer", "ding", "snap", "yum"]);
+const live = [];
+function room(low){
+  const t = ctx.currentTime;
+  for (let i = live.length - 1; i >= 0; i--) if (live[i] < t) live.splice(i, 1);
+  return live.length < (low ? 3 : 4);
+}
+for (const k of Object.keys(sfx)){
+  const fn = sfx[k], low = LOW.has(k), big = BIG.has(k);
+  sfx[k] = (...a) => {
+    if (!ok()) return;
+    if (!room(low) && !(big && live.length < 6)) return;
+    live.push(ctx.currentTime + (low ? 0.08 : 0.3));
+    fn(...a);
+  };
 }
 
 // ---------- efek retro 8-bit ----------
@@ -162,51 +192,115 @@ export function retro(name, opts = {}){
 }
 export const retroReady = () => `${Object.keys(retroBuf).length}/${RETRO.length}${ctx ? "" : " mati"}${state.sfx ? "" : " bisu"}`;
 
-// ---------- musik: lagu riang pendek berulang, volume rendah ----------
-// Progresi C - G - Am - F, marimba + bas + shaker. 100 BPM, 8 ketukan per bar (seperdelapan).
-const BPM = 100, EIGHTH = 60 / BPM / 2;
-const CH = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]];
-const MEL = [ // per bar, 8 seperdelapan, 0 = diam
-  [72, 0, 76, 0, 79, 76, 74, 0], [74, 0, 71, 0, 74, 76, 74, 0],
-  [72, 0, 76, 0, 77, 76, 72, 0], [69, 0, 72, 74, 72, 0, 0, 0]
-];
+// ---------- musik: lagu berbeda untuk tiap tempat, berlapis ----------
+// Semua dibuat langsung dengan Web Audio (tidak ada berkas yang diunduh). Tiap tempat punya tempo, akor dan alat musiknya sendiri.
+// Lapisan bertambah saat anak berhasil: 1 bas+shaker, 2 + akor, 3 + melodi, 4 + lonceng dan tepuk. Kembali turun pelan bila diam.
+const THEMES = {
+  kota:   { bpm: 100, ch: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], lead: "marimba", mel: [2, 0, 1, 0, 2, 1, 0, 0, 1, 0, 0, 2, 1, 0, 2, 0] },
+  alam:   { bpm: 112, ch: [[53, 57, 60], [60, 64, 67], [62, 65, 69], [58, 62, 65]], lead: "flute",   mel: [0, 1, 2, 0, 2, 1, 0, 0, 2, 0, 1, 2, 0, 1, 0, 0] },
+  rumah:  { bpm: 96,  ch: [[55, 59, 62], [52, 55, 59], [48, 52, 55], [50, 54, 57]], lead: "bell",    mel: [2, 0, 0, 1, 0, 2, 0, 0, 1, 0, 2, 0, 1, 0, 0, 0] },
+  jalan:  { bpm: 124, ch: [[62, 66, 69], [57, 61, 64], [59, 62, 66], [55, 59, 62]], lead: "pluck",   mel: [0, 0, 2, 0, 1, 0, 2, 1, 0, 2, 0, 1, 2, 0, 1, 0] },
+  bos:    { bpm: 120, ch: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]], lead: "pluck",   mel: [0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 2, 0, 1, 0, 2], heavy: true },
+  pesta:  { bpm: 132, ch: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]], lead: "marimba", mel: [2, 1, 0, 1, 2, 2, 2, 0, 1, 1, 1, 0, 2, 0, 2, 0] }
+};
+// Tempat (kunci layar) -> lagu. Layar yang tidak tercantum memakai lagu kota.
+const THEME_OF = {
+  city: "kota", title: "kota", levels: "kota", album: "kota", panggung: "kota",
+  bebek: "alam", nyamuk: "alam", terbang: "alam", jejak: "alam", lari: "alam", umpet: "alam", balon: "alam",
+  dapur: "rumah", gigi: "rumah", warna: "rumah", gambar: "rumah", kartu: "rumah", pola: "rumah", puzzle: "rumah",
+  kereta: "jalan", bola: "jalan", labirin: "jalan", tiru: "jalan",
+  bos: "bos", celebrate: "pesta", musik: null
+};
+let theme = THEMES.kota, nextTheme = null, eighth = 60 / 100 / 2, silentHere = false;
+let layer = 2, layerUntil = 0;
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-function marimba(f, t, vol){
-  const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), g2 = ctx.createGain();
-  o.type = "sine"; o.frequency.value = f; o2.type = "sine"; o2.frequency.value = f * 4;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-  g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(vol * 0.3, t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-  o.connect(g); o2.connect(g2); g.connect(musicBus); g2.connect(musicBus);
-  o.start(t); o2.start(t); o.stop(t + 0.55); o2.stop(t + 0.1);
+function voiceNote(kind, f, t, vol){
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  if (kind === "flute"){
+    const v = ctx.createOscillator(), vg = ctx.createGain();
+    o.type = "sine"; o.frequency.value = f; v.frequency.value = 5.5; vg.gain.value = f * 0.012; v.connect(vg); vg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.8, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + eighth * 1.8);
+    v.start(t); v.stop(t + eighth * 2);
+  } else if (kind === "bell"){
+    const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+    o.type = "sine"; o.frequency.value = f; o2.type = "sine"; o2.frequency.value = f * 2.76;
+    g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.004); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o2.connect(g2); g2.connect(musicBus); o2.start(t); o2.stop(t + 0.4);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+  } else if (kind === "pluck"){
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(f * 6, t); lp.frequency.exponentialRampToValueAtTime(f * 1.2, t + 0.25);
+    o.type = "sawtooth"; o.frequency.value = f; o.disconnect(); o.connect(lp); lp.connect(g);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.55, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    g.connect(musicBus); o.start(t); o.stop(t + 0.35); return;
+  } else {
+    const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+    o.type = "sine"; o.frequency.value = f; o2.type = "sine"; o2.frequency.value = f * 4;
+    g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(vol * 0.3, t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    o2.connect(g2); g2.connect(musicBus); o2.start(t); o2.stop(t + 0.1);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  }
+  o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 1);
 }
 function bass(f, t){
   const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-  o.type = "triangle"; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 500;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + EIGHTH * 1.8);
-  o.connect(lp); lp.connect(g); g.connect(musicBus); o.start(t); o.stop(t + EIGHTH * 2);
+  o.type = theme.heavy ? "sawtooth" : "triangle"; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = theme.heavy ? 380 : 500;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(theme.heavy ? 0.4 : 0.5, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + eighth * 1.8);
+  o.connect(lp); lp.connect(g); g.connect(musicBus); o.start(t); o.stop(t + eighth * 2);
 }
-function shaker(t, v){
+function shaker(t, v, freq = 6000, len = 0.05){
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 6000;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-  s.connect(f); f.connect(g); g.connect(musicBus); s.start(t, Math.random() * 0.5); s.stop(t + 0.07);
+  s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(f); f.connect(g); g.connect(musicBus); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.02);
+}
+function kick(t){
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.12);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.45, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+  o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 0.2);
 }
 function schedule(){
   while (nextNote < ctx.currentTime + 0.2){
-    const bar = Math.floor(step / 8) % 4, s = step % 8, chord = CH[bar];
+    // Ganti lagu hanya di awal bar, supaya perpindahannya mulus.
+    if (step % 8 === 0 && nextTheme){ theme = nextTheme; nextTheme = null; eighth = 60 / theme.bpm / 2; step = 0; }
+    if (layer > 2 && ctx.currentTime > layerUntil){ layer--; layerUntil = ctx.currentTime + 6; }
+    const bar = Math.floor(step / 8) % 4, s = step % 8, chord = theme.ch[bar];
     if (s === 0 || s === 4) bass(hz(chord[0] - 24), nextNote);
-    if (s === 2 || s === 6) chord.forEach(n => marimba(hz(n), nextNote, 0.08));
-    const m = MEL[bar][s]; if (m) marimba(hz(m), nextNote, 0.16);
-    shaker(nextNote, s % 2 ? 0.05 : 0.09);
-    nextNote += EIGHTH; step++;
+    if (theme.heavy && s === 6) bass(hz(chord[0] - 24), nextNote);
+    if (layer >= 2 && (s === 2 || s === 6)) chord.forEach(n => voiceNote("marimba", hz(n), nextNote, 0.07));
+    if (layer >= 3){ const k = theme.mel[(bar % 2) * 8 + s]; if (k || s === 0) voiceNote(theme.lead, hz(chord[k || 0] + 12), nextNote, 0.15); }
+    if (layer >= 4){
+      if (s % 2 === 1) voiceNote("bell", hz(chord[(s >> 1) % 3] + 24), nextNote, 0.05);
+      if (s === 0 || s === 4) kick(nextNote);
+      if (s === 2 || s === 6) shaker(nextNote, 0.12, 1500, 0.09);
+    }
+    shaker(nextNote, s % 2 ? 0.04 : 0.08);
+    nextNote += eighth; step++;
   }
 }
 export function startMusic(){
   state.musicOn = true;
-  if (!ctx || !state.music || musicTimer) return;
+  if (!ctx || !state.music || musicTimer || silentHere) return;
   nextNote = ctx.currentTime + 0.1; step = 0;
   musicTimer = setInterval(schedule, 50);
 }
+// Dipanggil setiap layar dibuat: pilih lagu tempat itu. null = tanpa musik (misalnya game musik, anak membuat lagunya sendiri).
+export function musicFor(key){
+  const name = key in THEME_OF ? THEME_OF[key] : "kota";
+  silentHere = name === null;
+  if (name === null){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } return; }
+  const t = THEMES[name];
+  if (t === theme && !nextTheme){ if (!musicTimer && isMusicWanted()) startMusic(); return; }
+  if (!musicTimer){ theme = t; eighth = 60 / t.bpm / 2; if (isMusicWanted()) startMusic(); }
+  else nextTheme = t;
+  layer = 2;
+}
+// Anak berhasil: musik "naik" satu lapisan untuk beberapa detik (paling tinggi 4).
+export function musicLift(n = 1){
+  layer = Math.min(4, Math.max(layer, 2) + n);
+  if (ctx) layerUntil = ctx.currentTime + 8;
+}
+export const musicLayer = () => layer;
 // pause = true: berhenti sementara (aplikasi ditinggal), musik lanjut saat kembali.
 export function stopMusic(pause){
   if (!pause) state.musicOn = false;

@@ -18,13 +18,14 @@ import { surpriseBalloons } from "../core/juice.js";
 import { confettiRain, popper, rocket, skyShow, bunting, twinkles, flyIn, dance } from "../core/party.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
 import { stickerCount } from "../core/stickers.js";
-import { isOpen, starsNeed } from "../core/adventure.js";
+import { isOpen, starsNeed, chestsReady } from "../core/adventure.js";
 import { isKidHero } from "../core/hero.js";
 import { wearHat } from "../core/hats.js";
 import { tickle } from "../core/tickle.js";
 import { giftCover, lockedTap, unlockHouse, chestButton, bossInSky } from "./cityAdventure.js";
 import { wardrobeButton } from "./wardrobe.js";
 import { restDue, restBreak } from "../core/rest.js";
+import { idleHint } from "../core/round.js";
 
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
 // Titik pulau dibuat otomatis untuk berapa pun misinya: jalan berkelok (ular) dari depan ke belakang.
@@ -100,7 +101,14 @@ export class City extends Phaser.Scene {
     }
 
     // Ukuran pulau tempat bermain dan titik-titiknya.
-    const N = MISSIONS.length, per = Math.ceil(N / 2);
+    // Yang tampil hanya tempat yang sudah terbuka ditambah SATU kado berikutnya (bukan sepuluh kado ungu berjajar).
+    // Makin sedikit tempat, makin besar ukurannya, jadi lebih mudah dipilih jari kecil.
+    const vis = []; let nextGift = -1;
+    MISSIONS.forEach((m, i) => { if (isOpen(d, i)) vis.push(i); else if (nextGift < 0) nextGift = i; });
+    if (nextGift >= 0) vis.push(nextGift);
+    vis.sort((a, b) => a - b);
+    this.vis = vis; this.slot = {}; vis.forEach((i, k) => { this.slot[i] = k; });
+    const N = vis.length, per = Math.ceil(N / 2);
     const s = landscape ? Math.min(W * Math.min(0.105, 0.62 / per), H * 0.19)
       : Math.min(W * (N > 10 ? 0.19 : 0.22), H * (N > 12 ? 0.1 : 0.105));
     this.s = s;
@@ -121,7 +129,8 @@ export class City extends Phaser.Scene {
     this.recIdx = this.recommend(d);
     const seen = d.openSeen; this.freshOpen = [];
     this.marks = MISSIONS.map((m, i) => {
-      const p = spots[i];
+      if (!(i in this.slot)) return null;
+      const p = spots[this.slot[i]];
       const c = landmark(this, m, p.x, p.y, s).setDepth(10 + p.y / H * 10);
       // Lencana angka di depan pulau = level terbaru yang terbuka; bintang bila semua level sudah selesai.
       // Tempat yang belum terbuka ditutup kado; tempat yang pernah dimainkan tidak pernah dikunci.
@@ -141,7 +150,7 @@ export class City extends Phaser.Scene {
 
     // Mars dan Super L mulai di tempat terakhir dimainkan, atau di tempat yang disarankan.
     const lastM = MISSIONS.indexOf(this.game.registry.get("lastMission"));
-    this.at = lastM >= 0 ? lastM : this.recIdx;
+    this.at = lastM >= 0 && lastM in this.slot ? lastM : this.recIdx;
     this.u = this.knotT(this.at);
     // Jagoan pilihan anak berjalan paling depan dan dibuat besar; temannya lebih kecil, mengikuti di belakang.
     const heroKid = isKidHero(this);
@@ -181,8 +190,10 @@ export class City extends Phaser.Scene {
       else if (p.y > U * 18){ burst(this, p.x, p.y, U, COLOR.kuning, 7); sfx.tick(); }
     });
 
-    // Gelembung main (muncul setelah ketukan pertama).
+    // Gelembung main lama tidak dipakai lagi (sekarang sekali ketuk langsung main), tetap dibuat tersembunyi.
     this.bubble = this.makeBubble(s, U);
+    // Tombol MAIN besar: satu-satunya tombol yang berdenyut, langsung masuk ke permainan yang disarankan.
+    this.mainBtn = this.mainButton(U, horizon, landscape);
     this.butterfly(U, horizon);
 
     // Rumput bergoyang di tepi layar.
@@ -196,7 +207,7 @@ export class City extends Phaser.Scene {
     if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
     const nSt = stickerCount(d.levels);
-    const ab = iconButton(this, U * 37, U * 9, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
+    const ab = iconButton(this, U * 26, U * 26, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
       if (this.entering) return; this.entering = true; goTo(this, "album", null, ab.x, ab.y);
     }).setDepth(70);
     if (nSt){
@@ -205,25 +216,28 @@ export class City extends Phaser.Scene {
     }
     if (nSt > (d.albumSeen || 0)){
       this.tweens.add({ targets: ab, scale: { from: 1, to: 1.18 }, angle: { from: -8, to: 8 }, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 1500 });
-      this.time.addEvent({ delay: 1800, loop: true, startAt: 600, callback: () => burst(this, ab.x, ab.y, U, COLOR.merahMuda, 6) });
+      this.time.addEvent({ delay: 1800, loop: true, startAt: 600, callback: () => { if (ab.visible) burst(this, ab.x, ab.y, U, COLOR.merahMuda, 6); } });
     } else this.time.addEvent({ delay: 6000, loop: true, callback: () => this.tweens.add({ targets: ab, angle: { from: -10, to: 10 }, duration: 120, yoyo: true, repeat: 2, onComplete: () => { ab.angle = 0; } }) });
 
     // Peti harta dan tombol topi di bar atas; Awan Cemberut (bos mini) di langit.
-    this.chestBtn = chestButton(this, U * 52, U * 9, U * 12.5, () => this.hero);
-    this.hatBtn = wardrobeButton(this, U * 66, U * 9, U * 11, () => this.hero);
+    this.chestBtn = chestButton(this, U * 26, U * 26, U * 12.5, () => this.hero);
+    this.hatBtn = wardrobeButton(this, U * 26, U * 26, U * 11, () => this.hero);
+    // Album, peti dan lemari topi masuk ke satu tas di bar atas, supaya bar atas tidak penuh ikon yang membingungkan.
+    this.bag = this.bagDrawer(U, [ab, this.chestBtn, this.hatBtn], nSt > (d.albumSeen || 0));
     const by = (U * 17 + horizon) / 2, bS = Math.min(U * 22, (horizon - U * 17) * 1.45);
     this.boss = bossInSky(this, W * (landscape ? 0.34 : 0.3), by, bS);
 
     const paraded = this.party(U, horizon, s, sp);
-    if (this.freshOpen.length) this.time.delayedCall(paraded ? 1100 + MISSIONS.length * 110 : 900, () => this.openFresh());
+    if (this.freshOpen.length) this.time.delayedCall(paraded ? 1100 + this.vis.length * 110 : 900, () => this.openFresh());
 
     const firstVisit = !this.game.registry.get("cityVisited");
     this.game.registry.set("cityVisited", true);
     if (firstVisit && !fresh){
-      this.time.delayedCall(500, () => speak("Ini Kota Jeruk! Ketuk tempat yang kamu suka!"));
-      const c = this.marks[this.recIdx];
-      this.hand = hintHand(this, U).setPosition(c.x + s * 0.2, c.y - s * 0.35);
+      this.time.delayedCall(500, () => speak("Ini Kota Jeruk! Ketuk tombol oranye yang besar untuk main!"));
+      this.pointMain();
     }
+    // Anak diam 6 detik: tangan menunjuk tombol MAIN lagi dan Super L mengajak.
+    idleHint(this, () => { if (!this.entering && !this.resting && !this.chestOpen && !this.bag.open){ this.pointMain(); speak("Ketuk tombol oranye untuk main!"); } }, 6000);
 
     // Ajakan istirahat yang lembut setelah sekitar 25 menit bermain (lihat core/rest.js). Tidak mengunci apa pun.
     if (restDue(this.game)) this.time.delayedCall(fresh ? 3500 : 1200, () => { if (restDue(this.game) && !this.entering) restBreak(this); });
@@ -252,7 +266,7 @@ export class City extends Phaser.Scene {
     };
     if (parade){
       this.arriving = true;
-      this.marks.forEach((c, i) => {
+      this.marks.filter(Boolean).forEach((c, i) => {
         c.setScale(0);
         this.time.delayedCall(250 + i * 110, () => {
           sfx.count(Math.min(10, i + 1));
@@ -262,7 +276,7 @@ export class City extends Phaser.Scene {
       });
       flyIn(this, kid, -W * 0.15, -H * 0.3, { delay: 200, dur: 800 });
       flyIn(this, mars, -W * 0.1, -H * 0.45, { delay: 380, dur: 850, done: () => { this.arriving = false; groove(); } });
-      const t0 = 250 + this.marks.length * 110;
+      const t0 = 250 + this.vis.length * 110;
       this.time.delayedCall(t0, () => {
         popper(this, -U, H + U, -55, { depth: 60 });
         popper(this, W + U, H + U, -125, { depth: 60, quiet: true, color: COLOR.biru });
@@ -289,7 +303,7 @@ export class City extends Phaser.Scene {
         this.unlocking = false;
         d.openSeen = MISSIONS.filter((m, i) => isOpen(d, i)); saveNow(this.game);
         const last = list[list.length - 1];
-        if (last !== undefined && !this.entering){ this.recIdx = last; this.walkTo(last); }
+        if (last !== undefined && !this.entering){ this.recIdx = last; this.mainBtn.setMission(last); this.walkTo(last); }
         return;
       }
       const i = list[k], c = this.marks[i];
@@ -305,7 +319,7 @@ export class City extends Phaser.Scene {
     return best;
   }
 
-  knotT(i){ return (i + 1) / (this.knotN - 1); }
+  knotT(i){ return ((this.slot[i] ?? 0) + 1) / (this.knotN - 1); }
 
   // Tokoh berdiri di jalan, di sisi tempat bermain yang menghadap tengah layar, supaya tidak menutupi isinya.
   // Saat berjalan, sisi itu berpindah pelan dari satu tempat ke tempat berikutnya. uk boleh tertinggal di belakang Mars.
@@ -383,27 +397,127 @@ export class City extends Phaser.Scene {
     this.tweens.add({ targets: b, scale: 0.1, duration: 160, onComplete: () => b.setVisible(false) });
   }
 
-  // Ketukan pada tempat bermain: pertama memilih, kedua masuk.
+  // Ketukan pada tempat bermain: SEKALI ketuk langsung main. Namanya diucapkan, jagoan berlari ke sana, lalu masuk.
   tapMark(i){
     if (this.entering) return;
     const c = this.marks[i], m = MISSIONS[i];
+    if (!c){ this.enter(i); return; }
     if (c.gift){ if (!this.unlocking) lockedTap(this, c); return; }
-    if (this.hand){ this.hand.destroy(); this.hand = null; }
-    if (this.sel === i){ c.poke(); this.enter(i); return; }
+    this.dropHand();
     c.poke();
-    this.sel = i;
-    const n = (this.game.registry.get("picks") || 0) + 1;
-    this.game.registry.set("picks", n);
-    speak(MISSION_INFO[m].name + (n <= 3 ? " Ketuk lagi untuk main!" : ""));
-    this.showBubble(i);
-    if (n <= 2){
-      if (this.bubbleHand) this.bubbleHand.destroy();
-      this.bubbleHand = hintHand(this, unit(this).U).setPosition(this.bubble.x + this.bubble.r * 0.4, this.bubble.y + this.bubble.r * 0.2).setDepth(60);
-    }
-    if (this.at !== i || this.walking) this.walkTo(i);
-    else { this.lead.react("happy"); this.follow.lookAt(c.x); }
-    if (this.selTimer) this.selTimer.remove();
-    this.selTimer = this.time.delayedCall(7000, () => this.clearSel());
+    speak(MISSION_INFO[m].name + "!");
+    this.goPlay(i);
+  }
+
+  // Berlari ke tempat i (bila belum di sana), lalu masuk permainan. Ketukan lain di tengah jalan mengganti tujuan.
+  goPlay(i){
+    if (this.entering) return;
+    this.goal = i;
+    if (this.at === i && !this.walking){ this.enter(i); return; }
+    this.walkTo(i, () => { if (this.goal === i) this.enter(i); });
+  }
+
+  dropHand(){ if (this.hand){ this.hand.destroy(); this.hand = null; } }
+  pointMain(){
+    const b = this.mainBtn, U = unit(this).U;
+    if (!b || this.hand) return;
+    this.hand = hintHand(this, U).setPosition(b.x + b.r * 0.35, b.y + b.r * 0.25).setDepth(75);
+    this.tweens.add({ targets: b, scale: 1.18, duration: 200, yoyo: true, repeat: 1 });
+    this.time.delayedCall(4500, () => this.dropHand());
+  }
+
+  // Tombol MAIN: lingkaran oranye besar (lebih dari 2 cm) dengan segitiga main dan gambar kecil tempat yang disarankan.
+  mainButton(U, horizon, landscape){
+    const { W } = unit(this);
+    const r = Math.max(U * (landscape ? 8.5 : 10), 42);
+    const x = landscape ? W * 0.64 : W * 0.5;
+    const y = Math.max(U * 17 + r * 0.9, Math.min(horizon - r * 0.15, landscape ? (U * 17 + horizon) / 2 + r * 0.2 : horizon * 0.62));
+    const b = this.add.container(x, y).setDepth(72);
+    const halo = this.add.circle(0, 0, r * 1.25, 0xFFE27A, 0.75);
+    const ring = this.add.circle(0, 0, r, 0xffffff, 0).setStrokeStyle(Math.max(3, r * 0.1), 0xffffff, 0.9);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.18); g.fillCircle(r * 0.06, r * 0.12, r);
+    g.fillStyle(COLOR.oranye, 1); g.fillCircle(0, 0, r);
+    g.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1); g.strokeCircle(0, 0, r);
+    g.fillStyle(0xffffff, 0.35); g.fillEllipse(-r * 0.35, -r * 0.45, r * 0.6, r * 0.3);
+    const icon = fit(this.add.image(r * 0.08, 0, "iconPlay"), r * 1.05);
+    const thumbBg = this.add.circle(-r * 0.82, -r * 0.62, r * 0.46, 0xffffff).setStrokeStyle(Math.max(2, r * 0.07), COLOR.garis);
+    b.add([halo, ring, g, icon, thumbBg]);
+    let thumb = null;
+    b.setMission = i => {
+      if (thumb) thumb.destroy();
+      thumb = landmark(this, MISSIONS[i], -r * 0.82, -r * 0.62 + r * 0.26, r * 0.62);
+      b.add(thumb);
+    };
+    b.setMission(this.recIdx);
+    b.r = r;
+    b.setSize(r * 2.6, r * 2.6).setInteractive(new Phaser.Geom.Circle(r * 1.3, r * 1.3, r * 1.3), Phaser.Geom.Circle.Contains);
+    b.noSquish = true;
+    b.on("pointerdown", () => {
+      if (this.entering || this.unlocking) return;
+      this.dropHand(); sfx.button();
+      this.tweens.add({ targets: g, scale: { from: 0.86, to: 1 }, duration: 260, ease: "Back.easeOut" });
+      burst(this, b.x, b.y, U, COLOR.kuning, 10);
+      speak("Ayo main " + MISSION_INFO[MISSIONS[this.recIdx]].name + "!");
+      this.goPlay(this.recIdx);
+    });
+    // Denyut terus-menerus: tombol membesar-mengecil pelan dan cincin putih memancar (sekitar sekali per detik).
+    this.tweens.add({ targets: [g, icon], scale: "*=1.07", duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: ring, scale: 1.6, alpha: 0, duration: 1100, repeat: -1 });
+    this.tweens.add({ targets: halo, scale: { from: 0.95, to: 1.12 }, alpha: { from: 0.75, to: 0.35 }, duration: 900, yoyo: true, repeat: -1 });
+    return b;
+  }
+
+  // Tas di bar atas: sekali ketuk terbuka ke bawah (album stiker, peti hadiah, lemari topi), ketuk lagi atau di luar untuk menutup.
+  // Ada isi baru (stiker baru atau peti siap dibuka): tas bergoyang dan berbintik merah.
+  bagDrawer(U, items, fresh){
+    const x = U * 37, y = U * 9, size = U * 12.5;
+    const c = this.add.container(x, y).setDepth(74);
+    const plate = this.add.circle(0, 0, size * 0.5, 0xFFF4E0).setStrokeStyle(U * 0.6, COLOR.garis);
+    const g = this.add.graphics();
+    // Gambar tas ransel sederhana.
+    const w = size * 0.56, h = size * 0.52;
+    g.fillStyle(0xE0610A, 1); g.lineStyle(U * 0.45, COLOR.garis, 1);
+    g.strokeRoundedRect(-w * 0.22, -h * 0.72, w * 0.44, h * 0.34, w * 0.14);
+    g.fillRoundedRect(-w / 2, -h * 0.5, w, h, w * 0.22); g.strokeRoundedRect(-w / 2, -h * 0.5, w, h, w * 0.22);
+    g.fillStyle(COLOR.kuning, 1); g.fillRoundedRect(-w * 0.32, -h * 0.05, w * 0.64, h * 0.38, w * 0.1); g.strokeRoundedRect(-w * 0.32, -h * 0.05, w * 0.64, h * 0.38, w * 0.1);
+    g.fillStyle(0xffffff, 1); g.fillCircle(0, h * 0.14, w * 0.06);
+    const dot = this.add.circle(size * 0.36, -size * 0.34, size * 0.14, COLOR.merah).setStrokeStyle(U * 0.4, COLOR.garis);
+    c.add([plate, g, dot]);
+    c.setSize(size * 1.2, size * 1.2).setInteractive({ useHandCursor: true });
+    const panel = this.add.graphics().setDepth(71).setVisible(false);
+    const gap = U * 15, y0 = y + U * 15;
+    panel.fillStyle(0xffffff, 0.92); panel.lineStyle(U * 0.6, COLOR.garis, 1);
+    panel.fillRoundedRect(x - U * 9, y + U * 6, U * 18, gap * items.length + U * 4, U * 6);
+    panel.strokeRoundedRect(x - U * 9, y + U * 6, U * 18, gap * items.length + U * 4, U * 6);
+    items.forEach((it, k) => { it.setPosition(x, y0 + k * gap).setVisible(false); it.homeY = it.y; });
+    const news = () => fresh || chestsReady(data(this.game)) > 0;
+    let wig = null;
+    const mark = () => {
+      dot.setVisible(news() && !c.open);
+      if (wig){ wig.stop(); wig = null; c.angle = 0; }
+      if (news() && !c.open) wig = this.tweens.add({ targets: c, angle: { from: -10, to: 10 }, duration: 160, yoyo: true, repeat: -1, repeatDelay: 1500 });
+    };
+    c.open = false;
+    c.toggle = (on = !c.open) => {
+      if (on === c.open) return;
+      c.open = on; sfx.button();
+      panel.setVisible(on);
+      items.forEach((it, k) => {
+        this.tweens.killTweensOf(it, ["y", "alpha"]);
+        if (on){ it.setVisible(true).setAlpha(0); it.y = y; this.tweens.add({ targets: it, y: it.homeY, alpha: 1, duration: 260, delay: k * 60, ease: "Back.easeOut" }); }
+        else it.setVisible(false);
+      });
+      if (on) fresh = false;
+      mark();
+      if (this.bagTimer) this.bagTimer.remove();
+      if (on) this.bagTimer = this.time.delayedCall(8000, () => c.toggle(false));
+    };
+    c.on("pointerdown", () => { if (!this.entering && !this.chestOpen) c.toggle(); });
+    // Ketuk di luar tas menutupnya.
+    this.input.on("pointerdown", (p, objs) => { if (c.open && !objs.some(o => o === c || items.includes(o))) c.toggle(false); });
+    mark();
+    return c;
   }
 
   clearSel(){
@@ -412,11 +526,11 @@ export class City extends Phaser.Scene {
   }
 
   // Mars berjalan sepanjang jalan ke tempat i; Super L mengikuti sedikit di belakang.
-  walkTo(i){
+  walkTo(i, done){
     const target = this.knotT(i), from = this.u, U = unit(this).U;
     if (this.walkTween) this.walkTween.stop();
     const dist = Math.abs(target - from) * this.roadLen;
-    const dur = Phaser.Math.Clamp(dist / (U * 55) * 1000, 500, 1600);
+    const dur = Phaser.Math.Clamp(dist / (U * 55) * 1000, done ? 300 : 500, done ? 1100 : 1600);
     const dir = Math.sign(target - from) || 1, lag = 0.35 / (this.knotN - 1);
     const mars = this.lead, kid = this.follow, mh = this.mh;
     this.walking = true; this.at = i;
@@ -447,6 +561,7 @@ export class City extends Phaser.Scene {
         mars.homeY = mars.y; kid.homeY = kid.y;
         const c = this.marks[i];
         mars.lookAt(c.x); kid.lookAt(c.x);
+        if (done){ done(); return; }
         mars.react("happy"); this.time.delayedCall(120, () => kid.jump(mh * 0.15, { face: "happy", quiet: true }));
       }
     });
@@ -470,11 +585,15 @@ export class City extends Phaser.Scene {
   enter(i){
     if (this.entering) return;
     this.entering = true;
-    const c = this.marks[i], m = MISSIONS[i], s = this.s;
+    const m = MISSIONS[i], s = this.s;
+    const c = this.marks[i] || { x: this.lead.x, y: this.lead.y + s * 0.3 };
     if (this.walkTween){ this.walkTween.stop(); this.walkTween = null; this.walking = false; }
     if (this.selTimer) this.selTimer.remove();
     if (this.bubbleHand){ this.bubbleHand.destroy(); this.bubbleHand = null; }
     this.game.registry.set("lastMission", m);
+    // Langsung ke level terbaru yang terbuka (peta level tetap bisa dibuka dari tombol rumah di dalam permainan).
+    this.game.registry.set("play", { mission: m, level: unlockedLevel(data(this.game).levels[m]) });
+    this.dropHand();
     sfx.cheer();
     this.hideBubble();
     const mars = this.lead;
@@ -484,7 +603,7 @@ export class City extends Phaser.Scene {
     this.tweens.add({ targets: mars, y: c.y - s * 0.55, duration: 260, yoyo: true, ease: "Quad.easeOut" });
     this.follow.jump(this.mh * 0.2, { face: "happy", quiet: true });
     burst(this, c.x, c.y - s * 0.4, unit(this).U, COLOR.kuning, 12);
-    this.time.delayedCall(480, () => goTo(this, "levels", { mission: m }, c.x, c.y - s * 0.4));
+    this.time.delayedCall(480, () => goTo(this, m, undefined, c.x, c.y - s * 0.4));
   }
 
   // Bunga kecil tumbuh dari rumput di titik sentuhan, bergoyang, lalu (bila sudah banyak) yang tertua layu.

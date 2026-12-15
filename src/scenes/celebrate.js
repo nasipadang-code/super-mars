@@ -1,7 +1,7 @@
 // Layar perayaan setelah satu ronde: pujian yang spesifik, bintang terbang ke penghitung, lalu main lagi atau pulang.
 import { starJar } from "../core/starjar.js";
 import { restDue, restBreak } from "../core/rest.js";
-import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst } from "../core/ui.js";
+import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst, hintHand } from "../core/ui.js";
 import { sfx, speak, angka, pick } from "../core/audio.js";
 import { data } from "../core/progress.js";
 import { rig, goTo, wipeIn, sparkle } from "../core/anim.js";
@@ -46,7 +46,7 @@ export class Celebrate extends Phaser.Scene {
 
     confetti(this, U, 70);
     // Kembang api kecil beberapa kali di langit.
-    this.time.addEvent({ delay: 650, repeat: 6, callback: () => firework(this, W * (0.12 + Math.random() * 0.76), H * (0.08 + Math.random() * 0.3), U) });
+    this.time.addEvent({ delay: 450, repeat: 3, callback: () => firework(this, W * (0.12 + Math.random() * 0.76), H * (0.08 + Math.random() * 0.3), U) });
     sfx.cheer();
 
     // Kalimat pujian sesuai apa yang baru dilakukan anak.
@@ -59,7 +59,7 @@ export class Celebrate extends Phaser.Scene {
     const rec = this.game.registry.get("lastRecord");
     const recHere = rec && rec.mission === info.mission && rec.level === L ? rec : null;
     if (recHere && recHere.record) line += ` Rekor baru, ${angka(recHere.secs)} detik!`;
-    this.time.delayedCall(500, () => speak(line));
+    this.time.delayedCall(300, () => speak(line));
 
     const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
@@ -87,31 +87,45 @@ export class Celebrate extends Phaser.Scene {
     const before = d.stars - info.stars;
     const counter = starJar(this, U * 6, U * 9, U, before);
     let shown = before;
+    // Perayaan singkat (sekitar 2 detik) dan bisa dilewati: ketuk di mana saja, bintang langsung terbang dan tombol langsung muncul.
+    const flyers = [];
+    this.skip = () => {
+      if (this.skipped) return; this.skipped = true;
+      flyers.forEach(f => f()); flyers.length = 0;
+      if (this.showButtons){ this.showButtonsEv && this.showButtonsEv.remove(); this.showButtons(); }
+    };
+    this.skipped = false;
+    this.input.on("pointerdown", (p, objs) => { if (!objs.length) this.skip(); });
     for (let i = 0; i < 3; i++){
       const sx = cx + (i - 1) * U * 17;
       const empty = fit(this.add.image(sx, cy + U * 4, "iconStar"), U * 15).setAlpha(0.22);
       if (i >= info.stars) continue;
       const st = fit(this.add.image(sx, cy + U * 4, "iconStar"), U * 15).setScale(0.01);
       const full = empty.scale;
-      this.time.delayedCall(700 + i * 450, () => {
-        sfx.star();
+      this.time.delayedCall(250 + i * 250, () => {
+        sfx.good(i + 3);
         this.tweens.chain({ targets: st, tweens: [
           { scale: full * 1.3, angle: 360, duration: 260, ease: "Quad.easeOut" },
           { scaleX: full * 1.2, scaleY: full * 0.8, duration: 80 },
           { scaleX: full, scaleY: full, duration: 260, ease: "Back.easeOut" }
         ]});
       });
-      this.time.delayedCall(2300 + i * 250, () => {
+      let flown = false;
+      const flyNow = () => {
+        if (flown) return; flown = true;
         const fly = fit(this.add.image(st.x, st.y, "iconStar"), U * 10);
-        this.tweens.add({ targets: fly, x: counter.x + U * 4, y: counter.y, scale: fly.scale * 0.6, duration: 500, ease: "Cubic.easeIn",
+        this.tweens.add({ targets: fly, x: counter.x + U * 4, y: counter.y, scale: fly.scale * 0.6, duration: 450, ease: "Cubic.easeIn",
           onComplete: () => { fly.destroy(); sfx.tap(); shown++; counter.set(shown); } });
-      });
+      };
+      flyers.push(flyNow);
+      this.time.delayedCall(1200 + i * 200, flyNow);
     }
 
     // Tombol: level berikutnya (besar, bila ada), main lagi, dan kembali ke peta level.
     // Ada stiker baru: tombol muncul setelah stiker selesai ditunjukkan, supaya hadiahnya tidak terlewat.
     const hasSticker = info.newSticker >= 0 && !!STICKERS[info.newSticker];
-    this.time.delayedCall(hasSticker ? 4900 : 2600, () => {
+    this.showButtons = () => {
+      if (this.buttonsShown) return; this.buttonsShown = true;
       const by = landscape ? H * 0.72 : H * 0.36;
       const next = info.passed !== false && L && L < 10;
       const btns = [];
@@ -121,12 +135,16 @@ export class Celebrate extends Phaser.Scene {
       btns.forEach((b, i) => { b.setScale(0.01); this.tweens.add({ targets: b, scale: 1, duration: 300, delay: i * 120, ease: "Back.easeOut" }); });
       this.tweens.add({ targets: btns[0], scale: 1.08, duration: 600, yoyo: true, repeat: -1, delay: 500, ease: "Sine.easeInOut" });
       if (next) this.time.delayedCall(400, () => burst(this, btns[0].x, btns[0].y, U, COLOR.kuning, 8));
-    });
+      // Tombol utama ditunjuk tangan bila anak diam sebentar.
+      this.time.delayedCall(4500, () => { if (!this.leaving && btns[0].active) hintHand(this, U).setPosition(btns[0].x + U * 4, btns[0].y + U * 3).setDepth(90); });
+    };
+    this.buttonsShown = false;
+    this.showButtonsEv = this.time.delayedCall(hasSticker ? 3700 : 1700, () => this.showButtons());
 
     // Stiker baru (level ini baru pertama kali lulus): muncul besar di tengah, berputar, lalu terbang ke album.
-    if (hasSticker) this.time.delayedCall(2900, () => this.newSticker(info.newSticker));
+    if (hasSticker) this.time.delayedCall(1600, () => this.newSticker(info.newSticker));
     // Sudah sekitar 25 menit bermain: setelah perayaan selesai, Super L mengajak istirahat sebentar (lihat core/rest.js).
-    if (restDue(this.game)) this.time.delayedCall(hasSticker ? 6800 : 4200, () => { if (restDue(this.game)) restBreak(this); });
+    if (restDue(this.game)) this.time.delayedCall(hasSticker ? 5200 : 3200, () => { if (restDue(this.game)) restBreak(this); });
 
     onResize(this, () => this.go("levels", { mission: info.mission }));
   }
@@ -154,7 +172,7 @@ export class Celebrate extends Phaser.Scene {
       this.tweens.add({ targets: img, scaleX: img.scaleX * 1.1, scaleY: img.scaleY * 0.9, duration: 160, yoyo: true, repeat: 3 });
     }});
     this.time.delayedCall(700, () => speak("Stiker baru! " + S.n + "!"));
-    this.tweens.add({ targets: box, scale: 0.15, x: U * 6, y: H - U * 6, angle: 360, alpha: 0.2, duration: 650, delay: 1900, ease: "Back.easeIn",
+    this.tweens.add({ targets: box, scale: 0.15, x: U * 6, y: H - U * 6, angle: 360, alpha: 0.2, duration: 550, delay: 1500, ease: "Back.easeIn",
       onComplete: () => { sfx.pop(); burst(this, U * 6, H - U * 6, U, COLOR.merahMuda, 8); box.destroy(); } });
   }
 

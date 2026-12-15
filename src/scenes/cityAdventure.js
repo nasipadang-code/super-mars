@@ -141,7 +141,7 @@ export function chestButton(scene, x, y, size, getHero){
       hopEv = scene.time.addEvent({ delay: 1500, loop: true, callback: () => {
         scene.tweens.chain({ targets: art, tweens: [{ y: art.y - size * 0.14, angle: -8, duration: 160, ease: "Quad.easeOut" }, { y: -size * 0.05, angle: 0, duration: 260, ease: "Bounce.easeOut" }] });
         scene.tweens.add({ targets: art.lid, angle: -18, duration: 140, yoyo: true });
-        burst(scene, c.x, c.y - size * 0.2, U, COLOR.kuning, 4);
+        if (c.visible) burst(scene, c.x, c.y - size * 0.2, U, COLOR.kuning, 4);
       }});
       art.setAlpha(1);
     } else {

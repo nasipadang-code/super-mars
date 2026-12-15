@@ -246,7 +246,7 @@ export class Kartu extends Phaser.Scene {
   miss(a, b){
     this.misses++;
     this.open = [];
-    retro("salah", { vol: 0.8, fallback: () => sfx.boing() }); this.events.emit("miss");
+    sfx.oops(); this.events.emit("miss");
     for (const c of [a, b]) this.tweens.add({ targets: c, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => c.setAngle(0) });
     if (this.duo){
       this.time.delayedCall(700, () => this.setTurn(1 - this.who));
