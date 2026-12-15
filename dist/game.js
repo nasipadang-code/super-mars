@@ -6228,7 +6228,7 @@ function missionFlair(scene){
   const kid = scene.kid && scene.kid.jump ? hostCheer(scene, scene.kid) : sidekick(scene);
   let combo = 0, last = -1e9, total = 0;
   const cam = scene.cameras.main;
-  scene.events.on("good", (x, y) => {
+  const onGood = (x, y) => {
     const now = scene.time.now;
     combo = now - last < 3200 ? combo + 1 : 1;
     last = now; total++;
@@ -6240,16 +6240,20 @@ function missionFlair(scene){
     }
     if (total === 1 || combo === 3 || combo === 5) kid.cheer(combo >= 5);
     if (combo >= 3) comboText(scene, x, y, combo, jagoan);
-  });
+  };
   // Misi memberi tanda "miss" saat anak salah: Super L ikut tersandung lucu, paling sering sekali tiap 2,5 detik.
   let lastMiss = -1e9;
-  scene.events.on("miss", () => {
+  const onMiss = () => {
     if (scene.time.now - lastMiss < 2500) return;
     lastMiss = scene.time.now; combo = 0;
     kid.oops && kid.oops();
-  });
+  };
   // Hal terakhir dikumpulkan: Super L bersorak besar.
-  scene.events.on("allDone", () => scene.time.delayedCall(200, () => kid.cheer(true)));
+  const onAll = () => scene.time.delayedCall(200, () => kid.cheer(true));
+  scene.events.on("good", onGood); scene.events.on("miss", onMiss); scene.events.on("allDone", onAll);
+  // Pendengar dilepas saat layar ditutup. Tanpa ini, setiap kali level diulang pendengar lama (dengan kamera lama yang
+  // sudah dibuang) ikut terpanggil dan bisa membuat permainan macet.
+  scene.events.once("shutdown", () => { scene.events.off("good", onGood); scene.events.off("miss", onMiss); scene.events.off("allDone", onAll); });
 }
 
 // Tulisan "Combo xN!" yang meletup dan bergoyang; di mode Jagoan lebih besar dan berbunyi.
