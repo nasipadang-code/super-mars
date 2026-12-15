@@ -588,6 +588,35 @@ const BUILD = {
     c.once("destroy", () => ev.remove());
     return { poke(){ [0, 1, 2, 3, 4].forEach(i => scene.time.delayedCall(i * 70, () => { playNote([60, 64, 67, 72, 76][i], "xylo", 0.2); if (bars[i].active) scene.tweens.add({ targets: bars[i], y: bars[i].y - s * 0.06, duration: 90, yoyo: true }); })); } };
   },
+  makan(scene, c, s){
+    pad(scene, c, s, 0x7ED957);
+    // Pagar kebun mini; kucing oranye di baliknya membuka mulut setiap ikan kecil melompat masuk, lalu muncul hati.
+    const lw = Math.max(2, s * 0.016);
+    const cat = fit(scene.add.image(0, -s * 0.3, "catOrange"), s * 0.36).setOrigin(0.5, 1); c.add(cat);
+    const g = scene.add.graphics();
+    g.fillStyle(0xF4D7A1, 1); g.lineStyle(lw, LINE, 1);
+    g.fillRoundedRect(-s * 0.36, -s * 0.38, s * 0.72, s * 0.05, s * 0.02); g.strokeRoundedRect(-s * 0.36, -s * 0.38, s * 0.72, s * 0.05, s * 0.02);
+    [-0.3, -0.12, 0.06, 0.24].forEach(fx => { g.fillRoundedRect(fx * s, -s * 0.46, s * 0.07, s * 0.18, s * 0.02); g.strokeRoundedRect(fx * s, -s * 0.46, s * 0.07, s * 0.18, s * 0.02); });
+    c.add(g);
+    const fish = scene.add.graphics(); fish.fillStyle(0x6FB1FF, 1); fish.lineStyle(lw, LINE, 1);
+    fish.fillEllipse(0, 0, s * 0.12, s * 0.07); fish.strokeEllipse(0, 0, s * 0.12, s * 0.07);
+    fish.fillTriangle(s * 0.05, 0, s * 0.1, -s * 0.04, s * 0.1, s * 0.04); fish.strokeTriangle(s * 0.05, 0, s * 0.1, -s * 0.04, s * 0.1, s * 0.04);
+    c.add(fish);
+    const heart = scene.add.text(0, -s * 0.66, "\u2764", { fontSize: Math.round(s * 0.14) + "px", color: "#FF5A8A" }).setOrigin(0.5).setAlpha(0); c.add(heart);
+    const feed = () => {
+      if (!fish.active) return;
+      fish.setPosition(s * 0.34, -s * 0.3).setAlpha(1).setScale(1);
+      scene.tweens.add({ targets: fish, x: 0, y: -s * 0.4, angle: -360, scale: 0.4, duration: 600, ease: "Sine.easeIn", onComplete: () => {
+        if (!cat.active) return;
+        fish.setAlpha(0); cat.setTexture("catOrangeHappy");
+        scene.tweens.add({ targets: cat, scaleY: cat.scaleY * 0.9, duration: 90, yoyo: true, repeat: 2, onComplete: () => cat.active && cat.setTexture("catOrange") });
+        heart.setAlpha(1).setY(-s * 0.66); scene.tweens.add({ targets: heart, y: -s * 0.8, alpha: 0, duration: 800 });
+      } });
+    };
+    const ev = scene.time.addEvent({ delay: 2200, loop: true, callback: feed });
+    c.once("destroy", () => ev.remove());
+    return { poke(){ sfx.meow(); feed(); } };
+  },
   kartu(scene, c, s){
     pad(scene, c, s, 0xFF8A1F);
     // Tiga kartu berdiri; kartu tengah berbalik bergantian memperlihatkan jeruk.

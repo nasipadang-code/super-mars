@@ -137,16 +137,29 @@ export const sfx = {
   oops(){ if (!ok()) return; tone("sine", 392, 370, 0.14, 0.12); tone("sine", 349, 330, 0.18, 0.1, 0.16); },
   // Kilau kecil: tiga ting tinggi berurutan.
   sparkle(){ if (!ok()) return; [2093, 2637, 3136].forEach((f, i) => tone("sine", f, 0, 0.12, 0.05, i * 0.05)); },
+  // Kasih Makan Hewan: kunyah, dan suara tiap hewan (dibuat dari nada, bukan rekaman).
+  chomp(){ if (!ok()) return; noise(0.07, 0.3, "bandpass", 900, 1.4, 0, sfxBus, 500); tone("sine", 240, 150, 0.08, 0.14); },
+  moo(){ if (!ok()) return; const t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(150 * J, t); o.frequency.linearRampToValueAtTime(190 * J, t + 0.25); o.frequency.linearRampToValueAtTime(120 * J, t + 0.9);
+    f.type = "lowpass"; f.Q.value = 6; f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(1100, t + 0.3); f.frequency.linearRampToValueAtTime(500, t + 0.9);
+    env(g, t, 0.08, 0.3, 0.9); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 1.05); },
+  woof(){ if (!ok()) return; [0, 0.22].forEach(w => { const t = ctx.currentTime + w, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(320 * J, t); o.frequency.exponentialRampToValueAtTime(180 * J, t + 0.12);
+    f.type = "bandpass"; f.Q.value = 2; f.frequency.value = 800; env(g, t, 0.01, 0.3, 0.12);
+    o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.2); noise(0.06, 0.12, "bandpass", 1500, 1, w); }); },
+  cluck(){ if (!ok()) return; [0, 0.12, 0.24, 0.42].forEach((w, i) => { tone("square", i === 3 ? 700 : 520, i === 3 ? 1000 : 440, i === 3 ? 0.18 : 0.06, 0.06, w); noise(0.04, 0.1, "bandpass", 2000, 2, w); }); },
+  monkey(){ if (!ok()) return; [0, 0.16, 0.32].forEach((w, i) => tone("triangle", 500 + i * 60, 1100 + i * 120, 0.13, 0.16, w)); },
+  bunny(){ if (!ok()) return; [0, 0.09, 0.18].forEach((w, i) => tone("sine", 1400 + i * 200, 1900 + i * 200, 0.06, 0.12, w)); },
   // Tombol ditekan: "pop" bulat + ketukan kayu + kilau.
   button(){ if (!ok()) return; tone("sine", 420, 980, 0.09, 0.3); noise(0.03, 0.18, "bandpass", 2400, 2); tone("sine", 1760, 0, 0.1, 0.05, 0.05); }
 };
-for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek", "quack", "bubble", "chug", "yum"]){
+for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle", "escape", "land", "chirp", "eek", "quack", "bubble", "chug", "yum", "chomp", "moo", "woof", "cluck", "monkey", "bunny"]){
   const fn = sfx[k];
   sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
 }
 // Paling banyak sekitar 4 lapis efek berbunyi bersamaan, supaya tidak riuh dan ringan di HP.
 // Efek kecil yang sering berulang (gores, centang) hanya menempati sebentar dan dilewati lebih dulu bila sudah penuh.
-const LOW = new Set(["trace", "stretch", "tick", "scribble", "chug", "tap", "chirp"]);
+const LOW = new Set(["trace", "stretch", "tick", "scribble", "chug", "tap", "chirp", "chomp"]);
 const BIG = new Set(["good", "star", "cheer", "ding", "snap", "yum"]);
 const live = [];
 function room(low){
@@ -209,7 +222,7 @@ const THEME_OF = {
   bebek: "alam", nyamuk: "alam", terbang: "alam", jejak: "alam", lari: "alam", umpet: "alam", balon: "alam",
   dapur: "rumah", gigi: "rumah", warna: "rumah", gambar: "rumah", kartu: "rumah", pola: "rumah", puzzle: "rumah",
   kereta: "jalan", bola: "jalan", labirin: "jalan", tiru: "jalan",
-  bos: "bos", celebrate: "pesta", musik: null
+  bos: "bos", celebrate: "pesta", musik: null, makan: "alam"
 };
 let theme = THEMES.kota, nextTheme = null, eighth = 60 / 100 / 2, silentHere = false;
 let layer = 2, layerUntil = 0;
