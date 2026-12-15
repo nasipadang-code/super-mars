@@ -350,3 +350,41 @@ export const angka = n => ANGKA[n] || String(n);
 
 // Kalimat pujian spesifik, dipilih acak supaya tidak monoton.
 export function pick(list){ return list[Math.floor(Math.random() * list.length)]; }
+
+// ---------- alat musik untuk game Musik Super L ----------
+// Satu nada (nomor MIDI). Paling banyak 4 nada berbunyi bersamaan: nada tertua dipotong halus, jadi ketukan cepat tetap terdengar.
+const ringing = [];
+export function playNote(midi, kind = "xylo", vol = 0.32){
+  if (!ok()) return;
+  const t = ctx.currentTime, f = hz(midi);
+  while (ringing.length >= 4){ const old = ringing.shift(); try { old.gain.cancelScheduledValues(t); old.gain.setTargetAtTime(0.0001, t, 0.02); } catch (e) {} }
+  const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
+  ringing.push(out);
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  if (kind === "xylo"){
+    // Xilofon: badan nada bulat + ketukan kayu tinggi yang cepat hilang.
+    const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+    o.type = "sine"; o.frequency.value = f; o2.type = "sine"; o2.frequency.value = f * 3.9;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(vol * 0.45, t + 0.002); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o2.connect(g2); g2.connect(out); o2.start(t); o2.stop(t + 0.1);
+    const s = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain();
+    s.buffer = noiseBuf; nf.type = "bandpass"; nf.frequency.value = 3000; ng.gain.setValueAtTime(vol * 0.25, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.02);
+    s.connect(nf); nf.connect(ng); ng.connect(out); s.start(t); s.stop(t + 0.03);
+  } else if (kind === "sing"){
+    // Kucing bernyanyi: "miaw" bernada.
+    const fl = ctx.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 3;
+    o.type = "sawtooth"; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.08); o.frequency.exponentialRampToValueAtTime(f * 0.9, t + 0.4);
+    fl.frequency.setValueAtTime(f * 2, t); fl.frequency.exponentialRampToValueAtTime(f * 4, t + 0.1); fl.frequency.exponentialRampToValueAtTime(f * 1.6, t + 0.42);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.8, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    o.connect(fl); fl.connect(g); g.connect(out); o.start(t); o.stop(t + 0.5);
+    return;
+  } else if (kind === "drum"){
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.18);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 1.8, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    const s = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain();
+    s.buffer = noiseBuf; nf.type = "lowpass"; nf.frequency.value = 1200; ng.gain.setValueAtTime(vol * 0.6, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+    s.connect(nf); nf.connect(ng); ng.connect(out); s.start(t); s.stop(t + 0.1);
+  }
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.8);
+}

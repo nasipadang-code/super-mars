@@ -2,7 +2,7 @@
 // kereta berjalan) supaya anak yang belum bisa membaca langsung tahu isinya. Semua digambar di sekitar titik (0,0) =
 // tengah pulau rumput, dengan s = lebar pulau. Setiap tempat punya gerak diam sendiri dan reaksi saat disentuh.
 import { fit, COLOR, burst } from "../core/ui.js";
-import { sfx } from "../core/audio.js";
+import { sfx, playNote } from "../core/audio.js";
 
 const LINE = COLOR.garis;
 
@@ -553,6 +553,40 @@ const BUILD = {
     const ev = scene.time.addEvent({ delay: 450, loop: true, callback: () => { if (!dot.active) return; k = (k + 1) % route.length; scene.tweens.add({ targets: dot, x: x0 + route[k][0] * q, y: y0 + route[k][1] * q, duration: 380, ease: "Sine.easeInOut" }); } });
     c.once("destroy", () => ev.remove());
     return { poke(){ sfx.meow(); scene.tweens.add({ targets: cat, y: cat.y - s * 0.1, duration: 140, yoyo: true, repeat: 1 }); } };
+  },
+  musik(scene, c, s){
+    pad(scene, c, s, 0xA879F0);
+    // Xilofon pelangi mini; bilahnya bergantian melonjak dan not musik melayang naik.
+    const cols = [0xFF5A5A, 0xFF8A1F, 0xFFD23F, 0x7ED957, 0x3D8BFF];
+    const bw = s * 0.1, gap = s * 0.025, x0 = -2 * (bw + gap);
+    const g = scene.add.graphics();
+    g.fillStyle(0x8A5A2B, 1); g.lineStyle(Math.max(2, s * 0.016), LINE, 1);
+    g.fillRoundedRect(x0 - bw * 0.7, -s * 0.36, (bw + gap) * 5 + bw * 0.4, s * 0.04, s * 0.02);
+    g.strokeRoundedRect(x0 - bw * 0.7, -s * 0.36, (bw + gap) * 5 + bw * 0.4, s * 0.04, s * 0.02);
+    c.add(g);
+    const bars = cols.map((col, i) => {
+      const h = s * (0.3 - i * 0.025), b = scene.add.graphics({ x: x0 + i * (bw + gap), y: -s * 0.34 });
+      b.fillStyle(col, 1); b.fillRoundedRect(-bw / 2, -h / 2, bw, h, bw * 0.3);
+      b.lineStyle(Math.max(2, s * 0.016), LINE, 1); b.strokeRoundedRect(-bw / 2, -h / 2, bw, h, bw * 0.3);
+      c.add(b); return b;
+    });
+    const note = (x, col) => {
+      const n = scene.add.container(x, -s * 0.5), ng = scene.add.graphics();
+      ng.fillStyle(col, 1); ng.lineStyle(Math.max(1.5, s * 0.012), LINE, 1);
+      ng.fillEllipse(0, 0, s * 0.08, s * 0.06); ng.strokeEllipse(0, 0, s * 0.08, s * 0.06);
+      ng.fillRect(s * 0.03, -s * 0.12, s * 0.016, s * 0.12);
+      n.add(ng); c.add(n);
+      scene.tweens.add({ targets: n, y: -s * 0.78, x: x + s * 0.06, alpha: 0, duration: 1200, onComplete: () => n.destroy() });
+    };
+    let k = 0;
+    const ev = scene.time.addEvent({ delay: 380, loop: true, callback: () => {
+      const b = bars[k % 5]; if (!b.active) return;
+      scene.tweens.add({ targets: b, y: b.y - s * 0.04, duration: 110, yoyo: true });
+      if (k % 3 === 0) note(b.x, cols[k % 5]);
+      k = (k + 1) % 5;
+    }});
+    c.once("destroy", () => ev.remove());
+    return { poke(){ [0, 1, 2, 3, 4].forEach(i => scene.time.delayedCall(i * 70, () => { playNote([60, 64, 67, 72, 76][i], "xylo", 0.2); if (bars[i].active) scene.tweens.add({ targets: bars[i], y: bars[i].y - s * 0.06, duration: 90, yoyo: true }); })); } };
   },
   kartu(scene, c, s){
     pad(scene, c, s, 0xFF8A1F);

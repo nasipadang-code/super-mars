@@ -19,7 +19,8 @@ export const MISSION_INFO = {
   pola:    { house: "houseJejak",   name: "Parade Pola!" },
   kartu:   { house: "houseJejak",   name: "Kartu Ingat!" },
   lari:    { house: "houseJejak",   name: "Lari Super Mars!" },
-  labirin: { house: "houseJejak",   name: "Labirin Kucing!" }
+  labirin: { house: "houseJejak",   name: "Labirin Kucing!" },
+  musik:   { house: "houseJejak",   name: "Musik Super L!" }
 };
 
 // Pujian yang menyebut apa yang baru saja dilakukan anak (bukan sekadar "bagus").
@@ -51,6 +52,7 @@ export function praise(info){
     case "puzzle": return info.pieces >= 6 ? `Wah! Puzzle ${angka(info.pieces)} potong pun bisa kamu susun!` : `Hebat! ${n} gambar tersusun lagi dan jadi hidup!`;
     case "pola": return `Pintar! Kamu melanjutkan ${n} pola, paradenya bernyanyi!`;
     case "lari": return info.hits === 0 ? "Wow! Lari tanpa tersandung sekali pun! Kamu juara!" : `Hebat! Super Mars sampai di finis dan dapat ${n} jeruk!`;
+    case "musik": return info.mode === "lagu" ? `Merdu! Kamu memainkan ${info.song} sampai habis!` : info.mode === "ikuti" ? `Telingamu hebat! ${n} lagu kamu tirukan dengan pas!` : "Wah, kamu bikin lagu sendiri! Super L suka sekali!";
     case "labirin": return `Pintar! ${n} anak kucing pulang lewat labirin!`;
     case "kartu": return `Ingatanmu hebat! ${n} pasang kartu ketemu semua!`;
     case "gigi": return `Hebat! ${n} kuman kabur, gigi ${info.patient || "kucing"} bersih berkilau!`;
