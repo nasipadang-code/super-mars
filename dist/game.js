@@ -15096,7 +15096,8 @@ class Musik extends Phaser.Scene {
 
     // Drum besar di samping jagoan, kucing penyanyi di samping temannya: disentuh, ikut bermain musik.
     const dr = hh * 0.42;
-    this.drum = this.add.container(W * (landscape ? 0.12 : 0.12), floorY - dr * 0.1).setDepth(12);
+    // Di layar tegak drum dinaikkan sedikit supaya kotak sentuhnya tidak menimpa bilah do di baris atas.
+    this.drum = this.add.container(W * 0.12, floorY - dr * (landscape ? 0.1 : 0.7)).setDepth(12);
     const dg = this.add.graphics();
     dg.fillStyle(0x2F7BEA, 1); dg.lineStyle(U * 0.6, COLOR.garis, 1);
     dg.fillRoundedRect(-dr, -dr * 0.2, dr * 2, dr * 1.1, dr * 0.2); dg.strokeRoundedRect(-dr, -dr * 0.2, dr * 2, dr * 1.1, dr * 0.2);
