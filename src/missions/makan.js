@@ -113,7 +113,8 @@ export class Makan extends Phaser.Scene {
     this.hh = hh;
 
     // Keranjang makanan di bawah.
-    const kinds = this.P.animals + this.P.extra;
+    this.nA = landscape ? this.P.animals : Math.min(3, this.P.animals);
+    const kinds = this.nA + this.P.extra;
     const perRow = landscape ? kinds : Math.min(kinds, 3), rows = Math.ceil(kinds / perRow);
     const span = W * (landscape ? 0.74 : 0.92);
     const s = Math.min(U * (landscape ? 17 : 20), span / (perRow * 1.2), (H - fenceY - U * 16) / (rows * 1.25));
@@ -149,7 +150,8 @@ export class Makan extends Phaser.Scene {
       this.animals.forEach(b => b.img.clearTint());
       const a = (o.moved || 0) > U * 5 ? this.animalAt(o.x, o.y) : null;
       o.moved = 0;
-      if (a) return this.feed(o, a);
+      // Hewan sedang mengunyah atau makanan lain masih terbang: makanan kembali ke keranjang, tidak tertinggal di tengah layar.
+      if (a && this.feed(o, a)) return;
       if (o.glow) o.glow.setVisible(true);
       this.tweens.add({ targets: o, x: o.homeX, y: o.homeY - (this.sel === o ? U * 3 : 0), duration: 220, ease: "Back.easeOut" });
     });
@@ -166,7 +168,8 @@ export class Makan extends Phaser.Scene {
   // ---------- ronde ----------
   newRound(){
     const { W, U } = unit(this);
-    const n = this.P.animals;
+    // Layar tegak: paling banyak 3 hewan, supaya tiap hewan tetap besar untuk jari kecil.
+    const n = this.nA;
     const pickA = shuffle(ANIMALS.slice()).slice(0, n);
     const others = ANIMALS.filter(a => !pickA.includes(a)).map(a => a.food);
     const kinds = shuffle(pickA.map(a => a.food).concat(shuffle(others).slice(0, this.P.extra)));
@@ -180,7 +183,7 @@ export class Makan extends Phaser.Scene {
       const c = this.add.container(W + U * 20 + i * U * 18, bottom).setDepth(10);
       const img = fit(this.add.image(0, 0, A.img), ha).setOrigin(0.5, 1);
       c.add(img);
-      const a = { A, c, img, x, bottom, ha, need: this.P.need, s0: img.scale, eating: false, full: false };
+      const a = { A, c, img, x, bottom, ha, slotW, need: this.P.need, s0: img.scale, eating: false, full: false };
       img.setInteractive({ useHandCursor: true }); img.noSquish = true;
       img.on("pointerdown", () => this.tapAnimal(a));
       // Hewan datang melompat-lompat dari kanan ke tempatnya.
@@ -252,7 +255,7 @@ export class Makan extends Phaser.Scene {
       if (a.full || !a.c.active) continue;
       const mx = a.c.x, my = a.bottom - a.ha * 0.45;
       const dd = Math.hypot(x - mx, y - my);
-      if (dd < a.ha * 0.62 && dd < bd){ bd = dd; best = a; }
+      if (dd < Math.max(a.ha * 0.62, a.slotW * 0.5) && dd < bd){ bd = dd; best = a; }
     }
     return best;
   }
@@ -267,7 +270,7 @@ export class Makan extends Phaser.Scene {
     if (this.sel === o) return;
     this.sel = o;
     sfx.pick();
-    this.say(cap(o.kind) + "!");
+    this.say(cap(o.kind) + "!", { interrupt: false });
     this.tweens.add({ targets: o, y: o.homeY - U * 3, scale: 1.15, duration: 160, ease: "Back.easeOut" });
     o.glow = this.add.circle(o.homeX, o.homeY - U * 3, this.fs * 0.6, 0xFFF4A0, 0.55).setDepth(25);
     this.tweens.add({ targets: o.glow, scale: { from: 0.9, to: 1.15 }, alpha: { from: 0.6, to: 0.25 }, duration: 500, yoyo: true, repeat: -1 });
@@ -294,7 +297,7 @@ export class Makan extends Phaser.Scene {
 
   // Makanan terbang melengkung ke mulut hewan.
   feed(o, a){
-    if (this.feeding || this.done || a.full || a.eating) return;
+    if (this.feeding || this.done || a.full || a.eating) return false;
     const U = unit(this).U;
     this.feeding = true;
     if (o.glow){ o.glow.destroy(); o.glow = null; }
@@ -311,6 +314,7 @@ export class Makan extends Phaser.Scene {
       onUpdate: () => { const v = t.v; o.x = sx + (mx - sx) * v; o.y = (1 - v) * (1 - v) * sy + 2 * (1 - v) * v * peak + v * v * my; o.angle = v * 360; },
       onComplete: () => right ? this.eat(o, a) : this.refuse(o, a) });
     this.tweens.add({ targets: o, scale: right ? 0.6 : 0.8, duration: 420 });
+    return true;
   }
 
   eat(o, a){
@@ -434,7 +438,7 @@ export class Makan extends Phaser.Scene {
     this.animals.forEach((a, i) => this.time.delayedCall(i * 160, () => { if (!a.img.active) return; sfx[a.A.sound](); this.joy(a); this.heart(a.c.x, a.bottom - a.ha); }));
     burst(this, this.hero.x, this.hero.y - this.hh, U, COLOR.kuning, 12);
     const stars = this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1;
-    endRound(this, "makan", stars, stars >= 2 ? "win" : "ok", { count: this.round * this.P.animals }, 1400);
+    endRound(this, "makan", stars, stars >= 2 ? "win" : "ok", { count: this.round * this.nA }, 1400);
   }
 
   // ---------- hiasan ----------

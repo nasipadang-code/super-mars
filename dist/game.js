@@ -1577,7 +1577,12 @@ function stopMusic(pause){
 }
 const isMusicWanted = () => state.musicOn && state.music;
 // Musik dikecilkan saat ada suara bicara.
-function duck(on){ if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.07 : 0.22, ctx.currentTime, 0.15); }
+// Saat narator bicara: musik turun jauh, efek dan nada turun sedikit, supaya kalimatnya tetap terdengar.
+function duck(on){
+  if (!ctx) return;
+  if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.07 : 0.22, ctx.currentTime, 0.15);
+  if (sfxBus) sfxBus.gain.setTargetAtTime(on ? 0.5 : 0.8, ctx.currentTime, 0.1);
+}
 
 // ---------- suara bicara (sementara: suara perangkat) ----------
 let voice = null, enVoice = null;
@@ -1626,9 +1631,13 @@ const ringing = [];
 function playNote(midi, kind = "xylo", vol = 0.32){
   if (!ok()) return;
   const t = ctx.currentTime, f = hz(midi);
-  while (ringing.length >= 4){ const old = ringing.shift(); try { old.gain.cancelScheduledValues(t); old.gain.setTargetAtTime(0.0001, t, 0.02); } catch (e) {} }
+  // Nada alat musik ikut dihitung bersama efek: total paling banyak sekitar 5 lapis (nada minimal 2), nada tertua diredam dulu.
+  for (let i = ringing.length - 1; i >= 0; i--) if (ringing[i].end < t) ringing.splice(i, 1);
+  for (let i = live.length - 1; i >= 0; i--) if (live[i] < t) live.splice(i, 1);
+  const cap = Math.max(2, 5 - live.length);
+  while (ringing.length >= cap){ const old = ringing.shift().out; try { old.gain.cancelScheduledValues(t); old.gain.setTargetAtTime(0.0001, t, 0.02); } catch (e) {} }
   const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
-  ringing.push(out);
+  ringing.push({ out, end: t + (kind === "xylo" ? 0.7 : 0.5) });
   const o = ctx.createOscillator(), g = ctx.createGain();
   if (kind === "xylo"){
     // Xilofon: badan nada bulat + ketukan kayu tinggi yang cepat hilang.
@@ -15100,17 +15109,19 @@ class Musik extends Phaser.Scene {
     this.cat.on("pointerdown", () => this.catSing());
     this.lastNote = 64;
 
-    // Xilofon pelangi: delapan bilah besar (lebih dari 2 cm), makin ke kanan makin pendek dan makin tinggi nadanya.
-    const n = NOTES.length, span = W * (landscape ? 0.8 : 0.94);
-    const bw = span / (n + (n - 1) * 0.16), gap = bw * 0.16;
-    const bh0 = Math.min(H * (landscape ? 0.34 : 0.22), bw * 3.4);
-    const x0 = W / 2 - span / 2 + bw / 2, yMid = H - bh0 * 0.62 - U * 3;
+    // Xilofon pelangi: delapan bilah besar, makin ke kanan makin pendek dan makin tinggi nadanya.
+    // Layar mendatar: satu baris. Layar tegak: dua baris berisi empat bilah, supaya tiap bilah tetap selebar ~2 cm jari anak.
+    const n = NOTES.length, rows = landscape ? 1 : 2, per = n / rows, span = W * (landscape ? 0.8 : 0.94);
+    const bw = span / (per + (per - 1) * 0.16), gap = bw * 0.16;
+    const bh0 = landscape ? Math.min(H * 0.34, bw * 3.4) : Math.min(H * 0.15, bw * 1.75);
+    const x0 = W / 2 - span / 2 + bw / 2, yLast = H - bh0 * 0.62 - U * 3, rowGap = bh0 * 1.14;
+    const rowY = r => yLast - (rows - 1 - r) * rowGap;
     const rail = this.add.graphics().setDepth(15);
     rail.fillStyle(0x8A5A2B, 1); rail.lineStyle(U * 0.5, COLOR.garis, 1);
-    [-0.28, 0.28].forEach(k => { rail.fillRoundedRect(W / 2 - span / 2 - U * 3, yMid + k * bh0 - U * 1.2, span + U * 6, U * 2.4, U); rail.strokeRoundedRect(W / 2 - span / 2 - U * 3, yMid + k * bh0 - U * 1.2, span + U * 6, U * 2.4, U); });
+    for (let r = 0; r < rows; r++) [-0.28, 0.28].forEach(k => { const y = rowY(r) + k * bh0 - U * 1.2; rail.fillRoundedRect(W / 2 - span / 2 - U * 3, y, span + U * 6, U * 2.4, U); rail.strokeRoundedRect(W / 2 - span / 2 - U * 3, y, span + U * 6, U * 2.4, U); });
     this.bars = NOTES.map((midi, i) => {
-      const bh = bh0 * (1 - i * 0.045);
-      const c = this.add.container(x0 + i * (bw + gap), yMid).setDepth(16);
+      const bh = bh0 * (1 - i * (rows > 1 ? 0.03 : 0.045)), r = Math.floor(i / per), k = i % per;
+      const c = this.add.container(x0 + k * (bw + gap), rowY(r)).setDepth(16);
       const bg = this.add.graphics();
       bg.fillStyle(0x000000, 0.18); bg.fillRoundedRect(-bw / 2 + U * 0.6, -bh / 2 + U, bw, bh, bw * 0.28);
       bg.fillStyle(BAR_COL[i], 1); bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, bw * 0.28);
@@ -15123,7 +15134,7 @@ class Musik extends Phaser.Scene {
       halo.lineStyle(U * 1.2, 0xFFF4A0, 1); halo.strokeRoundedRect(-bw / 2 - U * 1.2, -bh / 2 - U * 1.2, bw + U * 2.4, bh + U * 2.4, bw * 0.34);
       const lab = text(this, 0, bh * 0.02, DO[i], Math.min(bw * 0.3, U * 4.4), "#ffffff").setAlpha(this.tier >= 3 ? 1 : 0);
       c.add([halo, bg, glow, lab]);
-      c.setSize(bw + gap, bh + U * 4).setInteractive({ useHandCursor: true });
+      c.setSize(bw + gap, Math.min(bh + U * 4, rows > 1 ? rowGap : 1e9)).setInteractive({ useHandCursor: true });
       c.noSquish = true;
       c.on("pointerdown", () => this.tapBar(i, true));
       Object.assign(c, { i, bw, bh, glow, halo, midi });
@@ -15214,7 +15225,7 @@ class Musik extends Phaser.Scene {
     this.tweens.add({ targets: this.drum, scaleY: 0.85, scaleX: 1.1, duration: 70, yoyo: true, ease: "Quad.easeOut" });
     ring(this, this.drum.x, this.drum.y - U * 3, U, 0xffffff, 3);
     this.hero.jump(this.hh * 0.08, { quiet: true, up: 120, down: 110 });
-    this.cameras.main.shake(60, 0.002);
+    if (!window.__lite) this.cameras.main.shake(60, 0.002);
     this.idle.poke();
     if (this.P.mode === "bebas") this.freeTap();
   }
@@ -15327,7 +15338,8 @@ class Musik extends Phaser.Scene {
     this.time.delayedCall(3500, () => { if (this.hand){ this.hand.destroy(); this.hand = null; } });
   }
 
-  // Akhir ronde: lagu anak diputar ulang (paling banyak sekitar 10 detik) sambil semua berjoget, lalu perayaan.
+  // Akhir ronde: lagu anak diputar ulang (paling lama sekitar 6 detik) sambil semua berjoget, lalu perayaan.
+  // Ketuk di mana saja untuk langsung ke perayaan.
   finish(){
     if (this.done) return;
     this.busy = true; this.turn = false;
@@ -15335,29 +15347,39 @@ class Musik extends Phaser.Scene {
     if (this.hand){ this.hand.destroy(); this.hand = null; }
     this.bars.forEach(b => { this.tweens.killTweensOf(b.halo); b.halo.setAlpha(0); });
     musicLift(2);
-    const song = this.P.mode === "lagu" ? this.song.parts.flat().map((i, k) => ({ t: k * 380, i })) : this.replayList();
+    const MAX = 6000;
+    const song = this.P.mode === "lagu" ? this.song.parts.flat().map((i, k) => ({ t: k * 380, i })).filter(n => n.t <= MAX) : this.replayList(MAX);
     speak(this.P.mode === "lagu" ? `${this.song.name}! Dengarkan lagumu!` : "Dengarkan lagumu!");
     const start = 1300;
     this.done = true; this.replaying = true;
-    song.forEach(n => this.time.delayedCall(start + n.t, () => this.tapBar(n.i, false)));
-    const end = start + (song.length ? song[song.length - 1].t : 0) + 600;
-    this.time.delayedCall(end, () => {
+    const timers = song.map(n => this.time.delayedCall(start + n.t, () => { if (this.replaying) this.tapBar(n.i, false); }));
+    let ended = false;
+    const wrap = () => {
+      if (ended) return; ended = true;
       this.replaying = false;
+      timers.forEach(t => t.remove(false)); endT.remove(false);
+      this.input.off("pointerdown", skip);
       this.hero.jump(this.hh * 0.2, { face: "happy" }); this.pal.jump(this.hh * 0.2, { face: "happy", quiet: true });
       burst(this, this.hero.x, this.hero.y - this.hh, unit(this).U, COLOR.kuning, 12);
       const m = this.P.mode;
       const stars = m === "ikuti" ? (this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1) : 3;
       endRound(this, "musik", stars, stars >= 2 ? "win" : "ok", { count: this.got, mode: m, song: this.song ? this.song.name : "" }, 900);
-    });
+    };
+    const skip = () => { if (this.replaying) wrap(); };
+    const end = start + (song.length ? song[song.length - 1].t : 0) + 600;
+    const endT = this.time.delayedCall(end, wrap);
+    // Ketukan yang menutup ronde tidak ikut melewati: lewati baru aktif sedikit setelah putar ulang dimulai.
+    this.time.delayedCall(400, () => { if (this.replaying) this.input.on("pointerdown", skip); });
+    this.events.once("shutdown", () => this.input.off("pointerdown", skip));
   }
-  // Ketukan anak diputar ulang dengan irama aslinya, dipadatkan supaya paling lama sekitar 10 detik.
-  replayList(){
-    const r = this.rec.slice(-24);
+  // Ketukan anak diputar ulang dengan irama aslinya, dipadatkan supaya paling lama sekitar 6 detik.
+  replayList(max = 6000){
+    const r = this.rec.slice(-16);
     if (!r.length) return [];
     const out = [];
     let t = 0;
     r.forEach((n, k) => { if (k) t += Math.min(600, Math.max(160, n.t - r[k - 1].t)); out.push({ t, i: n.i }); });
-    const f = t > 10000 ? 10000 / t : 1;
+    const f = t > max ? max / t : 1;
     return out.map(n => ({ t: n.t * f, i: n.i }));
   }
 
@@ -15492,7 +15514,8 @@ class Makan extends Phaser.Scene {
     this.hh = hh;
 
     // Keranjang makanan di bawah.
-    const kinds = this.P.animals + this.P.extra;
+    this.nA = landscape ? this.P.animals : Math.min(3, this.P.animals);
+    const kinds = this.nA + this.P.extra;
     const perRow = landscape ? kinds : Math.min(kinds, 3), rows = Math.ceil(kinds / perRow);
     const span = W * (landscape ? 0.74 : 0.92);
     const s = Math.min(U * (landscape ? 17 : 20), span / (perRow * 1.2), (H - fenceY - U * 16) / (rows * 1.25));
@@ -15528,7 +15551,8 @@ class Makan extends Phaser.Scene {
       this.animals.forEach(b => b.img.clearTint());
       const a = (o.moved || 0) > U * 5 ? this.animalAt(o.x, o.y) : null;
       o.moved = 0;
-      if (a) return this.feed(o, a);
+      // Hewan sedang mengunyah atau makanan lain masih terbang: makanan kembali ke keranjang, tidak tertinggal di tengah layar.
+      if (a && this.feed(o, a)) return;
       if (o.glow) o.glow.setVisible(true);
       this.tweens.add({ targets: o, x: o.homeX, y: o.homeY - (this.sel === o ? U * 3 : 0), duration: 220, ease: "Back.easeOut" });
     });
@@ -15545,7 +15569,8 @@ class Makan extends Phaser.Scene {
   // ---------- ronde ----------
   newRound(){
     const { W, U } = unit(this);
-    const n = this.P.animals;
+    // Layar tegak: paling banyak 3 hewan, supaya tiap hewan tetap besar untuk jari kecil.
+    const n = this.nA;
     const pickA = shuffle(ANIMALS.slice()).slice(0, n);
     const others = ANIMALS.filter(a => !pickA.includes(a)).map(a => a.food);
     const kinds = shuffle(pickA.map(a => a.food).concat(shuffle(others).slice(0, this.P.extra)));
@@ -15559,7 +15584,7 @@ class Makan extends Phaser.Scene {
       const c = this.add.container(W + U * 20 + i * U * 18, bottom).setDepth(10);
       const img = fit(this.add.image(0, 0, A.img), ha).setOrigin(0.5, 1);
       c.add(img);
-      const a = { A, c, img, x, bottom, ha, need: this.P.need, s0: img.scale, eating: false, full: false };
+      const a = { A, c, img, x, bottom, ha, slotW, need: this.P.need, s0: img.scale, eating: false, full: false };
       img.setInteractive({ useHandCursor: true }); img.noSquish = true;
       img.on("pointerdown", () => this.tapAnimal(a));
       // Hewan datang melompat-lompat dari kanan ke tempatnya.
@@ -15631,7 +15656,7 @@ class Makan extends Phaser.Scene {
       if (a.full || !a.c.active) continue;
       const mx = a.c.x, my = a.bottom - a.ha * 0.45;
       const dd = Math.hypot(x - mx, y - my);
-      if (dd < a.ha * 0.62 && dd < bd){ bd = dd; best = a; }
+      if (dd < Math.max(a.ha * 0.62, a.slotW * 0.5) && dd < bd){ bd = dd; best = a; }
     }
     return best;
   }
@@ -15646,7 +15671,7 @@ class Makan extends Phaser.Scene {
     if (this.sel === o) return;
     this.sel = o;
     sfx.pick();
-    this.say(cap(o.kind) + "!");
+    this.say(cap(o.kind) + "!", { interrupt: false });
     this.tweens.add({ targets: o, y: o.homeY - U * 3, scale: 1.15, duration: 160, ease: "Back.easeOut" });
     o.glow = this.add.circle(o.homeX, o.homeY - U * 3, this.fs * 0.6, 0xFFF4A0, 0.55).setDepth(25);
     this.tweens.add({ targets: o.glow, scale: { from: 0.9, to: 1.15 }, alpha: { from: 0.6, to: 0.25 }, duration: 500, yoyo: true, repeat: -1 });
@@ -15673,7 +15698,7 @@ class Makan extends Phaser.Scene {
 
   // Makanan terbang melengkung ke mulut hewan.
   feed(o, a){
-    if (this.feeding || this.done || a.full || a.eating) return;
+    if (this.feeding || this.done || a.full || a.eating) return false;
     const U = unit(this).U;
     this.feeding = true;
     if (o.glow){ o.glow.destroy(); o.glow = null; }
@@ -15690,6 +15715,7 @@ class Makan extends Phaser.Scene {
       onUpdate: () => { const v = t.v; o.x = sx + (mx - sx) * v; o.y = (1 - v) * (1 - v) * sy + 2 * (1 - v) * v * peak + v * v * my; o.angle = v * 360; },
       onComplete: () => right ? this.eat(o, a) : this.refuse(o, a) });
     this.tweens.add({ targets: o, scale: right ? 0.6 : 0.8, duration: 420 });
+    return true;
   }
 
   eat(o, a){
@@ -15813,7 +15839,7 @@ class Makan extends Phaser.Scene {
     this.animals.forEach((a, i) => this.time.delayedCall(i * 160, () => { if (!a.img.active) return; sfx[a.A.sound](); this.joy(a); this.heart(a.c.x, a.bottom - a.ha); }));
     burst(this, this.hero.x, this.hero.y - this.hh, U, COLOR.kuning, 12);
     const stars = this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1;
-    endRound(this, "makan", stars, stars >= 2 ? "win" : "ok", { count: this.round * this.P.animals }, 1400);
+    endRound(this, "makan", stars, stars >= 2 ? "win" : "ok", { count: this.round * this.nA }, 1400);
   }
 
   // ---------- hiasan ----------

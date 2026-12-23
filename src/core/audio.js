@@ -321,7 +321,12 @@ export function stopMusic(pause){
 }
 export const isMusicWanted = () => state.musicOn && state.music;
 // Musik dikecilkan saat ada suara bicara.
-function duck(on){ if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.07 : 0.22, ctx.currentTime, 0.15); }
+// Saat narator bicara: musik turun jauh, efek dan nada turun sedikit, supaya kalimatnya tetap terdengar.
+function duck(on){
+  if (!ctx) return;
+  if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.07 : 0.22, ctx.currentTime, 0.15);
+  if (sfxBus) sfxBus.gain.setTargetAtTime(on ? 0.5 : 0.8, ctx.currentTime, 0.1);
+}
 
 // ---------- suara bicara (sementara: suara perangkat) ----------
 let voice = null, enVoice = null;
@@ -370,9 +375,13 @@ const ringing = [];
 export function playNote(midi, kind = "xylo", vol = 0.32){
   if (!ok()) return;
   const t = ctx.currentTime, f = hz(midi);
-  while (ringing.length >= 4){ const old = ringing.shift(); try { old.gain.cancelScheduledValues(t); old.gain.setTargetAtTime(0.0001, t, 0.02); } catch (e) {} }
+  // Nada alat musik ikut dihitung bersama efek: total paling banyak sekitar 5 lapis (nada minimal 2), nada tertua diredam dulu.
+  for (let i = ringing.length - 1; i >= 0; i--) if (ringing[i].end < t) ringing.splice(i, 1);
+  for (let i = live.length - 1; i >= 0; i--) if (live[i] < t) live.splice(i, 1);
+  const cap = Math.max(2, 5 - live.length);
+  while (ringing.length >= cap){ const old = ringing.shift().out; try { old.gain.cancelScheduledValues(t); old.gain.setTargetAtTime(0.0001, t, 0.02); } catch (e) {} }
   const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
-  ringing.push(out);
+  ringing.push({ out, end: t + (kind === "xylo" ? 0.7 : 0.5) });
   const o = ctx.createOscillator(), g = ctx.createGain();
   if (kind === "xylo"){
     // Xilofon: badan nada bulat + ketukan kayu tinggi yang cepat hilang.
