@@ -270,6 +270,8 @@ const THEMES = {
   rumah:  { bpm: 96,  ch: [[55, 59, 62], [52, 55, 59], [48, 52, 55], [50, 54, 57]], lead: "bell",    mel: [2, 0, 0, 1, 0, 2, 0, 0, 1, 0, 2, 0, 1, 0, 0, 0] },
   jalan:  { bpm: 124, ch: [[62, 66, 69], [57, 61, 64], [59, 62, 66], [55, 59, 62]], lead: "pluck",   mel: [0, 0, 2, 0, 1, 0, 2, 1, 0, 2, 0, 1, 2, 0, 1, 0] },
   bos:    { bpm: 120, ch: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]], lead: "pluck",   mel: [0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 2, 0, 1, 0, 2], heavy: true },
+  // Pantai Ceria: gaya steel drum, santai dan berayun (nada sinkop).
+  pantai: { bpm: 108, ch: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]], lead: "bell",    mel: [2, 0, 1, 2, 0, 1, 0, 2, 1, 0, 2, 0, 1, 2, 0, 0] },
   pesta:  { bpm: 132, ch: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]], lead: "marimba", mel: [2, 1, 0, 1, 2, 2, 2, 0, 1, 1, 1, 0, 2, 0, 2, 0] }
 };
 // Tempat (kunci layar) -> lagu. Layar yang tidak tercantum memakai lagu kota.
@@ -278,8 +280,11 @@ const THEME_OF = {
   bebek: "alam", nyamuk: "alam", terbang: "alam", jejak: "alam", lari: "alam", umpet: "alam", balon: "alam",
   dapur: "rumah", gigi: "rumah", warna: "rumah", gambar: "rumah", kartu: "rumah", pola: "rumah", puzzle: "rumah",
   kereta: "jalan", bola: "jalan", labirin: "jalan", tiru: "jalan",
-  bos: "bos", celebrate: "pesta", musik: null, makan: "alam"
+  bos: "bos", celebrate: "pesta", musik: null, makan: "alam", sail: "pantai"
 };
+// Di Pantai Ceria, layar menu (kota, peta level) memakai lagu pantai.
+let worldTheme = null;
+export function setWorldTheme(n){ worldTheme = n === 2 ? "pantai" : null; }
 let theme = THEMES.kota, nextTheme = null, eighth = 60 / 100 / 2, silentHere = false;
 let layer = 2, layerUntil = 0;
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -355,7 +360,8 @@ export function startMusic(){
 }
 // Dipanggil setiap layar dibuat: pilih lagu tempat itu. null = tanpa musik (misalnya game musik, anak membuat lagunya sendiri).
 export function musicFor(key){
-  const name = key in THEME_OF ? THEME_OF[key] : "kota";
+  let name = key in THEME_OF ? THEME_OF[key] : "kota";
+  if (worldTheme && name === "kota") name = worldTheme;
   silentHere = name === null;
   if (name === null){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } return; }
   const t = THEMES[name];

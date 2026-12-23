@@ -84,3 +84,12 @@ import("../src/core/adventure.js").then(A => {
   assert.equal(s2.hat, 3); assert.deepEqual(s2.openSeen, ["nyamuk", "bola"]); assert.equal(sanitize({}).openSeen, null);
   console.log("petualangan ok");
 });
+
+// Dunia 2: simpanan dunia terakhir dan jumlah perjalanan kapal.
+{
+  const w = sanitize({ world: 2, trips: 3 });
+  assert.equal(w.world, 2); assert.equal(w.trips, 3);
+  assert.equal(sanitize({ world: "2", trips: -1 }).world, 1); assert.equal(sanitize({ trips: -1 }).trips, 0);
+  assert.equal(DEFAULTS().world, 1);
+  console.log("dunia ok");
+}

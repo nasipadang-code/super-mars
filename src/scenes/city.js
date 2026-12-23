@@ -5,7 +5,10 @@
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
 import { starJar } from "../core/starjar.js";
 import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text } from "../core/ui.js";
-import { sfx, speak, setPrefs, startMusic, pick, hush } from "../core/audio.js";
+import { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme } from "../core/audio.js";
+import { world2Shown, currentWorld } from "../core/world.js";
+import { hasArt4, loadArt4 } from "../core/art4.js";
+import { beachGround, palms, castleDecor, gulls, crabs, shellPop, boatButton } from "./beach.js";
 import { data, saveNow } from "../core/progress.js";
 import { DECOR, unlockedDecor, reset, MISSIONS } from "../core/save.js";
 import { MISSION_INFO } from "../core/missions.js";
@@ -54,11 +57,16 @@ export class City extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
+    // Dunia 2 (Pantai Ceria): gambar pantai dimuat dulu bila belum ada, lalu layar dibuka ulang.
+    if (world2Shown() && !hasArt4(this)){ sky(this, COLOR.biruMuda, 0xFFF4E0); loadArt4(this).then(() => this.scene.isActive() && this.scene.restart()); return; }
+    const world = this.world = currentWorld(this.game, d);
+    setWorldTheme(world);
+    const beach = world === 2;
     this.lastCraneTalk = 0; this.resting = false;
     this.sel = -1; this.walking = false; this.entering = false; this.__botStarted = false;
     wipeIn(this);
     startMusic();
-    sky(this, COLOR.biruMuda, 0xFFF4E0);
+    sky(this, beach ? 0x7FD8F0 : COLOR.biruMuda, beach ? 0xFFF4D6 : 0xFFF4E0);
 
     // Matahari "bernapas" dan bergoyang pelan; disentuh: berputar sambil tertawa.
     const sunBox = this.add.container(W - U * 15, U * 28);
@@ -73,30 +81,36 @@ export class City extends Phaser.Scene {
       c.on("pointerdown", () => { sfx.pop(); this.tweens.add({ targets: c, scaleX: c.scaleX * 1.25, scaleY: c.scaleY * 0.8, duration: 120, yoyo: true }); });
     });
     drifting(this, clouds, U);
-    this.time.delayedCall(1800, () => bird(this, U, U * (10 + Math.random() * 12)));
-    this.time.addEvent({ delay: 8000, loop: true, callback: () => bird(this, U, U * (8 + Math.random() * 14)) });
+    if (!beach){
+      this.time.delayedCall(1800, () => bird(this, U, U * (10 + Math.random() * 12)));
+      this.time.addEvent({ delay: 8000, loop: true, callback: () => bird(this, U, U * (8 + Math.random() * 14)) });
+    }
 
     // Tanah: bukit di cakrawala, padang rumput dengan bercak terang.
     const horizon = landscape ? H * 0.3 : H * 0.27;
-    const g = this.add.graphics();
-    g.fillStyle(0x9ADB7E, 1); g.fillEllipse(W * 0.15, horizon + U * 5, W * 0.7, U * 22); g.fillEllipse(W * 0.8, horizon + U * 3, W * 0.8, U * 20);
-    g.fillStyle(COLOR.hijau, 1); g.fillRect(0, horizon + U * 6, W, H);
-    g.fillEllipse(W * 0.5, horizon + U * 7, W * 1.2, U * 8);
-    g.fillStyle(0xA6E28A, 0.55);
-    for (let i = 0; i < 14; i++) g.fillEllipse(((i * 0.37) % 1) * W, horizon + U * 10 + ((i * 0.61) % 1) * (H - horizon - U * 10), U * 16, U * 5);
+    if (beach) beachGround(this, horizon);
+    else {
+      const g = this.add.graphics();
+      g.fillStyle(0x9ADB7E, 1); g.fillEllipse(W * 0.15, horizon + U * 5, W * 0.7, U * 22); g.fillEllipse(W * 0.8, horizon + U * 3, W * 0.8, U * 20);
+      g.fillStyle(COLOR.hijau, 1); g.fillRect(0, horizon + U * 6, W, H);
+      g.fillEllipse(W * 0.5, horizon + U * 7, W * 1.2, U * 8);
+      g.fillStyle(0xA6E28A, 0.55);
+      for (let i = 0; i < 14; i++) g.fillEllipse(((i * 0.37) % 1) * W, horizon + U * 10 + ((i * 0.61) % 1) * (H - horizon - U * 10), U * 16, U * 5);
+    }
 
     // Hiasan kota di cakrawala: terbuka setiap 5 bintang; yang belum terbuka berupa derek pembangunan.
     const open = unlockedDecor(d.stars);
     const fresh = this.game.registry.get("newDecor");
     this.game.registry.set("newDecor", false);
     for (let i = 0; i < DECOR.length; i++){
-      const x = W * (0.06 + i * (0.88 / (DECOR.length - 1))), y = horizon + U * 2;
+      // Kapal Super di kanan cakrawala: hiasan digeser supaya tidak tertutup kapal.
+      const x = W * (0.06 + i * ((world2Shown() ? 0.7 : 0.88) / (DECOR.length - 1))), y = horizon + U * 2;
       const isNew = fresh && i === open - 1;
-      const obj = i < open ? this.decor(i, x, y, U) : this.crane(x, y, U);
+      const obj = beach ? castleDecor(this, i, x, y, i < open) : i < open ? this.decor(i, x, y, U) : this.crane(x, y, U);
       if (isNew){ obj.setScale(0.01); this.time.delayedCall(700, () => {
         this.tweens.add({ targets: obj, scale: obj.baseScale, duration: 600, ease: "Back.easeOut" });
         burst(this, x, y - U * 8, U, COLOR.kuning, 14); sfx.star();
-        speak("Hore! Kota Jeruk punya " + DECOR[i] + " baru!");
+        speak(beach ? "Hore! Ada istana pasir baru di Pantai Ceria!" : "Hore! Kota Jeruk punya " + DECOR[i] + " baru!");
       }); }
     }
 
@@ -123,7 +137,7 @@ export class City extends Phaser.Scene {
     this.road = new Phaser.Curves.Spline(knots);
     this.knotN = knots.length;
     this.roadLen = this.road.getLength();
-    this.drawRoad(s, U);
+    this.drawRoad(s, U, beach);
 
     // Semua tempat bermain.
     this.recIdx = this.recommend(d);
@@ -186,7 +200,7 @@ export class City extends Phaser.Scene {
     this.flowers = [];
     this.input.on("pointerdown", (p, objs) => {
       if (objs.length || this.entering || this.chestOpen || this.resting) return;
-      if (p.y > horizon + U * 8) this.flower(p.x, p.y);
+      if (p.y > horizon + U * 8){ if (beach) shellPop(this, p.x, p.y, this.flowers); else this.flower(p.x, p.y); }
       else if (p.y > U * 18){ burst(this, p.x, p.y, U, COLOR.kuning, 7); sfx.tick(); }
     });
 
@@ -197,8 +211,13 @@ export class City extends Phaser.Scene {
     this.butterfly(U, horizon);
 
     // Rumput bergoyang di tepi layar.
-    for (let x = U * 6; x < W; x += Math.max(U * 26, W / 7)) grass(this, x + Math.random() * U * 6, horizon + U * 10 + Math.random() * U * 6, U, 0x5BB54E);
-    leaves(this, U, { max: 4, every: 2400, bottom: H - U * 6 });
+    if (beach){ palms(this, horizon); crabs(this); gulls(this, horizon); }
+    else {
+      for (let x = U * 6; x < W; x += Math.max(U * 26, W / 7)) grass(this, x + Math.random() * U * 6, horizon + U * 10 + Math.random() * U * 6, U, 0x5BB54E);
+      leaves(this, U, { max: 4, every: 2400, bottom: H - U * 6 });
+    }
+    // Kapal Super: tidur sampai 50 bintang, lalu membawa anak berlayar ke dunia lain.
+    if (world2Shown()) this.boat = boatButton(this, horizon, d, world, (x, y) => { this.entering = true; goTo(this, "sail", { to: beach ? 1 : 2 }, x, y); });
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
     this.counter = starJar(this, U * 6, U * 9, U, d.stars);
@@ -233,7 +252,7 @@ export class City extends Phaser.Scene {
     const firstVisit = !this.game.registry.get("cityVisited");
     this.game.registry.set("cityVisited", true);
     if (firstVisit && !fresh){
-      this.time.delayedCall(500, () => speak("Ini Kota Jeruk! Ketuk tombol oranye yang besar untuk main!"));
+      this.time.delayedCall(500, () => speak(beach ? "Ini Pantai Ceria! Ketuk tombol oranye yang besar untuk main!" : "Ini Kota Jeruk! Ketuk tombol oranye yang besar untuk main!"));
       this.pointMain();
     }
     // Anak diam 6 detik: tangan menunjuk tombol MAIN lagi dan Super L mengajak.
@@ -334,13 +353,21 @@ export class City extends Phaser.Scene {
     return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.12, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.68, y: pk.y } };
   }
 
-  drawRoad(s, U){
+  // Kota Jeruk: jalan pasir. Pantai Ceria: jalan papan kayu.
+  drawRoad(s, U, beach){
     const pts = this.road.getSpacedPoints(Math.ceil(this.roadLen / (s * 0.04)));
     const g = this.add.graphics().setDepth(5);
     const r = s * 0.11;
-    g.fillStyle(0xE3B77C, 1); for (const p of pts) g.fillCircle(p.x, p.y, r + Math.max(2, s * 0.025));
-    g.fillStyle(0xF6D7A7, 1); for (const p of pts) g.fillCircle(p.x, p.y, r);
-    g.fillStyle(0xFFF4E0, 1); for (const p of pts) g.fillCircle(p.x, p.y - r * 0.35, r * 0.35);
+    const [edge, body, shine] = beach ? [0x8A5A2B, 0xD9A066, 0xEFC48A] : [0xE3B77C, 0xF6D7A7, 0xFFF4E0];
+    g.fillStyle(edge, 1); for (const p of pts) g.fillCircle(p.x, p.y, r + Math.max(2, s * 0.025));
+    g.fillStyle(body, 1); for (const p of pts) g.fillCircle(p.x, p.y, r);
+    g.fillStyle(shine, 1); for (const p of pts) g.fillCircle(p.x, p.y - r * 0.35, r * 0.35);
+    if (beach){
+      // Celah antarpapan kayu.
+      g.fillStyle(edge, 0.8);
+      pts.forEach((p, i) => { if (i % 5 === 0) g.fillRect(p.x - r * 0.08, p.y - r * 0.9, r * 0.16, r * 1.8); });
+      return;
+    }
     // Garis putus-putus di tengah jalan.
     g.fillStyle(0xffffff, 0.9);
     pts.forEach((p, i) => { if (i % 6 < 2) g.fillCircle(p.x, p.y, Math.max(1.5, r * 0.14)); });

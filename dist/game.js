@@ -31,6 +31,7 @@ const { Musik } = __req("src/missions/musik.js");
 const { Makan } = __req("src/missions/makan.js");
 const { Panggung } = __req("src/scenes/panggung.js");
 const { Bos } = __req("src/scenes/bos.js");
+const { Sail } = __req("src/scenes/sail.js");
 const { setup: setupUji, profiler } = __req("src/core/testbot.js");
 const { installJuice } = __req("src/core/juice.js");
 const { missionFlair } = __req("src/core/cheer.js");
@@ -72,7 +73,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Tiru, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Musik, Makan, Celebrate, Album, Panggung, Bos]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Tiru, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Musik, Makan, Celebrate, Album, Panggung, Bos, Sail]
 });
 
 let t = null;
@@ -1526,6 +1527,8 @@ const THEMES = {
   rumah:  { bpm: 96,  ch: [[55, 59, 62], [52, 55, 59], [48, 52, 55], [50, 54, 57]], lead: "bell",    mel: [2, 0, 0, 1, 0, 2, 0, 0, 1, 0, 2, 0, 1, 0, 0, 0] },
   jalan:  { bpm: 124, ch: [[62, 66, 69], [57, 61, 64], [59, 62, 66], [55, 59, 62]], lead: "pluck",   mel: [0, 0, 2, 0, 1, 0, 2, 1, 0, 2, 0, 1, 2, 0, 1, 0] },
   bos:    { bpm: 120, ch: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]], lead: "pluck",   mel: [0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 2, 0, 1, 0, 2], heavy: true },
+  // Pantai Ceria: gaya steel drum, santai dan berayun (nada sinkop).
+  pantai: { bpm: 108, ch: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]], lead: "bell",    mel: [2, 0, 1, 2, 0, 1, 0, 2, 1, 0, 2, 0, 1, 2, 0, 0] },
   pesta:  { bpm: 132, ch: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]], lead: "marimba", mel: [2, 1, 0, 1, 2, 2, 2, 0, 1, 1, 1, 0, 2, 0, 2, 0] }
 };
 // Tempat (kunci layar) -> lagu. Layar yang tidak tercantum memakai lagu kota.
@@ -1534,8 +1537,11 @@ const THEME_OF = {
   bebek: "alam", nyamuk: "alam", terbang: "alam", jejak: "alam", lari: "alam", umpet: "alam", balon: "alam",
   dapur: "rumah", gigi: "rumah", warna: "rumah", gambar: "rumah", kartu: "rumah", pola: "rumah", puzzle: "rumah",
   kereta: "jalan", bola: "jalan", labirin: "jalan", tiru: "jalan",
-  bos: "bos", celebrate: "pesta", musik: null, makan: "alam"
+  bos: "bos", celebrate: "pesta", musik: null, makan: "alam", sail: "pantai"
 };
+// Di Pantai Ceria, layar menu (kota, peta level) memakai lagu pantai.
+let worldTheme = null;
+function setWorldTheme(n){ worldTheme = n === 2 ? "pantai" : null; }
 let theme = THEMES.kota, nextTheme = null, eighth = 60 / 100 / 2, silentHere = false;
 let layer = 2, layerUntil = 0;
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -1611,7 +1617,8 @@ function startMusic(){
 }
 // Dipanggil setiap layar dibuat: pilih lagu tempat itu. null = tanpa musik (misalnya game musik, anak membuat lagunya sendiri).
 function musicFor(key){
-  const name = key in THEME_OF ? THEME_OF[key] : "kota";
+  let name = key in THEME_OF ? THEME_OF[key] : "kota";
+  if (worldTheme && name === "kota") name = worldTheme;
   silentHere = name === null;
   if (name === null){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } return; }
   const t = THEMES[name];
@@ -1722,7 +1729,7 @@ function playNote(midi, kind = "xylo", vol = 0.32){
   o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.8);
 }
 
-Object.defineProperties(__exp, { unlock: { get: () => unlock, enumerable: true }, setPrefs: { get: () => setPrefs, enumerable: true }, sfx: { get: () => sfx, enumerable: true }, MAX_VOICES: { get: () => MAX_VOICES, enumerable: true }, voicesNow: { get: () => voicesNow, enumerable: true }, RETRO: { get: () => RETRO, enumerable: true }, retro: { get: () => retro, enumerable: true }, retroReady: { get: () => retroReady, enumerable: true }, startMusic: { get: () => startMusic, enumerable: true }, musicFor: { get: () => musicFor, enumerable: true }, musicLift: { get: () => musicLift, enumerable: true }, musicLayer: { get: () => musicLayer, enumerable: true }, stopMusic: { get: () => stopMusic, enumerable: true }, isMusicWanted: { get: () => isMusicWanted, enumerable: true }, speak: { get: () => speak, enumerable: true }, isSpeaking: { get: () => isSpeaking, enumerable: true }, hush: { get: () => hush, enumerable: true }, sayNumber: { get: () => sayNumber, enumerable: true }, angka: { get: () => angka, enumerable: true }, pick: { get: () => pick, enumerable: true }, playNote: { get: () => playNote, enumerable: true } });
+Object.defineProperties(__exp, { unlock: { get: () => unlock, enumerable: true }, setPrefs: { get: () => setPrefs, enumerable: true }, sfx: { get: () => sfx, enumerable: true }, MAX_VOICES: { get: () => MAX_VOICES, enumerable: true }, voicesNow: { get: () => voicesNow, enumerable: true }, RETRO: { get: () => RETRO, enumerable: true }, retro: { get: () => retro, enumerable: true }, retroReady: { get: () => retroReady, enumerable: true }, setWorldTheme: { get: () => setWorldTheme, enumerable: true }, startMusic: { get: () => startMusic, enumerable: true }, musicFor: { get: () => musicFor, enumerable: true }, musicLift: { get: () => musicLift, enumerable: true }, musicLayer: { get: () => musicLayer, enumerable: true }, stopMusic: { get: () => stopMusic, enumerable: true }, isMusicWanted: { get: () => isMusicWanted, enumerable: true }, speak: { get: () => speak, enumerable: true }, isSpeaking: { get: () => isSpeaking, enumerable: true }, hush: { get: () => hush, enumerable: true }, sayNumber: { get: () => sayNumber, enumerable: true }, angka: { get: () => angka, enumerable: true }, pick: { get: () => pick, enumerable: true }, playNote: { get: () => playNote, enumerable: true } });
 },
 "src/core/anim.js": function(__exp, __req){
 // Animasi yang membuat tokoh dan dunia terasa hidup.
@@ -2411,6 +2418,8 @@ const DEFAULTS = () => ({
   best: {},
   hat: 0,          // topi yang dipakai (0 = tanpa topi, n = topi ke n-1 di hats.js)
   cape: 0,         // warna jubah (indeks di capes.js; 0 = oranye)
+  world: 1,        // dunia terakhir: 1 Kota Jeruk, 2 Pantai Ceria (lihat world.js)
+  trips: 0,        // berapa kali Kapal Super sudah berlayar (perjalanan pertama lebih panjang)
   openSeen: null   // tempat bermain yang sudah anak lihat terbuka (null = belum dicatat; diisi diam-diam pertama kali)
 });
 
@@ -2440,6 +2449,8 @@ function sanitize(raw){
   d.boss = Math.min(n(raw.boss), 999);
   d.hat = Math.min(n(raw.hat), 20);
   d.cape = Math.min(n(raw.cape), 20);
+  d.world = raw.world === 2 ? 2 : 1;
+  d.trips = Math.min(n(raw.trips), 9999);
   if (Array.isArray(raw.openSeen)) d.openSeen = MISSIONS.filter(m => raw.openSeen.includes(m));
   if (raw.best && typeof raw.best === "object") for (const [k, v] of Object.entries(raw.best).slice(0, 400)) if (/^[a-z]+\d{1,2}[a-z]?$/.test(k) && n(v) > 0) d.best[k] = Math.min(n(v), 9999);
   return d;
@@ -3405,7 +3416,10 @@ Object.defineProperties(__exp, { touchMagic: { get: () => touchMagic, enumerable
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
 const { starJar } = __req("src/core/starjar.js");
 const { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text } = __req("src/core/ui.js");
-const { sfx, speak, setPrefs, startMusic, pick, hush } = __req("src/core/audio.js");
+const { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme } = __req("src/core/audio.js");
+const { world2Shown, currentWorld } = __req("src/core/world.js");
+const { hasArt4, loadArt4 } = __req("src/core/art4.js");
+const { beachGround, palms, castleDecor, gulls, crabs, shellPop, boatButton } = __req("src/scenes/beach.js");
 const { data, saveNow } = __req("src/core/progress.js");
 const { DECOR, unlockedDecor, reset, MISSIONS } = __req("src/core/save.js");
 const { MISSION_INFO } = __req("src/core/missions.js");
@@ -3454,11 +3468,16 @@ class City extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
+    // Dunia 2 (Pantai Ceria): gambar pantai dimuat dulu bila belum ada, lalu layar dibuka ulang.
+    if (world2Shown() && !hasArt4(this)){ sky(this, COLOR.biruMuda, 0xFFF4E0); loadArt4(this).then(() => this.scene.isActive() && this.scene.restart()); return; }
+    const world = this.world = currentWorld(this.game, d);
+    setWorldTheme(world);
+    const beach = world === 2;
     this.lastCraneTalk = 0; this.resting = false;
     this.sel = -1; this.walking = false; this.entering = false; this.__botStarted = false;
     wipeIn(this);
     startMusic();
-    sky(this, COLOR.biruMuda, 0xFFF4E0);
+    sky(this, beach ? 0x7FD8F0 : COLOR.biruMuda, beach ? 0xFFF4D6 : 0xFFF4E0);
 
     // Matahari "bernapas" dan bergoyang pelan; disentuh: berputar sambil tertawa.
     const sunBox = this.add.container(W - U * 15, U * 28);
@@ -3473,30 +3492,36 @@ class City extends Phaser.Scene {
       c.on("pointerdown", () => { sfx.pop(); this.tweens.add({ targets: c, scaleX: c.scaleX * 1.25, scaleY: c.scaleY * 0.8, duration: 120, yoyo: true }); });
     });
     drifting(this, clouds, U);
-    this.time.delayedCall(1800, () => bird(this, U, U * (10 + Math.random() * 12)));
-    this.time.addEvent({ delay: 8000, loop: true, callback: () => bird(this, U, U * (8 + Math.random() * 14)) });
+    if (!beach){
+      this.time.delayedCall(1800, () => bird(this, U, U * (10 + Math.random() * 12)));
+      this.time.addEvent({ delay: 8000, loop: true, callback: () => bird(this, U, U * (8 + Math.random() * 14)) });
+    }
 
     // Tanah: bukit di cakrawala, padang rumput dengan bercak terang.
     const horizon = landscape ? H * 0.3 : H * 0.27;
-    const g = this.add.graphics();
-    g.fillStyle(0x9ADB7E, 1); g.fillEllipse(W * 0.15, horizon + U * 5, W * 0.7, U * 22); g.fillEllipse(W * 0.8, horizon + U * 3, W * 0.8, U * 20);
-    g.fillStyle(COLOR.hijau, 1); g.fillRect(0, horizon + U * 6, W, H);
-    g.fillEllipse(W * 0.5, horizon + U * 7, W * 1.2, U * 8);
-    g.fillStyle(0xA6E28A, 0.55);
-    for (let i = 0; i < 14; i++) g.fillEllipse(((i * 0.37) % 1) * W, horizon + U * 10 + ((i * 0.61) % 1) * (H - horizon - U * 10), U * 16, U * 5);
+    if (beach) beachGround(this, horizon);
+    else {
+      const g = this.add.graphics();
+      g.fillStyle(0x9ADB7E, 1); g.fillEllipse(W * 0.15, horizon + U * 5, W * 0.7, U * 22); g.fillEllipse(W * 0.8, horizon + U * 3, W * 0.8, U * 20);
+      g.fillStyle(COLOR.hijau, 1); g.fillRect(0, horizon + U * 6, W, H);
+      g.fillEllipse(W * 0.5, horizon + U * 7, W * 1.2, U * 8);
+      g.fillStyle(0xA6E28A, 0.55);
+      for (let i = 0; i < 14; i++) g.fillEllipse(((i * 0.37) % 1) * W, horizon + U * 10 + ((i * 0.61) % 1) * (H - horizon - U * 10), U * 16, U * 5);
+    }
 
     // Hiasan kota di cakrawala: terbuka setiap 5 bintang; yang belum terbuka berupa derek pembangunan.
     const open = unlockedDecor(d.stars);
     const fresh = this.game.registry.get("newDecor");
     this.game.registry.set("newDecor", false);
     for (let i = 0; i < DECOR.length; i++){
-      const x = W * (0.06 + i * (0.88 / (DECOR.length - 1))), y = horizon + U * 2;
+      // Kapal Super di kanan cakrawala: hiasan digeser supaya tidak tertutup kapal.
+      const x = W * (0.06 + i * ((world2Shown() ? 0.7 : 0.88) / (DECOR.length - 1))), y = horizon + U * 2;
       const isNew = fresh && i === open - 1;
-      const obj = i < open ? this.decor(i, x, y, U) : this.crane(x, y, U);
+      const obj = beach ? castleDecor(this, i, x, y, i < open) : i < open ? this.decor(i, x, y, U) : this.crane(x, y, U);
       if (isNew){ obj.setScale(0.01); this.time.delayedCall(700, () => {
         this.tweens.add({ targets: obj, scale: obj.baseScale, duration: 600, ease: "Back.easeOut" });
         burst(this, x, y - U * 8, U, COLOR.kuning, 14); sfx.star();
-        speak("Hore! Kota Jeruk punya " + DECOR[i] + " baru!");
+        speak(beach ? "Hore! Ada istana pasir baru di Pantai Ceria!" : "Hore! Kota Jeruk punya " + DECOR[i] + " baru!");
       }); }
     }
 
@@ -3523,7 +3548,7 @@ class City extends Phaser.Scene {
     this.road = new Phaser.Curves.Spline(knots);
     this.knotN = knots.length;
     this.roadLen = this.road.getLength();
-    this.drawRoad(s, U);
+    this.drawRoad(s, U, beach);
 
     // Semua tempat bermain.
     this.recIdx = this.recommend(d);
@@ -3586,7 +3611,7 @@ class City extends Phaser.Scene {
     this.flowers = [];
     this.input.on("pointerdown", (p, objs) => {
       if (objs.length || this.entering || this.chestOpen || this.resting) return;
-      if (p.y > horizon + U * 8) this.flower(p.x, p.y);
+      if (p.y > horizon + U * 8){ if (beach) shellPop(this, p.x, p.y, this.flowers); else this.flower(p.x, p.y); }
       else if (p.y > U * 18){ burst(this, p.x, p.y, U, COLOR.kuning, 7); sfx.tick(); }
     });
 
@@ -3597,8 +3622,13 @@ class City extends Phaser.Scene {
     this.butterfly(U, horizon);
 
     // Rumput bergoyang di tepi layar.
-    for (let x = U * 6; x < W; x += Math.max(U * 26, W / 7)) grass(this, x + Math.random() * U * 6, horizon + U * 10 + Math.random() * U * 6, U, 0x5BB54E);
-    leaves(this, U, { max: 4, every: 2400, bottom: H - U * 6 });
+    if (beach){ palms(this, horizon); crabs(this); gulls(this, horizon); }
+    else {
+      for (let x = U * 6; x < W; x += Math.max(U * 26, W / 7)) grass(this, x + Math.random() * U * 6, horizon + U * 10 + Math.random() * U * 6, U, 0x5BB54E);
+      leaves(this, U, { max: 4, every: 2400, bottom: H - U * 6 });
+    }
+    // Kapal Super: tidur sampai 50 bintang, lalu membawa anak berlayar ke dunia lain.
+    if (world2Shown()) this.boat = boatButton(this, horizon, d, world, (x, y) => { this.entering = true; goTo(this, "sail", { to: beach ? 1 : 2 }, x, y); });
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
     this.counter = starJar(this, U * 6, U * 9, U, d.stars);
@@ -3633,7 +3663,7 @@ class City extends Phaser.Scene {
     const firstVisit = !this.game.registry.get("cityVisited");
     this.game.registry.set("cityVisited", true);
     if (firstVisit && !fresh){
-      this.time.delayedCall(500, () => speak("Ini Kota Jeruk! Ketuk tombol oranye yang besar untuk main!"));
+      this.time.delayedCall(500, () => speak(beach ? "Ini Pantai Ceria! Ketuk tombol oranye yang besar untuk main!" : "Ini Kota Jeruk! Ketuk tombol oranye yang besar untuk main!"));
       this.pointMain();
     }
     // Anak diam 6 detik: tangan menunjuk tombol MAIN lagi dan Super L mengajak.
@@ -3734,13 +3764,21 @@ class City extends Phaser.Scene {
     return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.12, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.68, y: pk.y } };
   }
 
-  drawRoad(s, U){
+  // Kota Jeruk: jalan pasir. Pantai Ceria: jalan papan kayu.
+  drawRoad(s, U, beach){
     const pts = this.road.getSpacedPoints(Math.ceil(this.roadLen / (s * 0.04)));
     const g = this.add.graphics().setDepth(5);
     const r = s * 0.11;
-    g.fillStyle(0xE3B77C, 1); for (const p of pts) g.fillCircle(p.x, p.y, r + Math.max(2, s * 0.025));
-    g.fillStyle(0xF6D7A7, 1); for (const p of pts) g.fillCircle(p.x, p.y, r);
-    g.fillStyle(0xFFF4E0, 1); for (const p of pts) g.fillCircle(p.x, p.y - r * 0.35, r * 0.35);
+    const [edge, body, shine] = beach ? [0x8A5A2B, 0xD9A066, 0xEFC48A] : [0xE3B77C, 0xF6D7A7, 0xFFF4E0];
+    g.fillStyle(edge, 1); for (const p of pts) g.fillCircle(p.x, p.y, r + Math.max(2, s * 0.025));
+    g.fillStyle(body, 1); for (const p of pts) g.fillCircle(p.x, p.y, r);
+    g.fillStyle(shine, 1); for (const p of pts) g.fillCircle(p.x, p.y - r * 0.35, r * 0.35);
+    if (beach){
+      // Celah antarpapan kayu.
+      g.fillStyle(edge, 0.8);
+      pts.forEach((p, i) => { if (i % 5 === 0) g.fillRect(p.x - r * 0.08, p.y - r * 0.9, r * 0.16, r * 1.8); });
+      return;
+    }
     // Garis putus-putus di tengah jalan.
     g.fillStyle(0xffffff, 0.9);
     pts.forEach((p, i) => { if (i % 6 < 2) g.fillCircle(p.x, p.y, Math.max(1.5, r * 0.14)); });
@@ -4610,6 +4648,286 @@ function projectile(scene, kind, x, y, U){
 }
 
 Object.defineProperties(__exp, { lerpCol: { get: () => lerpCol, enumerable: true }, grumpyCloud: { get: () => grumpyCloud, enumerable: true }, mosquitoKing: { get: () => mosquitoKing, enumerable: true }, rustyRobot: { get: () => rustyRobot, enumerable: true }, BOSSES: { get: () => BOSSES, enumerable: true }, bossKind: { get: () => bossKind, enumerable: true }, makeBoss: { get: () => makeBoss, enumerable: true }, projectile: { get: () => projectile, enumerable: true } });
+},
+"src/core/world.js": function(__exp, __req){
+// Dunia petualangan: 1 = Kota Jeruk, 2 = Pantai Ceria.
+// Pantai Ceria terbuka di 50 bintang; Kapal Super sudah terlihat "tidur" di Kota Jeruk sejak awal sebagai tujuan.
+// Bintang dan level dipakai bersama di semua dunia, jadi tidak ada progres yang terbelah.
+// Belum dirilis untuk anak (menunggu uji): hanya muncul dengan ?uji=...&dunia=1|2. Ganti WORLD2_LIVE ke true untuk rilis.
+const { UJI, params } = __req("src/core/testbot.js");
+
+const WORLD2_STARS = 50;
+const WORLD2_LIVE = false;
+const flag = UJI ? params.get("dunia") : null;
+
+const world2Shown = () => WORLD2_LIVE || flag === "1" || flag === "2";
+// ?dunia=2 memaksa Pantai Ceria terbuka (uji tanpa 50 bintang).
+const world2Open = d => world2Shown() && (flag === "2" || d.stars >= WORLD2_STARS);
+const boatProgress = d => Math.min(1, d.stars / WORLD2_STARS);
+function currentWorld(game, d){
+  if (!world2Open(d)) return 1;
+  const r = game.registry.get("world");
+  if (r === 1 || r === 2) return r;
+  if (flag === "2" && !game.registry.get("worldSet")){ game.registry.set("worldSet", true); return 2; }
+  return d.world === 2 ? 2 : 1;
+}
+
+Object.defineProperties(__exp, { WORLD2_STARS: { get: () => WORLD2_STARS, enumerable: true }, WORLD2_LIVE: { get: () => WORLD2_LIVE, enumerable: true }, world2Shown: { get: () => world2Shown, enumerable: true }, world2Open: { get: () => world2Open, enumerable: true }, boatProgress: { get: () => boatProgress, enumerable: true }, currentWorld: { get: () => currentWorld, enumerable: true } });
+},
+"src/core/art4.js": function(__exp, __req){
+// Gambar Dunia 2 Pantai Ceria: Kapal Super (bangun dan tidur), pohon kelapa, kepiting, kerang, camar, istana pasir.
+// Digambar sendiri dalam SVG. Dimuat hanya saat Dunia 2 boleh tampil, lalu dibuang saat layar ditutup,
+// supaya anggaran memori gambar (sekitar 41 MB) tidak bertambah.
+const L = "#2B2350";
+const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
+const eye = (x, y, r = 7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${L}" stroke-width="3"/><circle cx="${x + 1}" cy="${y + 1}" r="${r * 0.55}" fill="${L}"/><circle cx="${x + 2}" cy="${y - 1}" r="${r * 0.2}" fill="#fff"/>`;
+const shut = (x, y, r = 7) => `<path d="M${x - r} ${y} Q${x} ${y + r * 0.8} ${x + r} ${y}" stroke="${L}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+
+// Kapal: lambung merah, layar kuning berlambang bintang, jendela bulat; awake = mata terbuka dan tersenyum.
+function boat(awake){
+  return svg(220, 190, `
+  <path d="M110 18 L110 120" stroke="${L}" stroke-width="6" stroke-linecap="round"/>
+  <path d="M114 24 Q176 60 166 112 L114 112 Z" fill="#FFD23F" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M106 34 Q64 70 70 112 L106 112 Z" fill="#FFF4E0" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M138 66 l5 10 11 1 -8 7 3 11 -10 -6 -10 6 3 -11 -8 -7 11 -1 z" fill="#FF8A1F" stroke="${L}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M110 10 L132 17 L110 24 Z" fill="#FF5C7A" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M14 116 L206 116 Q196 168 150 172 L70 172 Q24 168 14 116 Z" fill="#E8453C" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M22 132 L198 132" stroke="#fff" stroke-width="6" opacity="0.85"/>
+  ${awake ? eye(78, 148) + eye(142, 148) + `<path d="M98 158 Q110 168 122 158" stroke="${L}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+          : shut(78, 148) + shut(142, 148) + `<ellipse cx="110" cy="161" rx="6" ry="4" fill="${L}"/>`}
+  <ellipse cx="58" cy="158" rx="8" ry="4.5" fill="#FF8FB1" opacity="0.8"/><ellipse cx="162" cy="158" rx="8" ry="4.5" fill="#FF8FB1" opacity="0.8"/>`);
+}
+
+const ART4 = {
+  boatAwake: { w: 220, h: 190, svg: boat(true) },
+  boatSleep: { w: 220, h: 190, svg: boat(false) },
+  palm: { w: 160, h: 220, svg: svg(160, 220, `
+    <path d="M80 212 Q70 150 86 96" stroke="${L}" stroke-width="22" fill="none" stroke-linecap="round"/>
+    <path d="M80 212 Q70 150 86 96" stroke="#C98A4B" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M74 180 h14 M72 158 h14 M74 136 h14 M78 114 h12" stroke="${L}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M86 96 Q40 70 8 96 Q44 84 86 100 Z" fill="#4CC26B" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M86 96 Q130 68 156 98 Q124 84 86 100 Z" fill="#4CC26B" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M86 96 Q60 38 22 34 Q60 56 84 98 Z" fill="#5BD27A" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M86 96 Q112 36 150 36 Q112 58 88 98 Z" fill="#5BD27A" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M86 98 Q88 40 80 10 Q100 46 90 98 Z" fill="#4CC26B" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="76" cy="104" r="11" fill="#8A5A2B" stroke="${L}" stroke-width="4"/><circle cx="96" cy="106" r="11" fill="#8A5A2B" stroke="${L}" stroke-width="4"/>`) },
+  coconut: { w: 50, h: 50, svg: svg(50, 50, `<circle cx="25" cy="25" r="20" fill="#8A5A2B" stroke="${L}" stroke-width="4"/><circle cx="18" cy="18" r="5" fill="#fff" opacity="0.35"/>`) },
+  crab: { w: 170, h: 120, svg: svg(170, 120, crab(false)) },
+  crabPinch: { w: 170, h: 120, svg: svg(170, 120, crab(true)) },
+  shell: { w: 110, h: 90, svg: svg(110, 90, `
+    <path d="M55 84 Q8 80 8 46 Q10 10 55 8 Q100 10 102 46 Q102 80 55 84 Z" fill="#FFB3C7" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M55 82 L55 12 M55 82 L28 18 M55 82 L82 18 M55 82 L14 40 M55 82 L96 40" stroke="${L}" stroke-width="3" opacity="0.6"/>
+    <path d="M40 84 L55 70 L70 84 Z" fill="#FF8FB1" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>`) },
+  shellOpen: { w: 110, h: 110, svg: svg(110, 110, `
+    <path d="M55 52 Q12 50 10 26 Q16 4 55 4 Q94 4 100 26 Q98 50 55 52 Z" fill="#FFB3C7" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M55 58 Q10 60 10 82 Q16 106 55 106 Q94 106 100 82 Q100 60 55 58 Z" fill="#FFC9D7" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="55" cy="78" r="15" fill="#F4F7FF" stroke="${L}" stroke-width="4"/><circle cx="50" cy="73" r="5" fill="#fff"/>`) },
+  gull: { w: 120, h: 70, svg: svg(120, 70, `
+    <path d="M8 30 Q34 6 60 34 Q86 6 112 30 Q86 20 60 46 Q34 20 8 30 Z" fill="#FFFFFF" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="60" cy="42" rx="16" ry="12" fill="#fff" stroke="${L}" stroke-width="4"/>
+    <circle cx="56" cy="38" r="3" fill="${L}"/><path d="M68 42 L82 46 L68 50 Z" fill="#FFB020" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>`) },
+  castle: { w: 140, h: 130, svg: svg(140, 130, `
+    <path d="M10 124 L10 70 L26 70 L26 58 L40 58 L40 70 L56 70 L56 40 L70 26 L84 40 L84 70 L100 70 L100 58 L114 58 L114 70 L130 70 L130 124 Z" fill="#F6D58E" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M58 124 L58 96 Q70 82 82 96 L82 124 Z" fill="#C98A4B" stroke="${L}" stroke-width="4"/>
+    <circle cx="70" cy="56" r="5" fill="${L}"/><path d="M70 26 L70 8 L86 14 L70 20" fill="#FF5C7A" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="28" cy="96" r="4" fill="#fff" opacity="0.7"/><circle cx="112" cy="100" r="4" fill="#fff" opacity="0.7"/>`) }
+};
+function crab(pinch){
+  const claw = (x, flip) => pinch
+    ? `<path d="M${x} 44 q${flip * 14} -26 ${flip * 2} -38 q${flip * -4} 12 ${flip * -14} 8 q${flip * 8} -16 ${flip * -6} -12 q${flip * -16} 14 ${flip * 4} 42 z" fill="#FF6B4A" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>`
+    : `<path d="M${x} 46 q${flip * 18} -16 ${flip * 8} -36 q${flip * -2} 14 ${flip * -12} 12 q${flip * 4} -14 ${flip * -8} -10 q${flip * -14} 18 ${flip * 12} 34 z" fill="#FF6B4A" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>`;
+  return `${claw(38, -1)}${claw(132, 1)}
+    <path d="M30 88 l-20 14 M36 96 l-16 18 M140 88 l20 14 M134 96 l16 18" stroke="${L}" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="85" cy="80" rx="54" ry="34" fill="#FF6B4A" stroke="${L}" stroke-width="5"/>
+    <path d="M70 46 L70 30 M100 46 L100 30" stroke="${L}" stroke-width="4"/>${eye(70, 26, 9)}${eye(100, 26, 9)}
+    <path d="M72 88 Q85 ${pinch ? 104 : 98} 98 88" stroke="${L}" stroke-width="4" fill="${pinch ? L : "none"}" stroke-linecap="round"/>
+    <ellipse cx="52" cy="84" rx="8" ry="4.5" fill="#FFB3C7" opacity="0.9"/><ellipse cx="118" cy="84" rx="8" ry="4.5" fill="#FFB3C7" opacity="0.9"/>`;
+}
+const ART4_KEYS = Object.keys(ART4);
+const art4Svg = key => ART4[key] && ART4[key].svg;
+
+const hasArt4 = scene => ART4_KEYS.every(k => scene.textures.exists(k));
+function loadArt4(scene){
+  const tx = scene.textures, scale = scene.game.registry.get("artScale") || 1.5;
+  return Promise.all(ART4_KEYS.map(key => new Promise(resolve => {
+    if (tx.exists(key)) return resolve();
+    const a = ART4[key], img = new Image();
+    img.onload = () => {
+      if (!tx.exists(key)){
+        const c = document.createElement("canvas");
+        c.width = Math.ceil(a.w * scale); c.height = Math.ceil(a.h * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        tx.addCanvas(key, c);
+      }
+      resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(a.svg);
+  })));
+}
+function dropArt4(scene){
+  const tx = scene.textures;
+  for (const key of ART4_KEYS) if (tx.exists(key)) tx.remove(key);
+}
+
+Object.defineProperties(__exp, { ART4_KEYS: { get: () => ART4_KEYS, enumerable: true }, art4Svg: { get: () => art4Svg, enumerable: true }, hasArt4: { get: () => hasArt4, enumerable: true }, loadArt4: { get: () => loadArt4, enumerable: true }, dropArt4: { get: () => dropArt4, enumerable: true } });
+},
+"src/scenes/beach.js": function(__exp, __req){
+// Pantai Ceria (Dunia 2) di layar utama: laut berombak, pasir, kelapa, kepiting, kerang, camar, istana pasir,
+// dan Kapal Super yang membawa anak pindah dunia. Tata letak tempat bermain, tombol MAIN, tas, toples bintang
+// dan pengaturan tetap milik city.js, jadi anak tidak perlu belajar ulang tombol yang mana.
+const { unit, fit, COLOR, burst, text } = __req("src/core/ui.js");
+const { sfx, speak } = __req("src/core/audio.js");
+const { sway, breathe, goTo } = __req("src/core/anim.js");
+const { world2Open, boatProgress } = __req("src/core/world.js");
+const { isLite } = __req("src/core/party.js");
+
+// Laut di cakrawala dan pasir di bawahnya. Ombak bergerak pelan (diam di mode hemat).
+function beachGround(scene, horizon){
+  const { W, H, U } = unit(scene);
+  const g = scene.add.graphics();
+  g.fillStyle(0x2FA8E0, 1); g.fillRect(0, horizon - U * 3, W, U * 12);
+  g.fillStyle(0x5CC8F0, 1); g.fillRect(0, horizon - U * 3, W, U * 3);
+  g.fillStyle(0xF6DFA6, 1); g.fillRect(0, horizon + U * 7, W, H);
+  g.fillEllipse(W * 0.5, horizon + U * 8, W * 1.2, U * 6);
+  g.fillStyle(0xFBEBC4, 0.8);
+  for (let i = 0; i < 14; i++) g.fillEllipse(((i * 0.37) % 1) * W, horizon + U * 12 + ((i * 0.61) % 1) * (H - horizon - U * 12), U * 14, U * 4);
+  g.fillStyle(0xE8C98A, 0.7);
+  for (let i = 0; i < 30; i++) g.fillCircle(((i * 0.53) % 1) * W, horizon + U * 12 + ((i * 0.29) % 1) * (H - horizon - U * 12), U * 0.5);
+  // Garis buih di tepi air dan puncak ombak.
+  const foam = scene.add.graphics().setDepth(1);
+  const crest = (gg, y, a) => { gg.fillStyle(0xffffff, a); for (let x = -U * 8; x < W + U * 8; x += U * 8) gg.fillEllipse(x, y, U * 7, U * 1.6); };
+  crest(foam, horizon + U * 7.5, 0.9);
+  const waves = scene.add.graphics().setDepth(1);
+  crest(waves, horizon + U * 1.5, 0.55); crest(waves, horizon + U * 4.5, 0.45);
+  if (!isLite()){
+    scene.tweens.add({ targets: waves, x: U * 4, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    scene.tweens.add({ targets: foam, y: U * 0.8, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  }
+  return g;
+}
+
+// Pohon kelapa di kiri dan kanan cakrawala. Disentuh: bergoyang dan sebutir kelapa jatuh memantul.
+function palms(scene, horizon){
+  const { W, U, landscape } = unit(scene);
+  const h = U * (landscape ? 30 : 26);
+  [[landscape ? 0.03 : 0.04, 1], [landscape ? 0.97 : 0.96, -1]].forEach(([fx, flip]) => {
+    const p = fit(scene.add.image(W * fx, horizon + U * 9, "palm"), h).setOrigin(0.5, 1).setDepth(4).setInteractive({ useHandCursor: true });
+    p.setScale(p.scale * flip, p.scale);
+    sway(scene, p, 2.5, 2400);
+    p.on("pointerdown", () => {
+      sfx.soft();
+      scene.tweens.add({ targets: p, angle: { from: -6, to: 6 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => sway(scene, p, 2.5, 2400) });
+      const c = fit(scene.add.image(p.x + flip * U * 2, p.y - h * 0.5, "coconut"), U * 4.5).setDepth(9);
+      scene.tweens.add({ targets: c, y: p.y + U * 2, duration: 520, ease: "Bounce.easeOut", onComplete: () => {
+        sfx.boing && sfx.boing();
+        scene.tweens.add({ targets: c, alpha: 0, delay: 900, duration: 400, onComplete: () => c.destroy() });
+      } });
+    });
+  });
+}
+
+// Istana pasir sebagai hiasan yang tumbuh tiap 5 bintang (pengganti hiasan Kota Jeruk). Yang belum: kerang kecil.
+function castleDecor(scene, i, x, y, open){
+  const { U } = unit(scene);
+  const o = open ? fit(scene.add.image(x, y + U * 1.5, "castle"), U * (11 + (i % 3) * 1.5)).setOrigin(0.5, 1)
+    : fit(scene.add.image(x, y + U * 1, "shell"), U * 5).setOrigin(0.5, 1).setAlpha(0.7);
+  o.baseScale = o.scale; o.setInteractive({ useHandCursor: true });
+  if (open) breathe(scene, o, 0.03, 1600 + i * 120);
+  o.on("pointerdown", () => {
+    sfx.pop(); burst(scene, x, y - U * 6, U, open ? COLOR.kuning : COLOR.merahMuda, 6);
+    scene.tweens.add({ targets: o, scaleX: o.baseScale * 1.15, scaleY: o.baseScale * 0.9, duration: 110, yoyo: true });
+    if (!open && scene.time.now - (scene.__castleTalk || -1e9) > 5000){ scene.__castleTalk = scene.time.now; speak("Kumpulkan bintang, istana pasir baru akan muncul!"); }
+  });
+  return o;
+}
+
+// Camar terbang melintas langit. Disentuh: berkoak dan menukik kecil.
+function gulls(scene, horizon){
+  if (isLite()) return;
+  const { W, U } = unit(scene);
+  const fly = () => {
+    if (!scene.scene.isActive()) return;
+    const dir = Math.random() < 0.5 ? 1 : -1, y = U * 18 + Math.random() * Math.max(U * 4, horizon - U * 34);
+    const gl = fit(scene.add.image(dir > 0 ? -U * 10 : W + U * 10, y, "gull"), U * 7).setDepth(3).setInteractive({ useHandCursor: true });
+    gl.setScale(gl.scale * dir, gl.scale);
+    scene.tweens.add({ targets: gl, scaleY: gl.scale * 0.75, duration: 260, yoyo: true, repeat: -1 });
+    scene.tweens.add({ targets: gl, x: dir > 0 ? W + U * 10 : -U * 10, duration: 9000, onComplete: () => gl.destroy() });
+    gl.on("pointerdown", () => { sfx.chirp(); scene.tweens.add({ targets: gl, y: gl.y + U * 5, duration: 220, yoyo: true, ease: "Quad.easeOut" }); });
+  };
+  scene.time.delayedCall(1500, fly);
+  scene.time.addEvent({ delay: 7000, loop: true, callback: fly });
+}
+
+// Kepiting berjalan menyamping di pasir bawah. Disentuh: capit menjepit, tertawa, melompat.
+function crabs(scene){
+  const { W, H, U } = unit(scene);
+  const ys = [H - U * 6];
+  ys.forEach((y, k) => {
+    const c = fit(scene.add.image(W * (0.2 + k * 0.5), y, "crab"), U * 7).setOrigin(0.5, 1).setDepth(9).setInteractive({ useHandCursor: true });
+    const base = c.scale;
+    if (!isLite()) scene.tweens.add({ targets: c, x: W * (0.8 - k * 0.5), duration: 7000 + k * 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    if (!isLite()) scene.tweens.add({ targets: c, angle: { from: -4, to: 4 }, duration: 180, yoyo: true, repeat: -1 });
+    c.on("pointerdown", () => {
+      sfx.giggle(); c.setTexture("crabPinch");
+      scene.tweens.add({ targets: c, y: y - U * 4, duration: 180, yoyo: true, ease: "Quad.easeOut", onComplete: () => { c.setTexture("crab"); c.setScale(base); } });
+    });
+  });
+}
+
+// Ketuk pasir kosong: kerang muncul, membuka, dan mutiaranya berkilau (pengganti bunga di Kota Jeruk).
+function shellPop(scene, x, y, list){
+  const { U } = unit(scene);
+  const s = fit(scene.add.image(x, y, "shell"), U * 6).setOrigin(0.5, 1).setDepth(8 + y / unit(scene).H * 2);
+  const base = s.scale; s.setScale(base * 0.1, 0);
+  scene.tweens.add({ targets: s, scaleX: base, scaleY: base, duration: 300, ease: "Back.easeOut", onComplete: () => {
+    scene.time.delayedCall(250, () => { if (!s.active) return; s.setTexture("shellOpen"); fit(s, U * 7); burst(scene, x, y - U * 5, U, 0xFFFFFF, 5); sfx.ding ? sfx.ding() : sfx.pop(); });
+  } });
+  (list.length % 2 ? sfx.pop : sfx.chirp)();
+  list.push(s);
+  if (list.length > 8){ const old = list.shift(); scene.tweens.add({ targets: old, scale: 0, alpha: 0, duration: 300, onComplete: () => old.destroy() }); }
+}
+
+// Kapal Super di cakrawala. Sebelum 50 bintang: tidur (Zzz) dengan bilah bintang tanpa angka sebagai tujuan.
+// Setelah 50 bintang: bangun, berayun pelan; diketuk = berlayar ke dunia lain.
+function boatButton(scene, horizon, d, world, onGo){
+  const { W, U, landscape } = unit(scene);
+  const open = world2Open(d), size = Math.max(U * (landscape ? 18 : 22), 84);
+  const x = W * (landscape ? 0.88 : 0.84), y = horizon + U * 6;
+  const b = scene.add.container(x, y).setDepth(26);
+  const img = fit(scene.add.image(0, 0, open ? "boatAwake" : "boatSleep"), size).setOrigin(0.5, 0.9);
+  b.add(img);
+  // Area sentuh dibuat sedikit lebih besar dari kapalnya.
+  b.setSize(size * 1.3, size * 1.2).setInteractive({ useHandCursor: true });
+  b.input.hitArea.y -= size * 0.45;
+  scene.tweens.add({ targets: img, angle: { from: -3, to: 3 }, y: { from: 0, to: U * 0.8 }, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  if (!open){
+    // Bilah bintang: makin penuh makin dekat kapal bangun.
+    const bw = size * 0.8, bh = U * 2.2, by = U * 2.5;
+    const bar = scene.add.graphics();
+    bar.fillStyle(0xffffff, 0.9); bar.fillRoundedRect(-bw / 2, by, bw, bh, bh / 2);
+    bar.fillStyle(COLOR.kuning, 1); bar.fillRoundedRect(-bw / 2, by, Math.max(bh, bw * boatProgress(d)), bh, bh / 2);
+    bar.lineStyle(U * 0.4, COLOR.garis, 1); bar.strokeRoundedRect(-bw / 2, by, bw, bh, bh / 2);
+    b.add(bar);
+    const z = text(scene, size * 0.25, -size * 0.75, "z", U * 3.5, "#ffffff").setAlpha(0);
+    b.add(z);
+    if (!isLite()) scene.tweens.add({ targets: z, alpha: { from: 0, to: 1 }, y: -size * 0.95, x: size * 0.35, duration: 1400, repeat: -1, repeatDelay: 600 });
+  } else if (!isLite()) scene.tweens.add({ targets: b, scale: { from: 1, to: 1.06 }, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+  b.on("pointerdown", () => {
+    if (scene.entering || scene.resting) return;
+    if (!open){
+      sfx.soft();
+      scene.tweens.add({ targets: img, scaleY: img.scaleY * 0.9, duration: 160, yoyo: true });
+      if (scene.time.now - (scene.__boatTalk || -1e9) > 4000){ scene.__boatTalk = scene.time.now; speak("Sst, Kapal Super masih tidur. Kumpulkan bintang supaya kapalnya bangun!"); }
+      return;
+    }
+    sfx.splash(); burst(scene, b.x, b.y, U, 0x8ED8FF, 10);
+    onGo(b.x, b.y - size * 0.4);
+  });
+  return b;
+}
+
+Object.defineProperties(__exp, { beachGround: { get: () => beachGround, enumerable: true }, palms: { get: () => palms, enumerable: true }, castleDecor: { get: () => castleDecor, enumerable: true }, gulls: { get: () => gulls, enumerable: true }, crabs: { get: () => crabs, enumerable: true }, shellPop: { get: () => shellPop, enumerable: true }, boatButton: { get: () => boatButton, enumerable: true } });
 },
 "src/core/missions.js": function(__exp, __req){
 // Daftar misi Kota Jeruk: gambar rumah, nama yang diucapkan, dan pujian setelah ronde.
@@ -16651,6 +16969,88 @@ class Bos extends Phaser.Scene {
 }
 
 Object.defineProperties(__exp, { Bos: { get: () => Bos, enumerable: true } });
+},
+"src/scenes/sail.js": function(__exp, __req){
+// Adegan berlayar Kapal Super antardunia. Perjalanan pertama paling lama 4 detik, berikutnya sekitar 2 detik.
+// Ketuk di mana saja untuk langsung tiba (catatan Rendi: semua perjalanan bisa dilewati).
+const { unit, sky, fit, COLOR, burst } = __req("src/core/ui.js");
+const { sfx, speak } = __req("src/core/audio.js");
+const { rig, wipeIn, goTo } = __req("src/core/anim.js");
+const { data, saveNow } = __req("src/core/progress.js");
+const { isKidHero } = __req("src/core/hero.js");
+const { isLite } = __req("src/core/party.js");
+const { hasArt4, loadArt4 } = __req("src/core/art4.js");
+
+class Sail extends Phaser.Scene {
+  constructor(){ super("sail"); }
+  create(info){
+    const { W, H, U } = unit(this);
+    this.to = info && info.to === 1 ? 1 : 2;
+    this.arrived = false;
+    sky(this, this.to === 2 ? 0x7FD8F0 : 0x9FE0FF, 0xFFF4D6);
+    if (!hasArt4(this)){ loadArt4(this).then(() => this.scene.isActive() && this.scene.restart(info)); return; }
+    wipeIn(this);
+    const d = data(this.game);
+    const dur = (d.trips || 0) === 0 ? 4000 : 1800;
+
+    // Laut: tiga lapis ombak yang bergerak dengan kecepatan berbeda.
+    const seaY = H * 0.62;
+    const g = this.add.graphics();
+    g.fillStyle(0x2FA8E0, 1); g.fillRect(0, seaY, W, H - seaY);
+    g.fillStyle(0x5CC8F0, 1); g.fillRect(0, seaY, W, U * 4);
+    const layers = [0.55, 0.45, 0.35].map((a, k) => {
+      const w = this.add.graphics().setDepth(5 + k * 10);
+      w.fillStyle(0xffffff, a);
+      for (let x = -W; x < W * 2; x += U * 10) w.fillEllipse(x, seaY + U * (3 + k * 9), U * 8, U * 1.8);
+      if (!isLite()) this.tweens.add({ targets: w, x: -U * 10 * (k + 1), duration: 900 - k * 150, repeat: -1 });
+      return w;
+    });
+    // Pulau tujuan muncul di kanan: pantai berpasir dengan kelapa, atau kota dengan rumah-rumah jeruk.
+    const isle = this.add.container(W + U * 20, seaY + U * 2).setDepth(4);
+    const ig = this.add.graphics();
+    ig.fillStyle(this.to === 2 ? 0xF6DFA6 : 0x7CCB6A, 1); ig.fillEllipse(0, 0, U * 40, U * 10);
+    isle.add(ig);
+    isle.add(fit(this.add.image(-U * 6, -U * 2, this.to === 2 ? "palm" : "tree"), U * 18).setOrigin(0.5, 1));
+    isle.add(fit(this.add.image(U * 8, -U * 2, this.to === 2 ? "castle" : "tree"), U * 10).setOrigin(0.5, 1));
+    this.tweens.add({ targets: isle, x: W * 0.8, duration: dur, ease: "Sine.easeOut" });
+
+    // Kapal dengan Mars dan Super L di geladak, berayun di atas ombak.
+    const bs = Math.min(W * 0.42, H * 0.45);
+    const boat = this.add.container(-bs, seaY + bs * 0.08).setDepth(12);
+    const heroKid = isKidHero(this);
+    const mars = rig(this, "mars", -bs * 0.12, -bs * 0.42, bs * (heroKid ? 0.32 : 0.4), "happy");
+    const kid = rig(this, "kid", bs * 0.14, -bs * 0.42, bs * (heroKid ? 0.4 : 0.32), "happy");
+    boat.add([mars, kid, fit(this.add.image(0, 0, "boatAwake"), bs).setOrigin(0.5, 0.85)]);
+    this.tweens.add({ targets: boat, angle: { from: -4, to: 4 }, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: boat, x: W * 0.42, duration: dur, ease: "Sine.easeInOut" });
+    this.time.addEvent({ delay: 500, loop: true, callback: () => { if (!this.arrived) burst(this, boat.x - bs * 0.45, seaY + U * 2, U, 0xffffff, 4); } });
+    // Satu camar menemani di langit.
+    const gl = fit(this.add.image(-U * 10, H * 0.25, "gull"), U * 8).setDepth(3);
+    this.tweens.add({ targets: gl, x: W + U * 10, duration: dur * 1.3 });
+    this.tweens.add({ targets: gl, scaleY: gl.scale * 0.75, duration: 260, yoyo: true, repeat: -1 });
+
+    sfx.splash();
+    speak(this.to === 2 ? "Berlayar ke Pantai Ceria!" : "Pulang ke Kota Jeruk!");
+    this.endT = this.time.delayedCall(dur, () => this.arrive(boat, mars, kid));
+    this.time.delayedCall(300, () => this.input.once("pointerdown", () => this.arrive(boat, mars, kid)));
+  }
+
+  arrive(boat, mars, kid){
+    if (this.arrived) return;
+    this.arrived = true;
+    if (this.endT) this.endT.remove(false);
+    const { U } = unit(this);
+    const d = data(this.game);
+    d.world = this.to; d.trips = (d.trips || 0) + 1; saveNow(this.game);
+    this.game.registry.set("world", this.to);
+    sfx.star();
+    mars.jump(mars.rigH * 0.2, { face: "happy", quiet: true }); kid.jump(kid.rigH * 0.2, { face: "happy", quiet: true });
+    burst(this, boat.x, boat.y - U * 10, U, COLOR.kuning, 10);
+    this.time.delayedCall(350, () => goTo(this, "city", null, boat.x, boat.y));
+  }
+}
+
+Object.defineProperties(__exp, { Sail: { get: () => Sail, enumerable: true } });
 },
 "src/core/gcache.js": function(__exp, __req){
 // Simpan gambar Graphics yang diam menjadi tekstur, supaya HP tidak menggambar ulang ribuan bentuk setiap bingkai.
