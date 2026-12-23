@@ -36,8 +36,10 @@ self.addEventListener("fetch", e => {
     const timer = setTimeout(() => fromCache(req).then(done), SLOW_MS);
     fetch(req).then(res => {
       clearTimeout(timer);
-      if (res && res.ok){ const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); }
-      done(res);
+      if (res && res.ok){ const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); done(res); return; }
+      // Situs sedang bermasalah (misalnya 404 atau 5xx): pakai salinan tersimpan bila ada, supaya game tetap bisa dimainkan.
+      if (res && res.status >= 400) fromCache(req).then(hit => done(hit || res));
+      else done(res);
     }).catch(() => {
       clearTimeout(timer);
       fromCache(req).then(hit => { if (!done(hit) && !settled){ settled = true; reject(new TypeError("offline")); } });
