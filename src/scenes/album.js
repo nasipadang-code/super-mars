@@ -5,7 +5,9 @@ import { unit, sky, fit, text, COLOR, iconButton, burst, onResize } from "../cor
 import { sfx, speak, pick } from "../core/audio.js";
 import { data, saveNow } from "../core/progress.js";
 import { rig, goTo, wipeIn, breathe, sway, drifting, grass, dust } from "../core/anim.js";
-import { STICKERS, MAX_PLACED, stickerCount } from "../core/stickers.js";
+import { MAX_PLACED, stickerAt, ownedStickers, isBeachSticker } from "../core/stickers.js";
+import { hasArt4, loadArt4 } from "../core/art4.js";
+import { loadArt5 } from "../core/art5.js";
 import { lively } from "../core/cheer.js";
 import { bunting, twinkles, PARTY } from "../core/party.js";
 import { params } from "../core/testbot.js";
@@ -15,9 +17,16 @@ export class Album extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
+    // Stiker Pantai memakai gambar Dunia 2: dimuat dulu bila belum ada, lalu layar dibuka ulang.
+    this.ids = ownedStickers(d.levels, d.beach);
+    if (this.ids.some(isBeachSticker) && !(hasArt4(this) && this.textures.exists("h_duyung"))){
+      sky(this, COLOR.biruMuda, 0xFFF4E0);
+      Promise.all([loadArt4(this), loadArt5(this)]).then(() => this.scene.isActive() && this.scene.restart());
+      return;
+    }
     wipeIn(this);
     this.drag = null; this.placed = []; this.page = 0; this.__botStarted = false;
-    this.count = stickerCount(d.levels);
+    this.count = this.ids.length;
     const fresh = Math.max(0, this.count - (d.albumSeen || 0));
     d.albumSeen = this.count; saveNow(this.game);
 
@@ -74,7 +83,7 @@ export class Album extends Phaser.Scene {
 
   // ---------- stiker ----------
   sticker(i, h){
-    const S = STICKERS[i];
+    const S = stickerAt(i);
     const c = this.add.container(0, 0);
     const img = fit(this.add.image(0, 0, S.k), h * 0.78);
     if (img.displayWidth > h * 0.95) fit(img, h * 0.78 * h * 0.95 / img.displayWidth);
@@ -173,7 +182,7 @@ export class Album extends Phaser.Scene {
     const start = n * this.per, end = Math.min(this.count, start + this.per);
     const shown = end - start, span = shown * this.slot * 1.08;
     for (let k = 0; k < shown; k++){
-      const i = start + k;
+      const i = this.ids[start + k];
       const c = this.sticker(i, this.slot).setDepth(61);
       c.setPosition(W / 2 - span / 2 + (k + 0.5) * this.slot * 1.08, this.trayY).setAngle((k % 2 ? 1 : -1) * 4);
       c.setInteractive(new Phaser.Geom.Rectangle(0, 0, c.bw, c.bh), Phaser.Geom.Rectangle.Contains);
@@ -210,7 +219,7 @@ export class Album extends Phaser.Scene {
       // Stiker sedang beraksi: hentikan aksinya dan kembalikan ke tempatnya dulu, baru ditarik.
       c.playId = (c.playId || 0) + 1; c.busy = false;
       if (c.proxy){ c.proxy.stop(); c.proxy = null; }
-      const S = STICKERS[c.si]; if (S.h) c.img.setTexture(S.k);
+      const S = stickerAt(c.si); if (S.h) c.img.setTexture(S.k);
       if (c.home){ c.setPosition(c.home.x, c.home.y); c.angle = c.home.a; }
     }
     c.__hop = false; c.setScale(c.ss);
@@ -316,7 +325,7 @@ export class Album extends Phaser.Scene {
       this.mars.react("happy"); this.time.delayedCall(150, () => this.kid.jump(this.kid.rigH * 0.22, { face: "happy", quiet: true }));
       sfx.giggle();
     } else if (Math.random() < 0.5) this.mars.react("wow");
-    this.time.delayedCall(250, () => speak(STICKERS[c.si].n + "!"));
+    this.time.delayedCall(250, () => speak(stickerAt(c.si).n + "!"));
   }
 
   // ---------- stiker hidup saat disentuh ----------
@@ -324,7 +333,7 @@ export class Album extends Phaser.Scene {
     if (c.busy) return;
     c.busy = true;
     const { U } = unit(this);
-    const S = STICKERS[c.si], s = c.ss, x = c.x, y = c.y, a = c.angle;
+    const S = stickerAt(c.si), s = c.ss, x = c.x, y = c.y, a = c.angle;
     // Nomor putaran: kalau anak keburu menarik stiker yang sedang beraksi, sisa aksinya tidak boleh menariknya kembali.
     const id = c.playId = (c.playId || 0) + 1;
     c.home = { x, y, a };

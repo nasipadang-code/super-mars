@@ -50,6 +50,32 @@ for (let i = 0; i < 16 || shapes.length; i++){
 }
 export const MAX_PLACED = 40;
 
+// Stiker Pantai Ceria (Dunia 2): nomornya mulai BEACH_BASE supaya tidak bertabrakan dengan stiker Kota Jeruk.
+// Satu stiker untuk setiap ronde yang dimenangkan di pantai (lihat world.js beachWin), urutan tetap.
+// Gambarnya dari art4.js dan art5.js (dimuat oleh album/perayaan bila perlu).
+export const BEACH_BASE = 1000;
+export const PANTAI = [
+  { k: "crab", h: "crabPinch", a: "kid", n: "Kepiting" },
+  { k: "shellOpen", a: "spin", n: "Kerang mutiara" },
+  { k: "gull", a: "fly", n: "Burung camar" },
+  { k: "castle", a: "spin", n: "Istana pasir" },
+  { k: "h_penyu", h: "h_penyuO", a: "kid", n: "Penyu" },
+  { k: "palm", a: "balloon", n: "Pohon kelapa" },
+  { k: "coconut", a: "ball", n: "Kelapa" },
+  { k: "h_paus", h: "h_pausO", a: "kid", n: "Paus" },
+  { k: "h_duyung", h: "h_duyungO", a: "kid", n: "Duyung" },
+  { k: "boatAwake", a: "engine", n: "Kapal Super" }
+];
+export const isBeachSticker = i => i >= BEACH_BASE && i < BEACH_BASE + PANTAI.length;
+export const stickerAt = i => isBeachSticker(i) ? PANTAI[i - BEACH_BASE] : STICKERS[i];
+// Daftar stiker yang sudah didapat: stiker Kota Jeruk dulu, lalu stiker Pantai.
+export function ownedStickers(levels, beach){
+  const out = [];
+  for (let i = 0; i < stickerCount(levels); i++) out.push(i);
+  for (let i = 0; i < Math.min(PANTAI.length, beach || 0); i++) out.push(BEACH_BASE + i);
+  return out;
+}
+
 // Jumlah stiker yang sudah didapat = jumlah level yang sudah lulus di semua permainan (paling banyak sebanyak stiker).
 export function stickerCount(levels){
   let n = 0;
@@ -61,6 +87,6 @@ export function stickerCount(levels){
 export function cleanAlbum(raw){
   if (!Array.isArray(raw)) return [];
   const num = (v, lo, hi, def) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
-  return raw.slice(-MAX_PLACED).filter(p => p && Number.isInteger(p.i) && p.i >= 0 && p.i < STICKERS.length)
+  return raw.slice(-MAX_PLACED).filter(p => p && Number.isInteger(p.i) && p.i >= 0 && (p.i < STICKERS.length || isBeachSticker(p.i)))
     .map(p => ({ i: p.i, x: num(p.x, 0, 1, 0.5), y: num(p.y, 0, 1, 0.5), s: num(p.s, 0.6, 1.6, 1), r: num(p.r, -30, 30, 0) }));
 }

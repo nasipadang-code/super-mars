@@ -8,6 +8,7 @@ import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, 
 import { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme } from "../core/audio.js";
 import { world2Shown, currentWorld } from "../core/world.js";
 import { hasArt4, loadArt4 } from "../core/art4.js";
+import { loadArt5 } from "../core/art5.js";
 import { beachGround, palms, castleDecor, gulls, crabs, shellPop, boatButton } from "./beach.js";
 import { data, saveNow } from "../core/progress.js";
 import { DECOR, unlockedDecor, reset, MISSIONS } from "../core/save.js";
@@ -20,7 +21,7 @@ import { installState, promptInstall, isIOS } from "../core/install.js";
 import { surpriseBalloons } from "../core/juice.js";
 import { confettiRain, popper, rocket, skyShow, bunting, twinkles, flyIn, dance } from "../core/party.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
-import { stickerCount } from "../core/stickers.js";
+import { ownedStickers } from "../core/stickers.js";
 import { isOpen, starsNeed, chestsReady } from "../core/adventure.js";
 import { isKidHero } from "../core/hero.js";
 import { wearHat } from "../core/hats.js";
@@ -58,8 +59,9 @@ export class City extends Phaser.Scene {
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     // Dunia 2 (Pantai Ceria): gambar pantai dimuat dulu bila belum ada, lalu layar dibuka ulang.
-    if (world2Shown() && !hasArt4(this)){ sky(this, COLOR.biruMuda, 0xFFF4E0); loadArt4(this).then(() => this.scene.isActive() && this.scene.restart()); return; }
+    if (world2Shown() && !(hasArt4(this) && this.textures.exists("h_duyung"))){ sky(this, COLOR.biruMuda, 0xFFF4E0); Promise.all([loadArt4(this), loadArt5(this)]).then(() => this.scene.isActive() && this.scene.restart()); return; }
     const world = this.world = currentWorld(this.game, d);
+    this.game.registry.set("curWorld", world);
     setWorldTheme(world);
     const beach = world === 2;
     this.lastCraneTalk = 0; this.resting = false;
@@ -225,7 +227,7 @@ export class City extends Phaser.Scene {
     if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
     if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
-    const nSt = stickerCount(d.levels);
+    const nSt = ownedStickers(d.levels, d.beach).length;
     const ab = iconButton(this, U * 26, U * 26, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
       if (this.entering) return; this.entering = true; goTo(this, "album", null, ab.x, ab.y);
     }).setDepth(70);

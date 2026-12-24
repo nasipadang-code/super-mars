@@ -1,6 +1,9 @@
 // Bagian tampilan yang dipakai semua layar: ukuran, tombol, efek bintang, dan pengaman ganti ukuran layar.
 import { sfx } from "./audio.js";
 import { PALETTE } from "./art.js";
+import { inBeach } from "./world.js";
+import { MISSIONS } from "./save.js";
+const MISSION_KEYS = new Set(MISSIONS);
 
 export const FONT = '"Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", Arial, sans-serif';
 const hex = c => Phaser.Display.Color.HexStringToColor(c).color;
@@ -16,8 +19,19 @@ export function unit(scene){
 export function fit(img, h){ img.setScale(h / img.height); return img; }
 
 // Latar gradien. Digambar ke tekstur kanvas karena gradien Graphics tidak tampil di semua perangkat (mode Canvas).
+// Pantai Ceria (Dunia 2): latar game ikut bernuansa pantai. Lima game mendapat pohon kelapa di tepi,
+// semua game mendapat langit pantai dan pita laut di bawah. Cara main tidak berubah.
+const BEACH_SKIP = new Set(["makan", "musik", "tiru"]);       // punya panggung/pantai sendiri
+const BEACH_STRONG = new Set(["lari", "terbang", "balon", "bebek", "umpet"]);
+const mix = (a, b, t) => [16, 8, 0].reduce((o, sh) => o | (Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh), 0);
+export function beachSky(scene){
+  const key = scene.scene.key;
+  return MISSION_KEYS.has(key) && !BEACH_SKIP.has(key) && inBeach(scene.game);
+}
 export function sky(scene, top, bottom){
-  const { W, H } = unit(scene);
+  const { W, H, U } = unit(scene);
+  const beach = beachSky(scene);
+  if (beach){ top = mix(top, 0x7FD8F0, 0.55); bottom = mix(bottom, 0xFFF1CC, 0.5); }
   const key = `sky_${top}_${bottom}_${Math.round(H)}`;
   if (!scene.textures.exists(key)){
     const c = document.createElement("canvas"); c.width = 4; c.height = Math.max(2, Math.round(H));
@@ -27,7 +41,20 @@ export function sky(scene, top, bottom){
     ctx.fillStyle = gr; ctx.fillRect(0, 0, c.width, c.height);
     scene.textures.addCanvas(key, c);
   }
-  return scene.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H);
+  const img = scene.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H);
+  if (beach){
+    // Pita laut tipis di bawah dengan buih, di belakang semua isi game.
+    const g = scene.add.graphics();
+    g.fillStyle(0x5CC8F0, 0.55); g.fillRect(0, H - U * 5, W, U * 5);
+    g.fillStyle(0xffffff, 0.7); for (let x = 0; x < W + U * 8; x += U * 8) g.fillEllipse(x, H - U * 5, U * 7, U * 1.6);
+    if (BEACH_STRONG.has(scene.scene.key) && scene.textures.exists("palm")){
+      [[U * 4, 1], [W - U * 4, -1]].forEach(([x, f]) => {
+        const p = fit(scene.add.image(x, H, "palm"), U * 34).setOrigin(0.5, 1).setAlpha(0.9);
+        p.setScale(p.scale * f, p.scale);
+      });
+    }
+  }
+  return img;
 }
 
 export function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE.garis){

@@ -1100,6 +1100,9 @@ Object.defineProperties(__exp, { PARTY: { get: () => PARTY, enumerable: true }, 
 // Bagian tampilan yang dipakai semua layar: ukuran, tombol, efek bintang, dan pengaman ganti ukuran layar.
 const { sfx } = __req("src/core/audio.js");
 const { PALETTE } = __req("src/core/art.js");
+const { inBeach } = __req("src/core/world.js");
+const { MISSIONS } = __req("src/core/save.js");
+const MISSION_KEYS = new Set(MISSIONS);
 
 const FONT = '"Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", Arial, sans-serif';
 const hex = c => Phaser.Display.Color.HexStringToColor(c).color;
@@ -1115,8 +1118,19 @@ function unit(scene){
 function fit(img, h){ img.setScale(h / img.height); return img; }
 
 // Latar gradien. Digambar ke tekstur kanvas karena gradien Graphics tidak tampil di semua perangkat (mode Canvas).
+// Pantai Ceria (Dunia 2): latar game ikut bernuansa pantai. Lima game mendapat pohon kelapa di tepi,
+// semua game mendapat langit pantai dan pita laut di bawah. Cara main tidak berubah.
+const BEACH_SKIP = new Set(["makan", "musik", "tiru"]);       // punya panggung/pantai sendiri
+const BEACH_STRONG = new Set(["lari", "terbang", "balon", "bebek", "umpet"]);
+const mix = (a, b, t) => [16, 8, 0].reduce((o, sh) => o | (Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh), 0);
+function beachSky(scene){
+  const key = scene.scene.key;
+  return MISSION_KEYS.has(key) && !BEACH_SKIP.has(key) && inBeach(scene.game);
+}
 function sky(scene, top, bottom){
-  const { W, H } = unit(scene);
+  const { W, H, U } = unit(scene);
+  const beach = beachSky(scene);
+  if (beach){ top = mix(top, 0x7FD8F0, 0.55); bottom = mix(bottom, 0xFFF1CC, 0.5); }
   const key = `sky_${top}_${bottom}_${Math.round(H)}`;
   if (!scene.textures.exists(key)){
     const c = document.createElement("canvas"); c.width = 4; c.height = Math.max(2, Math.round(H));
@@ -1126,7 +1140,20 @@ function sky(scene, top, bottom){
     ctx.fillStyle = gr; ctx.fillRect(0, 0, c.width, c.height);
     scene.textures.addCanvas(key, c);
   }
-  return scene.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H);
+  const img = scene.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H);
+  if (beach){
+    // Pita laut tipis di bawah dengan buih, di belakang semua isi game.
+    const g = scene.add.graphics();
+    g.fillStyle(0x5CC8F0, 0.55); g.fillRect(0, H - U * 5, W, U * 5);
+    g.fillStyle(0xffffff, 0.7); for (let x = 0; x < W + U * 8; x += U * 8) g.fillEllipse(x, H - U * 5, U * 7, U * 1.6);
+    if (BEACH_STRONG.has(scene.scene.key) && scene.textures.exists("palm")){
+      [[U * 4, 1], [W - U * 4, -1]].forEach(([x, f]) => {
+        const p = fit(scene.add.image(x, H, "palm"), U * 34).setOrigin(0.5, 1).setAlpha(0.9);
+        p.setScale(p.scale * f, p.scale);
+      });
+    }
+  }
+  return img;
 }
 
 function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE.garis){
@@ -1252,7 +1279,7 @@ function hintHand(scene, U){
   return g;
 }
 
-Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, tapGuard: { get: () => tapGuard, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
+Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, beachSky: { get: () => beachSky, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, tapGuard: { get: () => tapGuard, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
 },
 "src/core/audio.js": function(__exp, __req){
 // Suara Super Mars 2.0. Efek dan musik dibuat dengan Web Audio (tanpa file, tanpa unduhan).
@@ -1730,6 +1757,317 @@ function playNote(midi, kind = "xylo", vol = 0.32){
 }
 
 Object.defineProperties(__exp, { unlock: { get: () => unlock, enumerable: true }, setPrefs: { get: () => setPrefs, enumerable: true }, sfx: { get: () => sfx, enumerable: true }, MAX_VOICES: { get: () => MAX_VOICES, enumerable: true }, voicesNow: { get: () => voicesNow, enumerable: true }, RETRO: { get: () => RETRO, enumerable: true }, retro: { get: () => retro, enumerable: true }, retroReady: { get: () => retroReady, enumerable: true }, setWorldTheme: { get: () => setWorldTheme, enumerable: true }, startMusic: { get: () => startMusic, enumerable: true }, musicFor: { get: () => musicFor, enumerable: true }, musicLift: { get: () => musicLift, enumerable: true }, musicLayer: { get: () => musicLayer, enumerable: true }, stopMusic: { get: () => stopMusic, enumerable: true }, isMusicWanted: { get: () => isMusicWanted, enumerable: true }, speak: { get: () => speak, enumerable: true }, isSpeaking: { get: () => isSpeaking, enumerable: true }, hush: { get: () => hush, enumerable: true }, sayNumber: { get: () => sayNumber, enumerable: true }, angka: { get: () => angka, enumerable: true }, pick: { get: () => pick, enumerable: true }, playNote: { get: () => playNote, enumerable: true } });
+},
+"src/core/world.js": function(__exp, __req){
+// Dunia petualangan: 1 = Kota Jeruk, 2 = Pantai Ceria.
+// Pantai Ceria terbuka di 50 bintang; Kapal Super sudah terlihat "tidur" di Kota Jeruk sejak awal sebagai tujuan.
+// Bintang dan level dipakai bersama di semua dunia, jadi tidak ada progres yang terbelah.
+// Belum dirilis untuk anak (menunggu uji): hanya muncul dengan ?uji=...&dunia=1|2. Ganti WORLD2_LIVE ke true untuk rilis.
+// Murni logika (tanpa Phaser) supaya bisa diuji di node.
+
+const WORLD2_STARS = 50;
+const WORLD2_LIVE = false;
+const BEACH_STICKERS = 10;
+let flag = null;
+try {
+  const q = new URLSearchParams(globalThis.location ? globalThis.location.search : "");
+  flag = q.get("uji") ? q.get("dunia") : null;
+} catch (e) {}
+function setWorldFlag(v){ flag = v; } // untuk uji di node
+
+const world2Shown = () => WORLD2_LIVE || flag === "1" || flag === "2";
+// ?dunia=2 memaksa Pantai Ceria terbuka (uji tanpa 50 bintang).
+const world2Open = d => world2Shown() && (flag === "2" || d.stars >= WORLD2_STARS);
+const boatProgress = d => Math.min(1, d.stars / WORLD2_STARS);
+function currentWorld(game, d){
+  if (!world2Open(d)) return 1;
+  const r = game.registry.get("world");
+  if (r === 1 || r === 2) return r;
+  if (flag === "2" && !game.registry.get("worldSet")){ game.registry.set("worldSet", true); return 2; }
+  return d.world === 2 ? 2 : 1;
+}
+// Sedang di Pantai Ceria? (City mencatat dunia yang tampil di registry "curWorld".)
+// Uji: misi yang dibuka langsung dengan ?uji=<misi>&dunia=2 juga dianggap di pantai.
+function inBeach(game){
+  if (!world2Shown()) return false;
+  const cw = game.registry.get("curWorld");
+  return cw === 2 || (cw === undefined && flag === "2");
+}
+// Stiker Pantai: satu untuk setiap ronde yang dimenangkan di Pantai Ceria, paling banyak BEACH_STICKERS.
+function beachWin(d){
+  const before = Math.min(BEACH_STICKERS, d.beach || 0);
+  if (before >= BEACH_STICKERS) return -1;
+  d.beach = before + 1;
+  return before;
+}
+
+Object.defineProperties(__exp, { WORLD2_STARS: { get: () => WORLD2_STARS, enumerable: true }, WORLD2_LIVE: { get: () => WORLD2_LIVE, enumerable: true }, BEACH_STICKERS: { get: () => BEACH_STICKERS, enumerable: true }, setWorldFlag: { get: () => setWorldFlag, enumerable: true }, world2Shown: { get: () => world2Shown, enumerable: true }, world2Open: { get: () => world2Open, enumerable: true }, boatProgress: { get: () => boatProgress, enumerable: true }, currentWorld: { get: () => currentWorld, enumerable: true }, inBeach: { get: () => inBeach, enumerable: true }, beachWin: { get: () => beachWin, enumerable: true } });
+},
+"src/core/save.js": function(__exp, __req){
+// Simpanan progres di perangkat (localStorage). Tidak ada data anak yang dikirim ke mana pun.
+const { clamp } = __req("src/core/difficulty.js");
+const { LEVELS, emptyLevels, levelsFromTier } = __req("src/core/levels.js");
+const { cleanAlbum } = __req("src/core/stickers.js");
+
+const KEY = "sm2";
+// Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
+const MISSIONS = ["nyamuk", "bola", "musik", "balon", "makan", "bebek", "kereta", "terbang", "dapur", "tiru", "jejak", "gigi", "umpet", "warna", "gambar", "puzzle", "pola", "kartu", "lari", "labirin"];
+const each = f => Object.fromEntries(MISSIONS.map(m => [m, f(m)]));
+const DEFAULTS = () => ({
+  v: 1,
+  stars: 0,
+  tiers: each(() => 1),
+  wins: each(() => 0),
+  track: each(() => ({ wins: 0, fails: 0 })),
+  levels: each(() => emptyLevels()),
+  album: [],
+  albumSeen: 0,
+  settings: { sfx: true, music: true, voice: true, english: false, hero: "mars", mode: "biasa", rest: true },
+  // Peta petualangan: peti hadiah yang sudah dibuka, bos mini yang sudah dikalahkan, rekor waktu pribadi (detik).
+  chests: 0,
+  boss: 0,
+  best: {},
+  hat: 0,          // topi yang dipakai (0 = tanpa topi, n = topi ke n-1 di hats.js)
+  cape: 0,         // warna jubah (indeks di capes.js; 0 = oranye)
+  world: 1,        // dunia terakhir: 1 Kota Jeruk, 2 Pantai Ceria (lihat world.js)
+  beach: 0,        // stiker Pantai yang sudah didapat (lihat world.js, BEACH_STICKERS)
+  trips: 0,        // berapa kali Kapal Super sudah berlayar (perjalanan pertama lebih panjang)
+  openSeen: null   // tempat bermain yang sudah anak lihat terbuka (null = belum dicatat; diisi diam-diam pertama kali)
+});
+
+// Bersihkan data apa pun yang dibaca, supaya data rusak tidak membuat game macet.
+function sanitize(raw){
+  const d = DEFAULTS();
+  if (!raw || typeof raw !== "object") return d;
+  const n = x => (Number.isFinite(Number(x)) && Number(x) >= 0) ? Math.floor(Number(x)) : 0;
+  d.stars = Math.min(n(raw.stars), 99999);
+  for (const m of MISSIONS){
+    if (raw.tiers) d.tiers[m] = clamp(raw.tiers[m]);
+    if (raw.wins) d.wins[m] = n(raw.wins[m]);
+    // Bintang terbaik per level. Simpanan lama tanpa level: buka level sesuai tingkat yang sudah dicapai.
+    if (raw.levels && Array.isArray(raw.levels[m])) for (let i = 0; i < LEVELS; i++) d.levels[m][i] = Math.min(3, n(raw.levels[m][i]));
+    else if (raw.tiers) d.levels[m] = levelsFromTier(d.tiers[m]);
+    if (raw.track && raw.track[m]){
+      d.track[m].wins = Math.min(n(raw.track[m].wins), 2);
+      d.track[m].fails = Math.min(n(raw.track[m].fails), 1);
+    }
+  }
+  d.album = cleanAlbum(raw.album);
+  d.albumSeen = Math.min(n(raw.albumSeen), 999);
+  if (raw.settings) for (const k of ["sfx", "music", "voice", "english", "rest"]) if (typeof raw.settings[k] === "boolean") d.settings[k] = raw.settings[k];
+  if (raw.settings && raw.settings.hero === "kid") d.settings.hero = "kid";
+  if (raw.settings && ["kecil", "biasa", "jagoan"].includes(raw.settings.mode)) d.settings.mode = raw.settings.mode;
+  d.chests = Math.min(n(raw.chests), 999);
+  d.boss = Math.min(n(raw.boss), 999);
+  d.hat = Math.min(n(raw.hat), 20);
+  d.cape = Math.min(n(raw.cape), 20);
+  d.world = raw.world === 2 ? 2 : 1;
+  d.trips = Math.min(n(raw.trips), 9999);
+  d.beach = Math.min(n(raw.beach), 10);
+  if (Array.isArray(raw.openSeen)) d.openSeen = MISSIONS.filter(m => raw.openSeen.includes(m));
+  if (raw.best && typeof raw.best === "object") for (const [k, v] of Object.entries(raw.best).slice(0, 400)) if (/^[a-z]+\d{1,2}[a-z]?$/.test(k) && n(v) > 0) d.best[k] = Math.min(n(v), 9999);
+  return d;
+}
+
+function load(storage){
+  storage = storage || safeStorage();
+  try { return sanitize(JSON.parse(storage.getItem(KEY) || "null")); }
+  catch (e) { return DEFAULTS(); }
+}
+
+function save(data, storage){
+  storage = storage || safeStorage();
+  try { storage.setItem(KEY, JSON.stringify(sanitize(data))); return true; }
+  catch (e) { return false; }
+}
+
+function reset(storage){
+  storage = storage || safeStorage();
+  try { storage.removeItem(KEY); } catch (e) {}
+  return DEFAULTS();
+}
+
+function safeStorage(){
+  try { const s = globalThis.localStorage; s.getItem("x"); return s; }
+  catch (e) {
+    const mem = {};
+    return { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  }
+}
+
+// Hadiah kota: setiap N bintang membuka satu hiasan baru di Kota Jeruk.
+const DECOR_EVERY = 5;
+const DECOR = ["pohon jeruk", "tumpukan jeruk", "balon", "bunga", "pohon jeruk", "pelangi", "balon", "bunga"];
+function unlockedDecor(stars){ return Math.min(DECOR.length, Math.floor(stars / DECOR_EVERY)); }
+
+Object.defineProperties(__exp, { MISSIONS: { get: () => MISSIONS, enumerable: true }, DEFAULTS: { get: () => DEFAULTS, enumerable: true }, sanitize: { get: () => sanitize, enumerable: true }, load: { get: () => load, enumerable: true }, save: { get: () => save, enumerable: true }, reset: { get: () => reset, enumerable: true }, DECOR_EVERY: { get: () => DECOR_EVERY, enumerable: true }, DECOR: { get: () => DECOR, enumerable: true }, unlockedDecor: { get: () => unlockedDecor, enumerable: true } });
+},
+"src/core/difficulty.js": function(__exp, __req){
+// Tingkat kesulitan adaptif. Murni logika supaya bisa diuji di node.
+// Aturan GDD: 3 keberhasilan beruntun -> naik satu tingkat; 2 kegagalan beruntun -> turun satu tingkat.
+const MIN_TIER = 1;
+const MAX_TIER = 5;
+
+function createTracker(tier){
+  return { tier: clamp(tier || 1), wins: 0, fails: 0 };
+}
+
+// result: "win" (ronde selesai dengan baik) atau "fail" (ronde terasa berat: banyak yang lolos).
+// Mengembalikan { tier, changed: -1|0|1 }.
+function record(tracker, result){
+  let changed = 0;
+  if (result === "win"){
+    tracker.wins++; tracker.fails = 0;
+    if (tracker.wins >= 3 && tracker.tier < MAX_TIER){ tracker.tier++; tracker.wins = 0; changed = 1; }
+  } else if (result === "fail"){
+    tracker.fails++; tracker.wins = 0;
+    if (tracker.fails >= 2 && tracker.tier > MIN_TIER){ tracker.tier--; tracker.fails = 0; changed = -1; }
+  }
+  return { tier: tracker.tier, changed };
+}
+
+function clamp(t){
+  t = Math.round(Number(t) || 1);
+  return Math.max(MIN_TIER, Math.min(MAX_TIER, t));
+}
+
+Object.defineProperties(__exp, { MIN_TIER: { get: () => MIN_TIER, enumerable: true }, MAX_TIER: { get: () => MAX_TIER, enumerable: true }, createTracker: { get: () => createTracker, enumerable: true }, record: { get: () => record, enumerable: true }, clamp: { get: () => clamp, enumerable: true } });
+},
+"src/core/levels.js": function(__exp, __req){
+// Level per permainan: 10 level, terbuka satu per satu. Murni logika supaya bisa diuji di node.
+// Level 1-2 memakai tingkat 1, level 3-4 tingkat 2, dan seterusnya. Level genap adalah versi "naik sedikit"
+// dari level ganjil sebelumnya (fungsi step dari tiap misi), jadi kesulitan naik pelan dan rata.
+const LEVELS = 10;
+const tierOfLevel = L => Math.min(5, Math.max(1, Math.ceil(L / 2)));
+
+// Bintang terbaik per level (0 = belum lulus). Level yang bisa dimainkan: semua yang sudah lulus + satu berikutnya.
+function unlockedLevel(best){
+  let n = 1;
+  for (let i = 0; i < LEVELS; i++){ if ((best && best[i]) > 0) n = Math.min(LEVELS, i + 2); else break; }
+  return n;
+}
+
+function emptyLevels(){ return Array(LEVELS).fill(0); }
+
+// Simpanan lama hanya punya tingkat 1-5. Level sebelum tingkat itu dianggap lulus dengan 1 bintang.
+function levelsFromTier(tier){
+  const b = emptyLevels();
+  for (let i = 0; i < (tier - 1) * 2 && i < LEVELS; i++) b[i] = 1;
+  return b;
+}
+
+// Parameter satu level dari tabel tingkat misi.
+function paramsFor(TIERS, L, step){
+  const tier = tierOfLevel(L);
+  const base = { ...TIERS[tier - 1] };
+  return { tier, P: (L % 2 === 0 && step) ? step(base, tier) : base };
+}
+
+// Mencatat hasil satu level. Lulus kalau hasilnya bukan "fail". Mengembalikan level yang baru terbuka (0 bila tidak ada).
+function recordLevel(best, L, stars, result){
+  const before = unlockedLevel(best);
+  if (result !== "fail") best[L - 1] = Math.max(best[L - 1] || 0, Math.max(1, Math.min(3, stars)));
+  const after = unlockedLevel(best);
+  return after > before ? after : 0;
+}
+
+Object.defineProperties(__exp, { LEVELS: { get: () => LEVELS, enumerable: true }, tierOfLevel: { get: () => tierOfLevel, enumerable: true }, unlockedLevel: { get: () => unlockedLevel, enumerable: true }, emptyLevels: { get: () => emptyLevels, enumerable: true }, levelsFromTier: { get: () => levelsFromTier, enumerable: true }, paramsFor: { get: () => paramsFor, enumerable: true }, recordLevel: { get: () => recordLevel, enumerable: true } });
+},
+"src/core/stickers.js": function(__exp, __req){
+// Album Stiker: hadiah yang bisa dimainkan. Setiap level yang pertama kali lulus memberi satu stiker baru (urutan tetap).
+// Tidak ada kotak misteri, hitung mundur, atau pembelian: stiker hanya untuk ditempel dan dimainkan di papan.
+// Murni logika supaya bisa diuji di node.
+const STICKERS = [
+  { k: "catOrange", h: "catOrangeHappy", a: "cat", n: "Kucing oranye" },
+  { k: "duck", h: "duckHappy", a: "duck", n: "Bebek" },
+  { k: "fruit_jeruk", a: "fruit", n: "Jeruk" },
+  { k: "ball", a: "ball", n: "Bola" },
+  { k: "balloon_merah", a: "balloon", n: "Balon merah" },
+  { k: "butterfly", a: "fly", n: "Kupu-kupu" },
+  { k: "sun", a: "spin", n: "Matahari" },
+  { k: "catWhite", h: "catWhiteHappy", a: "cat", n: "Kucing putih" },
+  { k: "engine", a: "engine", n: "Kereta" },
+  { k: "fruit_apel", a: "fruit", n: "Apel" },
+  { k: "shape_bintang", a: "spin", n: "Bintang" },
+  { k: "balloon_biru", a: "balloon", n: "Balon biru" },
+  { k: "tree", a: "tree", n: "Pohon jeruk" },
+  { k: "catBlack", h: "catBlackHappy", a: "cat", n: "Kucing hitam" },
+  { k: "fruit_pisang", a: "fruit", n: "Pisang" },
+  { k: "cloud", a: "cloud", n: "Awan" },
+  { k: "shape_hati", a: "spin", n: "Hati" },
+  { k: "balloon_kuning", a: "balloon", n: "Balon kuning" },
+  { k: "fruit_anggur", a: "fruit", n: "Anggur" },
+  { k: "mars", h: "marsHappy", a: "cat", n: "Super Mars" },
+  { k: "balloon_hijau", a: "balloon", n: "Balon hijau" },
+  { k: "fruit_pir", a: "fruit", n: "Pir" },
+  { k: "shape_lingkaran", a: "spin", n: "Lingkaran" },
+  { k: "balloon_ungu", a: "balloon", n: "Balon ungu" },
+  { k: "kid", a: "kid", n: "Super L" },
+  { k: "shape_kotak", a: "spin", n: "Kotak" },
+  { k: "balloon_oranye", a: "balloon", n: "Balon oranye" }
+];
+// Stiker tambahan supaya hadiah tidak berhenti setelah 27 level. Urutan dicampur supaya tiap stiker baru terasa berbeda.
+const BENTUK = { lingkaran: "Lingkaran", bintang: "Bintang", hati: "Hati", kotak: "Kotak" };
+const WARNA = [["biru", "biru"], ["hijau", "hijau"], ["merah", "merah"], ["kuning", "kuning"], ["ungu", "ungu"]];
+const extra = [
+  [{ k: "mosquito", h: "mosquitoDizzy", a: "fly", n: "Nyamuk lucu" }, { k: "houseNyamuk", a: "spin", n: "Rumah Nyamuk" }, { k: "crateBlue", a: "ball", n: "Peti biru" }, { k: "storm", h: "stormDizzy", a: "cloud", n: "Awan petir" }],
+  [{ k: "marsWow", h: "marsHappy", a: "cat", n: "Mars kaget" }, { k: "houseBola", a: "spin", n: "Rumah Bola" }, { k: "crateGreen", a: "ball", n: "Peti hijau" }, { k: "duckWow", h: "duckHappy", a: "duck", n: "Bebek kaget" }],
+  [{ k: "houseBalon", a: "spin", n: "Rumah Balon" }, { k: "cratePink", a: "ball", n: "Peti merah muda" }, { k: "houseBebek", a: "spin", n: "Rumah Bebek" }, { k: "crateYellow", a: "ball", n: "Peti kuning" }],
+  [{ k: "houseKereta", a: "spin", n: "Rumah Kereta" }, { k: "houseTerbang", a: "spin", n: "Rumah Terbang" }, { k: "houseDapur", a: "spin", n: "Rumah Dapur" }, { k: "houseJejak", a: "spin", n: "Rumah Jejak" }]
+];
+const shapes = [];
+for (const [w, wn] of WARNA) for (const b of Object.keys(BENTUK)) shapes.push({ k: `shapeC_${b}_${w}`, a: "spin", n: `${BENTUK[b]} ${wn}` });
+// Satu barang istimewa, lalu beberapa bentuk warna, bergantian.
+for (let i = 0; i < 16 || shapes.length; i++){
+  const row = extra[(i / 4) | 0];
+  if (row && row[i % 4]) STICKERS.push(row[i % 4]);
+  STICKERS.push(...shapes.splice(0, row && row[i % 4] ? 1 : 2));
+  if (!row && !shapes.length) break;
+}
+const MAX_PLACED = 40;
+
+// Stiker Pantai Ceria (Dunia 2): nomornya mulai BEACH_BASE supaya tidak bertabrakan dengan stiker Kota Jeruk.
+// Satu stiker untuk setiap ronde yang dimenangkan di pantai (lihat world.js beachWin), urutan tetap.
+// Gambarnya dari art4.js dan art5.js (dimuat oleh album/perayaan bila perlu).
+const BEACH_BASE = 1000;
+const PANTAI = [
+  { k: "crab", h: "crabPinch", a: "kid", n: "Kepiting" },
+  { k: "shellOpen", a: "spin", n: "Kerang mutiara" },
+  { k: "gull", a: "fly", n: "Burung camar" },
+  { k: "castle", a: "spin", n: "Istana pasir" },
+  { k: "h_penyu", h: "h_penyuO", a: "kid", n: "Penyu" },
+  { k: "palm", a: "balloon", n: "Pohon kelapa" },
+  { k: "coconut", a: "ball", n: "Kelapa" },
+  { k: "h_paus", h: "h_pausO", a: "kid", n: "Paus" },
+  { k: "h_duyung", h: "h_duyungO", a: "kid", n: "Duyung" },
+  { k: "boatAwake", a: "engine", n: "Kapal Super" }
+];
+const isBeachSticker = i => i >= BEACH_BASE && i < BEACH_BASE + PANTAI.length;
+const stickerAt = i => isBeachSticker(i) ? PANTAI[i - BEACH_BASE] : STICKERS[i];
+// Daftar stiker yang sudah didapat: stiker Kota Jeruk dulu, lalu stiker Pantai.
+function ownedStickers(levels, beach){
+  const out = [];
+  for (let i = 0; i < stickerCount(levels); i++) out.push(i);
+  for (let i = 0; i < Math.min(PANTAI.length, beach || 0); i++) out.push(BEACH_BASE + i);
+  return out;
+}
+
+// Jumlah stiker yang sudah didapat = jumlah level yang sudah lulus di semua permainan (paling banyak sebanyak stiker).
+function stickerCount(levels){
+  let n = 0;
+  for (const m in levels) for (const s of levels[m] || []) if (s > 0) n++;
+  return Math.min(STICKERS.length, n);
+}
+
+// Stiker yang ditempel: indeks stiker, letak (bagian dari lebar/tinggi papan), besar dan kemiringan.
+function cleanAlbum(raw){
+  if (!Array.isArray(raw)) return [];
+  const num = (v, lo, hi, def) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
+  return raw.slice(-MAX_PLACED).filter(p => p && Number.isInteger(p.i) && p.i >= 0 && (p.i < STICKERS.length || isBeachSticker(p.i)))
+    .map(p => ({ i: p.i, x: num(p.x, 0, 1, 0.5), y: num(p.y, 0, 1, 0.5), s: num(p.s, 0.6, 1.6, 1), r: num(p.r, -30, 30, 0) }));
+}
+
+Object.defineProperties(__exp, { STICKERS: { get: () => STICKERS, enumerable: true }, MAX_PLACED: { get: () => MAX_PLACED, enumerable: true }, BEACH_BASE: { get: () => BEACH_BASE, enumerable: true }, PANTAI: { get: () => PANTAI, enumerable: true }, isBeachSticker: { get: () => isBeachSticker, enumerable: true }, stickerAt: { get: () => stickerAt, enumerable: true }, ownedStickers: { get: () => ownedStickers, enumerable: true }, stickerCount: { get: () => stickerCount, enumerable: true }, cleanAlbum: { get: () => cleanAlbum, enumerable: true } });
 },
 "src/core/anim.js": function(__exp, __req){
 // Animasi yang membuat tokoh dan dunia terasa hidup.
@@ -2327,7 +2665,8 @@ Object.defineProperties(__exp, { CAPES: { get: () => CAPES, enumerable: true }, 
 // Menyimpan hasil satu ronde: bintang, tingkat kesulitan adaptif, dan jumlah kemenangan.
 const { save, unlockedDecor } = __req("src/core/save.js");
 const { createTracker, record } = __req("src/core/difficulty.js");
-const { stickerCount } = __req("src/core/stickers.js");
+const { stickerCount, BEACH_BASE } = __req("src/core/stickers.js");
+const { inBeach, beachWin } = __req("src/core/world.js");
 const { recordLevel, unlockedLevel, tierOfLevel, paramsFor } = __req("src/core/levels.js");
 
 function data(game){ return game.registry.get("save"); }
@@ -2357,9 +2696,12 @@ function finishRound(game, mission, stars, result){
     if (record) d.best[key] = secs;
     game.registry.set("lastRecord", { mission, level: L, secs, best, record });
   }
+  // Pantai Ceria: setiap ronde yang berhasil di pantai memberi satu stiker Pantai (paling banyak 10).
+  const beachNew = res !== "fail" && inBeach(game) ? beachWin(d) : -1;
   save(d);
+  const cityNew = stickerCount(d.levels) > stickersBefore ? stickersBefore : -1;
   return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before,
-    newSticker: stickerCount(d.levels) > stickersBefore ? stickersBefore : -1 };
+    newSticker: cityNew >= 0 ? cityNew : beachNew >= 0 ? BEACH_BASE + beachNew : -1 };
 }
 
 // Level yang sedang dimainkan: yang dipilih di peta level, atau level terbaru yang terbuka.
@@ -2391,244 +2733,6 @@ const timed = m => m !== "warna" && m !== "gambar";
 function saveNow(game){ save(data(game)); }
 
 Object.defineProperties(__exp, { data: { get: () => data, enumerable: true }, finishRound: { get: () => finishRound, enumerable: true }, playLevel: { get: () => playLevel, enumerable: true }, setupLevel: { get: () => setupLevel, enumerable: true }, MODE_SHIFT: { get: () => MODE_SHIFT, enumerable: true }, mode: { get: () => mode, enumerable: true }, modeOf: { get: () => modeOf, enumerable: true }, timed: { get: () => timed, enumerable: true }, saveNow: { get: () => saveNow, enumerable: true } });
-},
-"src/core/save.js": function(__exp, __req){
-// Simpanan progres di perangkat (localStorage). Tidak ada data anak yang dikirim ke mana pun.
-const { clamp } = __req("src/core/difficulty.js");
-const { LEVELS, emptyLevels, levelsFromTier } = __req("src/core/levels.js");
-const { cleanAlbum } = __req("src/core/stickers.js");
-
-const KEY = "sm2";
-// Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
-const MISSIONS = ["nyamuk", "bola", "musik", "balon", "makan", "bebek", "kereta", "terbang", "dapur", "tiru", "jejak", "gigi", "umpet", "warna", "gambar", "puzzle", "pola", "kartu", "lari", "labirin"];
-const each = f => Object.fromEntries(MISSIONS.map(m => [m, f(m)]));
-const DEFAULTS = () => ({
-  v: 1,
-  stars: 0,
-  tiers: each(() => 1),
-  wins: each(() => 0),
-  track: each(() => ({ wins: 0, fails: 0 })),
-  levels: each(() => emptyLevels()),
-  album: [],
-  albumSeen: 0,
-  settings: { sfx: true, music: true, voice: true, english: false, hero: "mars", mode: "biasa", rest: true },
-  // Peta petualangan: peti hadiah yang sudah dibuka, bos mini yang sudah dikalahkan, rekor waktu pribadi (detik).
-  chests: 0,
-  boss: 0,
-  best: {},
-  hat: 0,          // topi yang dipakai (0 = tanpa topi, n = topi ke n-1 di hats.js)
-  cape: 0,         // warna jubah (indeks di capes.js; 0 = oranye)
-  world: 1,        // dunia terakhir: 1 Kota Jeruk, 2 Pantai Ceria (lihat world.js)
-  trips: 0,        // berapa kali Kapal Super sudah berlayar (perjalanan pertama lebih panjang)
-  openSeen: null   // tempat bermain yang sudah anak lihat terbuka (null = belum dicatat; diisi diam-diam pertama kali)
-});
-
-// Bersihkan data apa pun yang dibaca, supaya data rusak tidak membuat game macet.
-function sanitize(raw){
-  const d = DEFAULTS();
-  if (!raw || typeof raw !== "object") return d;
-  const n = x => (Number.isFinite(Number(x)) && Number(x) >= 0) ? Math.floor(Number(x)) : 0;
-  d.stars = Math.min(n(raw.stars), 99999);
-  for (const m of MISSIONS){
-    if (raw.tiers) d.tiers[m] = clamp(raw.tiers[m]);
-    if (raw.wins) d.wins[m] = n(raw.wins[m]);
-    // Bintang terbaik per level. Simpanan lama tanpa level: buka level sesuai tingkat yang sudah dicapai.
-    if (raw.levels && Array.isArray(raw.levels[m])) for (let i = 0; i < LEVELS; i++) d.levels[m][i] = Math.min(3, n(raw.levels[m][i]));
-    else if (raw.tiers) d.levels[m] = levelsFromTier(d.tiers[m]);
-    if (raw.track && raw.track[m]){
-      d.track[m].wins = Math.min(n(raw.track[m].wins), 2);
-      d.track[m].fails = Math.min(n(raw.track[m].fails), 1);
-    }
-  }
-  d.album = cleanAlbum(raw.album);
-  d.albumSeen = Math.min(n(raw.albumSeen), 999);
-  if (raw.settings) for (const k of ["sfx", "music", "voice", "english", "rest"]) if (typeof raw.settings[k] === "boolean") d.settings[k] = raw.settings[k];
-  if (raw.settings && raw.settings.hero === "kid") d.settings.hero = "kid";
-  if (raw.settings && ["kecil", "biasa", "jagoan"].includes(raw.settings.mode)) d.settings.mode = raw.settings.mode;
-  d.chests = Math.min(n(raw.chests), 999);
-  d.boss = Math.min(n(raw.boss), 999);
-  d.hat = Math.min(n(raw.hat), 20);
-  d.cape = Math.min(n(raw.cape), 20);
-  d.world = raw.world === 2 ? 2 : 1;
-  d.trips = Math.min(n(raw.trips), 9999);
-  if (Array.isArray(raw.openSeen)) d.openSeen = MISSIONS.filter(m => raw.openSeen.includes(m));
-  if (raw.best && typeof raw.best === "object") for (const [k, v] of Object.entries(raw.best).slice(0, 400)) if (/^[a-z]+\d{1,2}[a-z]?$/.test(k) && n(v) > 0) d.best[k] = Math.min(n(v), 9999);
-  return d;
-}
-
-function load(storage){
-  storage = storage || safeStorage();
-  try { return sanitize(JSON.parse(storage.getItem(KEY) || "null")); }
-  catch (e) { return DEFAULTS(); }
-}
-
-function save(data, storage){
-  storage = storage || safeStorage();
-  try { storage.setItem(KEY, JSON.stringify(sanitize(data))); return true; }
-  catch (e) { return false; }
-}
-
-function reset(storage){
-  storage = storage || safeStorage();
-  try { storage.removeItem(KEY); } catch (e) {}
-  return DEFAULTS();
-}
-
-function safeStorage(){
-  try { const s = globalThis.localStorage; s.getItem("x"); return s; }
-  catch (e) {
-    const mem = {};
-    return { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
-  }
-}
-
-// Hadiah kota: setiap N bintang membuka satu hiasan baru di Kota Jeruk.
-const DECOR_EVERY = 5;
-const DECOR = ["pohon jeruk", "tumpukan jeruk", "balon", "bunga", "pohon jeruk", "pelangi", "balon", "bunga"];
-function unlockedDecor(stars){ return Math.min(DECOR.length, Math.floor(stars / DECOR_EVERY)); }
-
-Object.defineProperties(__exp, { MISSIONS: { get: () => MISSIONS, enumerable: true }, DEFAULTS: { get: () => DEFAULTS, enumerable: true }, sanitize: { get: () => sanitize, enumerable: true }, load: { get: () => load, enumerable: true }, save: { get: () => save, enumerable: true }, reset: { get: () => reset, enumerable: true }, DECOR_EVERY: { get: () => DECOR_EVERY, enumerable: true }, DECOR: { get: () => DECOR, enumerable: true }, unlockedDecor: { get: () => unlockedDecor, enumerable: true } });
-},
-"src/core/difficulty.js": function(__exp, __req){
-// Tingkat kesulitan adaptif. Murni logika supaya bisa diuji di node.
-// Aturan GDD: 3 keberhasilan beruntun -> naik satu tingkat; 2 kegagalan beruntun -> turun satu tingkat.
-const MIN_TIER = 1;
-const MAX_TIER = 5;
-
-function createTracker(tier){
-  return { tier: clamp(tier || 1), wins: 0, fails: 0 };
-}
-
-// result: "win" (ronde selesai dengan baik) atau "fail" (ronde terasa berat: banyak yang lolos).
-// Mengembalikan { tier, changed: -1|0|1 }.
-function record(tracker, result){
-  let changed = 0;
-  if (result === "win"){
-    tracker.wins++; tracker.fails = 0;
-    if (tracker.wins >= 3 && tracker.tier < MAX_TIER){ tracker.tier++; tracker.wins = 0; changed = 1; }
-  } else if (result === "fail"){
-    tracker.fails++; tracker.wins = 0;
-    if (tracker.fails >= 2 && tracker.tier > MIN_TIER){ tracker.tier--; tracker.fails = 0; changed = -1; }
-  }
-  return { tier: tracker.tier, changed };
-}
-
-function clamp(t){
-  t = Math.round(Number(t) || 1);
-  return Math.max(MIN_TIER, Math.min(MAX_TIER, t));
-}
-
-Object.defineProperties(__exp, { MIN_TIER: { get: () => MIN_TIER, enumerable: true }, MAX_TIER: { get: () => MAX_TIER, enumerable: true }, createTracker: { get: () => createTracker, enumerable: true }, record: { get: () => record, enumerable: true }, clamp: { get: () => clamp, enumerable: true } });
-},
-"src/core/levels.js": function(__exp, __req){
-// Level per permainan: 10 level, terbuka satu per satu. Murni logika supaya bisa diuji di node.
-// Level 1-2 memakai tingkat 1, level 3-4 tingkat 2, dan seterusnya. Level genap adalah versi "naik sedikit"
-// dari level ganjil sebelumnya (fungsi step dari tiap misi), jadi kesulitan naik pelan dan rata.
-const LEVELS = 10;
-const tierOfLevel = L => Math.min(5, Math.max(1, Math.ceil(L / 2)));
-
-// Bintang terbaik per level (0 = belum lulus). Level yang bisa dimainkan: semua yang sudah lulus + satu berikutnya.
-function unlockedLevel(best){
-  let n = 1;
-  for (let i = 0; i < LEVELS; i++){ if ((best && best[i]) > 0) n = Math.min(LEVELS, i + 2); else break; }
-  return n;
-}
-
-function emptyLevels(){ return Array(LEVELS).fill(0); }
-
-// Simpanan lama hanya punya tingkat 1-5. Level sebelum tingkat itu dianggap lulus dengan 1 bintang.
-function levelsFromTier(tier){
-  const b = emptyLevels();
-  for (let i = 0; i < (tier - 1) * 2 && i < LEVELS; i++) b[i] = 1;
-  return b;
-}
-
-// Parameter satu level dari tabel tingkat misi.
-function paramsFor(TIERS, L, step){
-  const tier = tierOfLevel(L);
-  const base = { ...TIERS[tier - 1] };
-  return { tier, P: (L % 2 === 0 && step) ? step(base, tier) : base };
-}
-
-// Mencatat hasil satu level. Lulus kalau hasilnya bukan "fail". Mengembalikan level yang baru terbuka (0 bila tidak ada).
-function recordLevel(best, L, stars, result){
-  const before = unlockedLevel(best);
-  if (result !== "fail") best[L - 1] = Math.max(best[L - 1] || 0, Math.max(1, Math.min(3, stars)));
-  const after = unlockedLevel(best);
-  return after > before ? after : 0;
-}
-
-Object.defineProperties(__exp, { LEVELS: { get: () => LEVELS, enumerable: true }, tierOfLevel: { get: () => tierOfLevel, enumerable: true }, unlockedLevel: { get: () => unlockedLevel, enumerable: true }, emptyLevels: { get: () => emptyLevels, enumerable: true }, levelsFromTier: { get: () => levelsFromTier, enumerable: true }, paramsFor: { get: () => paramsFor, enumerable: true }, recordLevel: { get: () => recordLevel, enumerable: true } });
-},
-"src/core/stickers.js": function(__exp, __req){
-// Album Stiker: hadiah yang bisa dimainkan. Setiap level yang pertama kali lulus memberi satu stiker baru (urutan tetap).
-// Tidak ada kotak misteri, hitung mundur, atau pembelian: stiker hanya untuk ditempel dan dimainkan di papan.
-// Murni logika supaya bisa diuji di node.
-const STICKERS = [
-  { k: "catOrange", h: "catOrangeHappy", a: "cat", n: "Kucing oranye" },
-  { k: "duck", h: "duckHappy", a: "duck", n: "Bebek" },
-  { k: "fruit_jeruk", a: "fruit", n: "Jeruk" },
-  { k: "ball", a: "ball", n: "Bola" },
-  { k: "balloon_merah", a: "balloon", n: "Balon merah" },
-  { k: "butterfly", a: "fly", n: "Kupu-kupu" },
-  { k: "sun", a: "spin", n: "Matahari" },
-  { k: "catWhite", h: "catWhiteHappy", a: "cat", n: "Kucing putih" },
-  { k: "engine", a: "engine", n: "Kereta" },
-  { k: "fruit_apel", a: "fruit", n: "Apel" },
-  { k: "shape_bintang", a: "spin", n: "Bintang" },
-  { k: "balloon_biru", a: "balloon", n: "Balon biru" },
-  { k: "tree", a: "tree", n: "Pohon jeruk" },
-  { k: "catBlack", h: "catBlackHappy", a: "cat", n: "Kucing hitam" },
-  { k: "fruit_pisang", a: "fruit", n: "Pisang" },
-  { k: "cloud", a: "cloud", n: "Awan" },
-  { k: "shape_hati", a: "spin", n: "Hati" },
-  { k: "balloon_kuning", a: "balloon", n: "Balon kuning" },
-  { k: "fruit_anggur", a: "fruit", n: "Anggur" },
-  { k: "mars", h: "marsHappy", a: "cat", n: "Super Mars" },
-  { k: "balloon_hijau", a: "balloon", n: "Balon hijau" },
-  { k: "fruit_pir", a: "fruit", n: "Pir" },
-  { k: "shape_lingkaran", a: "spin", n: "Lingkaran" },
-  { k: "balloon_ungu", a: "balloon", n: "Balon ungu" },
-  { k: "kid", a: "kid", n: "Super L" },
-  { k: "shape_kotak", a: "spin", n: "Kotak" },
-  { k: "balloon_oranye", a: "balloon", n: "Balon oranye" }
-];
-// Stiker tambahan supaya hadiah tidak berhenti setelah 27 level. Urutan dicampur supaya tiap stiker baru terasa berbeda.
-const BENTUK = { lingkaran: "Lingkaran", bintang: "Bintang", hati: "Hati", kotak: "Kotak" };
-const WARNA = [["biru", "biru"], ["hijau", "hijau"], ["merah", "merah"], ["kuning", "kuning"], ["ungu", "ungu"]];
-const extra = [
-  [{ k: "mosquito", h: "mosquitoDizzy", a: "fly", n: "Nyamuk lucu" }, { k: "houseNyamuk", a: "spin", n: "Rumah Nyamuk" }, { k: "crateBlue", a: "ball", n: "Peti biru" }, { k: "storm", h: "stormDizzy", a: "cloud", n: "Awan petir" }],
-  [{ k: "marsWow", h: "marsHappy", a: "cat", n: "Mars kaget" }, { k: "houseBola", a: "spin", n: "Rumah Bola" }, { k: "crateGreen", a: "ball", n: "Peti hijau" }, { k: "duckWow", h: "duckHappy", a: "duck", n: "Bebek kaget" }],
-  [{ k: "houseBalon", a: "spin", n: "Rumah Balon" }, { k: "cratePink", a: "ball", n: "Peti merah muda" }, { k: "houseBebek", a: "spin", n: "Rumah Bebek" }, { k: "crateYellow", a: "ball", n: "Peti kuning" }],
-  [{ k: "houseKereta", a: "spin", n: "Rumah Kereta" }, { k: "houseTerbang", a: "spin", n: "Rumah Terbang" }, { k: "houseDapur", a: "spin", n: "Rumah Dapur" }, { k: "houseJejak", a: "spin", n: "Rumah Jejak" }]
-];
-const shapes = [];
-for (const [w, wn] of WARNA) for (const b of Object.keys(BENTUK)) shapes.push({ k: `shapeC_${b}_${w}`, a: "spin", n: `${BENTUK[b]} ${wn}` });
-// Satu barang istimewa, lalu beberapa bentuk warna, bergantian.
-for (let i = 0; i < 16 || shapes.length; i++){
-  const row = extra[(i / 4) | 0];
-  if (row && row[i % 4]) STICKERS.push(row[i % 4]);
-  STICKERS.push(...shapes.splice(0, row && row[i % 4] ? 1 : 2));
-  if (!row && !shapes.length) break;
-}
-const MAX_PLACED = 40;
-
-// Jumlah stiker yang sudah didapat = jumlah level yang sudah lulus di semua permainan (paling banyak sebanyak stiker).
-function stickerCount(levels){
-  let n = 0;
-  for (const m in levels) for (const s of levels[m] || []) if (s > 0) n++;
-  return Math.min(STICKERS.length, n);
-}
-
-// Stiker yang ditempel: indeks stiker, letak (bagian dari lebar/tinggi papan), besar dan kemiringan.
-function cleanAlbum(raw){
-  if (!Array.isArray(raw)) return [];
-  const num = (v, lo, hi, def) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
-  return raw.slice(-MAX_PLACED).filter(p => p && Number.isInteger(p.i) && p.i >= 0 && p.i < STICKERS.length)
-    .map(p => ({ i: p.i, x: num(p.x, 0, 1, 0.5), y: num(p.y, 0, 1, 0.5), s: num(p.s, 0.6, 1.6, 1), r: num(p.r, -30, 30, 0) }));
-}
-
-Object.defineProperties(__exp, { STICKERS: { get: () => STICKERS, enumerable: true }, MAX_PLACED: { get: () => MAX_PLACED, enumerable: true }, stickerCount: { get: () => stickerCount, enumerable: true }, cleanAlbum: { get: () => cleanAlbum, enumerable: true } });
 },
 "src/core/hats.js": function(__exp, __req){
 // Topi hadiah dari peti harta. Digambar sendiri dengan Graphics dalam satuan tokoh (tinggi tokoh = 250),
@@ -3419,6 +3523,7 @@ const { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, t
 const { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme } = __req("src/core/audio.js");
 const { world2Shown, currentWorld } = __req("src/core/world.js");
 const { hasArt4, loadArt4 } = __req("src/core/art4.js");
+const { loadArt5 } = __req("src/core/art5.js");
 const { beachGround, palms, castleDecor, gulls, crabs, shellPop, boatButton } = __req("src/scenes/beach.js");
 const { data, saveNow } = __req("src/core/progress.js");
 const { DECOR, unlockedDecor, reset, MISSIONS } = __req("src/core/save.js");
@@ -3431,7 +3536,7 @@ const { installState, promptInstall, isIOS } = __req("src/core/install.js");
 const { surpriseBalloons } = __req("src/core/juice.js");
 const { confettiRain, popper, rocket, skyShow, bunting, twinkles, flyIn, dance } = __req("src/core/party.js");
 const { LEVELS, unlockedLevel } = __req("src/core/levels.js");
-const { stickerCount } = __req("src/core/stickers.js");
+const { ownedStickers } = __req("src/core/stickers.js");
 const { isOpen, starsNeed, chestsReady } = __req("src/core/adventure.js");
 const { isKidHero } = __req("src/core/hero.js");
 const { wearHat } = __req("src/core/hats.js");
@@ -3469,8 +3574,9 @@ class City extends Phaser.Scene {
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     // Dunia 2 (Pantai Ceria): gambar pantai dimuat dulu bila belum ada, lalu layar dibuka ulang.
-    if (world2Shown() && !hasArt4(this)){ sky(this, COLOR.biruMuda, 0xFFF4E0); loadArt4(this).then(() => this.scene.isActive() && this.scene.restart()); return; }
+    if (world2Shown() && !(hasArt4(this) && this.textures.exists("h_duyung"))){ sky(this, COLOR.biruMuda, 0xFFF4E0); Promise.all([loadArt4(this), loadArt5(this)]).then(() => this.scene.isActive() && this.scene.restart()); return; }
     const world = this.world = currentWorld(this.game, d);
+    this.game.registry.set("curWorld", world);
     setWorldTheme(world);
     const beach = world === 2;
     this.lastCraneTalk = 0; this.resting = false;
@@ -3636,7 +3742,7 @@ class City extends Phaser.Scene {
     if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
     if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
-    const nSt = stickerCount(d.levels);
+    const nSt = ownedStickers(d.levels, d.beach).length;
     const ab = iconButton(this, U * 26, U * 26, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
       if (this.entering) return; this.entering = true; goTo(this, "album", null, ab.x, ab.y);
     }).setDepth(70);
@@ -4649,31 +4755,6 @@ function projectile(scene, kind, x, y, U){
 
 Object.defineProperties(__exp, { lerpCol: { get: () => lerpCol, enumerable: true }, grumpyCloud: { get: () => grumpyCloud, enumerable: true }, mosquitoKing: { get: () => mosquitoKing, enumerable: true }, rustyRobot: { get: () => rustyRobot, enumerable: true }, BOSSES: { get: () => BOSSES, enumerable: true }, bossKind: { get: () => bossKind, enumerable: true }, makeBoss: { get: () => makeBoss, enumerable: true }, projectile: { get: () => projectile, enumerable: true } });
 },
-"src/core/world.js": function(__exp, __req){
-// Dunia petualangan: 1 = Kota Jeruk, 2 = Pantai Ceria.
-// Pantai Ceria terbuka di 50 bintang; Kapal Super sudah terlihat "tidur" di Kota Jeruk sejak awal sebagai tujuan.
-// Bintang dan level dipakai bersama di semua dunia, jadi tidak ada progres yang terbelah.
-// Belum dirilis untuk anak (menunggu uji): hanya muncul dengan ?uji=...&dunia=1|2. Ganti WORLD2_LIVE ke true untuk rilis.
-const { UJI, params } = __req("src/core/testbot.js");
-
-const WORLD2_STARS = 50;
-const WORLD2_LIVE = false;
-const flag = UJI ? params.get("dunia") : null;
-
-const world2Shown = () => WORLD2_LIVE || flag === "1" || flag === "2";
-// ?dunia=2 memaksa Pantai Ceria terbuka (uji tanpa 50 bintang).
-const world2Open = d => world2Shown() && (flag === "2" || d.stars >= WORLD2_STARS);
-const boatProgress = d => Math.min(1, d.stars / WORLD2_STARS);
-function currentWorld(game, d){
-  if (!world2Open(d)) return 1;
-  const r = game.registry.get("world");
-  if (r === 1 || r === 2) return r;
-  if (flag === "2" && !game.registry.get("worldSet")){ game.registry.set("worldSet", true); return 2; }
-  return d.world === 2 ? 2 : 1;
-}
-
-Object.defineProperties(__exp, { WORLD2_STARS: { get: () => WORLD2_STARS, enumerable: true }, WORLD2_LIVE: { get: () => WORLD2_LIVE, enumerable: true }, world2Shown: { get: () => world2Shown, enumerable: true }, world2Open: { get: () => world2Open, enumerable: true }, boatProgress: { get: () => boatProgress, enumerable: true }, currentWorld: { get: () => currentWorld, enumerable: true } });
-},
 "src/core/art4.js": function(__exp, __req){
 // Gambar Dunia 2 Pantai Ceria: Kapal Super (bangun dan tidur), pohon kelapa, kepiting, kerang, camar, istana pasir.
 // Digambar sendiri dalam SVG. Dimuat hanya saat Dunia 2 boleh tampil, lalu dibuang saat layar ditutup,
@@ -4771,6 +4852,104 @@ function dropArt4(scene){
 }
 
 Object.defineProperties(__exp, { ART4_KEYS: { get: () => ART4_KEYS, enumerable: true }, art4Svg: { get: () => art4Svg, enumerable: true }, hasArt4: { get: () => hasArt4, enumerable: true }, loadArt4: { get: () => loadArt4, enumerable: true }, dropArt4: { get: () => dropArt4, enumerable: true } });
+},
+"src/core/art5.js": function(__exp, __req){
+// Gambar Kasih Makan Hewan versi Pantai Ceria (Dunia 2): lima hewan laut (biasa dan mulut terbuka) dan empat makanan.
+// Makanan sesuai fakta: duyung makan lamun, penyu makan ubur-ubur, paus makan udang kecil (krill),
+// berang-berang laut makan bulu babi, kepiting makan kerang kecil, camar makan ikan.
+// Digambar sendiri dalam SVG, dimuat hanya saat permainannya dibuka di pantai, lalu dibuang lagi.
+const L = "#2B2350";
+const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
+const eyes = ey => `<circle cx="64" cy="${ey}" r="12" fill="#fff" stroke="${L}" stroke-width="4"/><circle cx="116" cy="${ey}" r="12" fill="#fff" stroke="${L}" stroke-width="4"/>
+  <circle cx="66" cy="${ey + 2}" r="6.5" fill="${L}"/><circle cx="118" cy="${ey + 2}" r="6.5" fill="${L}"/><circle cx="68" cy="${ey - 1}" r="2.4" fill="#fff"/><circle cx="120" cy="${ey - 1}" r="2.4" fill="#fff"/>`;
+const happyEyes = ey => `<path d="M52 ${ey + 4} Q64 ${ey - 10} 76 ${ey + 4} M104 ${ey + 4} Q116 ${ey - 10} 128 ${ey + 4}" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+const cheeks = y => `<ellipse cx="46" cy="${y}" rx="9" ry="5" fill="#FF8FB1" opacity="0.8"/><ellipse cx="134" cy="${y}" rx="9" ry="5" fill="#FF8FB1" opacity="0.8"/>`;
+const smile = my => `<path d="M78 ${my} Q90 ${my + 10} 102 ${my}" stroke="${L}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+const openMouth = (my, w = 18, h = 26) => `<path d="M${90 - w} ${my} Q90 ${my + h * 1.5} ${90 + w} ${my} Z" fill="#8B2246" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="90" cy="${my + h * 0.55}" rx="${w * 0.55}" ry="${h * 0.22}" fill="#FF7AA0"/>`;
+const body = fur => `<path d="M30 170 Q34 128 90 126 Q146 128 150 170 Z" fill="${fur}" stroke="${L}" stroke-width="6"/>`;
+const face = (fill, open, ey, my, extra = "") => `${body(fill)}<ellipse cx="90" cy="98" rx="66" ry="54" fill="${fill}" stroke="${L}" stroke-width="6"/>${extra}
+  ${open ? happyEyes(ey) : eyes(ey)} ${cheeks(ey + 22)} ${open ? openMouth(my) : smile(my)}`;
+
+// Duyung: wajah abu-abu bulat, moncong lebar dengan kumis.
+const dugong = open => svg(180, 170, face("#A9A3B8", open, 80, 120,
+  `<ellipse cx="90" cy="116" rx="40" ry="24" fill="#C9C3D6" stroke="${L}" stroke-width="4"/>
+   <path d="M58 110 l-18 -4 M58 118 l-18 2 M122 110 l18 -4 M122 118 l18 2" stroke="${L}" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="78" cy="104" r="3" fill="${L}"/><circle cx="102" cy="104" r="3" fill="${L}"/>`));
+// Penyu: kepala hijau, tempurung cokelat bermotif di belakang.
+const turtle = open => svg(180, 170, `
+  <ellipse cx="90" cy="150" rx="86" ry="44" fill="#B5793F" stroke="${L}" stroke-width="6"/>
+  <path d="M40 150 l20 -22 h40 l20 22 M60 128 l-10 -10 M120 128 l10 -10" stroke="#7E4F22" stroke-width="5" fill="none"/>
+  <ellipse cx="90" cy="92" rx="54" ry="48" fill="#7ED18A" stroke="${L}" stroke-width="6"/>
+  <circle cx="70" cy="62" r="5" fill="#5FB56C"/><circle cx="112" cy="70" r="4" fill="#5FB56C"/>
+  ${open ? happyEyes(84) : eyes(84)} ${cheeks(104)} ${open ? openMouth(112, 16, 22) : smile(112)}`);
+// Paus: biru besar dengan perut putih dan semburan air.
+const whale = open => svg(180, 170, `
+  <path d="M90 30 q-6 -16 -18 -20 M90 30 q6 -16 18 -20 M90 30 v-22" stroke="#6FC8FF" stroke-width="6" stroke-linecap="round" fill="none"/>
+  ${body("#3D8FE0")}<ellipse cx="90" cy="100" rx="72" ry="60" fill="#3D8FE0" stroke="${L}" stroke-width="6"/>
+  <path d="M34 120 Q90 162 146 120 Q140 150 90 156 Q40 150 34 120 Z" fill="#EAF6FF" stroke="${L}" stroke-width="4"/>
+  ${open ? happyEyes(86) : eyes(86)} ${cheeks(106)} ${open ? openMouth(118, 22, 22) : smile(116)}`);
+// Berang-berang laut: wajah krem, telinga kecil, kumis.
+const otter = open => svg(180, 170, `
+  <circle cx="36" cy="58" r="14" fill="#8A5A3B" stroke="${L}" stroke-width="5"/><circle cx="144" cy="58" r="14" fill="#8A5A3B" stroke="${L}" stroke-width="5"/>
+  ${face("#8A5A3B", open, 84, 122, `<ellipse cx="90" cy="108" rx="48" ry="36" fill="#F2DCC0"/>
+   <ellipse cx="90" cy="104" rx="9" ry="6" fill="${L}"/><path d="M62 112 l-20 -4 M62 120 l-20 2 M118 112 l20 -4 M118 120 l20 2" stroke="${L}" stroke-width="3" stroke-linecap="round"/>`)}`);
+// Camar duduk: kepala putih, paruh kuning (terbuka saat lapar).
+const gullSit = open => svg(180, 170, `
+  ${body("#F4F6FA")}<path d="M24 140 Q20 104 50 98 L40 150 Z" fill="#B9C2D3" stroke="${L}" stroke-width="5"/><path d="M156 140 Q160 104 130 98 L140 150 Z" fill="#B9C2D3" stroke="${L}" stroke-width="5"/>
+  <ellipse cx="90" cy="88" rx="56" ry="52" fill="#FFFFFF" stroke="${L}" stroke-width="6"/>
+  ${open ? happyEyes(76) : eyes(76)} ${cheeks(96)}
+  ${open ? `<path d="M70 104 L110 104 L90 118 Z" fill="#FFB020" stroke="${L}" stroke-width="4" stroke-linejoin="round"/><path d="M72 112 L108 112 L90 136 Z" fill="#FFB020" stroke="${L}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="90" cy="114" rx="10" ry="4" fill="#8B2246"/>`
+         : `<path d="M70 104 L110 104 L90 128 Z" fill="#FFB020" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>`}`);
+
+const ART5 = {
+  h_duyung: { w: 180, h: 170, svg: dugong(false) }, h_duyungO: { w: 180, h: 170, svg: dugong(true) },
+  h_penyu: { w: 180, h: 170, svg: turtle(false) }, h_penyuO: { w: 180, h: 170, svg: turtle(true) },
+  h_paus: { w: 180, h: 170, svg: whale(false) }, h_pausO: { w: 180, h: 170, svg: whale(true) },
+  h_berang: { w: 180, h: 170, svg: otter(false) }, h_berangO: { w: 180, h: 170, svg: otter(true) },
+  h_camar: { w: 180, h: 170, svg: gullSit(false) }, h_camarO: { w: 180, h: 170, svg: gullSit(true) },
+  m_lamun: { w: 90, h: 90, svg: svg(90, 90, `
+    <path d="M30 86 Q20 50 34 8 M45 86 Q46 46 40 6 M60 86 Q70 48 58 10" stroke="${L}" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M30 86 Q20 50 34 8 M45 86 Q46 46 40 6 M60 86 Q70 48 58 10" stroke="#5BC86B" stroke-width="7" fill="none" stroke-linecap="round"/>`) },
+  m_ubur: { w: 90, h: 90, svg: svg(90, 90, `
+    <path d="M28 52 q-4 14 2 30 M40 54 q4 14 -2 30 M52 54 q-4 14 2 30 M64 52 q4 14 -2 30" stroke="#E98BD0" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M12 54 Q12 10 45 10 Q78 10 78 54 Q62 60 45 54 Q28 60 12 54 Z" fill="#F7B7E5" stroke="${L}" stroke-width="5" stroke-linejoin="round" opacity="0.95"/>
+    <circle cx="34" cy="34" r="4" fill="${L}"/><circle cx="56" cy="34" r="4" fill="${L}"/><path d="M38 44 Q45 50 52 44" stroke="${L}" stroke-width="3" fill="none" stroke-linecap="round"/>`) },
+  m_udang: { w: 90, h: 90, svg: svg(90, 90, `
+    <path d="M70 26 Q84 50 64 72 Q44 88 24 74 L34 64 Q50 70 58 58 Q66 44 56 32 Z" fill="#FF9A8A" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M24 74 L8 80 L16 66 Z" fill="#FF9A8A" stroke="${L}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M70 26 Q66 10 50 6 M70 26 Q80 12 74 4" stroke="${L}" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="66" cy="32" r="4" fill="${L}"/><path d="M50 40 l10 -2 M48 52 l12 0 M44 62 l10 4" stroke="${L}" stroke-width="3" opacity="0.6"/>`) },
+  m_bulu: { w: 90, h: 90, svg: svg(90, 90, `
+    ${Array.from({ length: 14 }, (_, k) => { const a = k / 14 * Math.PI * 2; return `<path d="M${45 + Math.cos(a) * 18} ${48 + Math.sin(a) * 18} L${45 + Math.cos(a) * 40} ${48 + Math.sin(a) * 38}" stroke="${L}" stroke-width="5" stroke-linecap="round"/>`; }).join("")}
+    <circle cx="45" cy="48" r="24" fill="#8E5FD6" stroke="${L}" stroke-width="5"/><circle cx="38" cy="40" r="6" fill="#fff" opacity="0.35"/>`) }
+};
+const ART5_KEYS = Object.keys(ART5);
+const art5Svg = key => ART5[key] && ART5[key].svg;
+function loadArt5(scene){
+  const tx = scene.textures, scale = scene.game.registry.get("artScale") || 1.5;
+  return Promise.all(ART5_KEYS.map(key => new Promise(resolve => {
+    if (tx.exists(key)) return resolve();
+    const a = ART5[key], img = new Image();
+    img.onload = () => {
+      if (!tx.exists(key)){
+        const c = document.createElement("canvas");
+        c.width = Math.ceil(a.w * scale); c.height = Math.ceil(a.h * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        tx.addCanvas(key, c);
+      }
+      resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(a.svg);
+  })));
+}
+function dropArt5(scene){
+  const tx = scene.textures;
+  for (const key of ART5_KEYS) if (tx.exists(key)) tx.remove(key);
+}
+
+Object.defineProperties(__exp, { ART5_KEYS: { get: () => ART5_KEYS, enumerable: true }, art5Svg: { get: () => art5Svg, enumerable: true }, loadArt5: { get: () => loadArt5, enumerable: true }, dropArt5: { get: () => dropArt5, enumerable: true } });
 },
 "src/scenes/beach.js": function(__exp, __req){
 // Pantai Ceria (Dunia 2) di layar utama: laut berombak, pasir, kelapa, kepiting, kerang, camar, istana pasir,
@@ -7233,7 +7412,7 @@ const { data } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, sparkle } = __req("src/core/anim.js");
 const { praise } = __req("src/core/missions.js");
 const { firework } = __req("src/core/juice.js");
-const { STICKERS } = __req("src/core/stickers.js");
+const { stickerAt } = __req("src/core/stickers.js");
 const { sunburst, bloom } = __req("src/core/party.js");
 
 class Celebrate extends Phaser.Scene {
@@ -7349,7 +7528,7 @@ class Celebrate extends Phaser.Scene {
 
     // Tombol: level berikutnya (besar, bila ada), main lagi, dan kembali ke peta level.
     // Ada stiker baru: tombol muncul setelah stiker selesai ditunjukkan, supaya hadiahnya tidak terlewat.
-    const hasSticker = info.newSticker >= 0 && !!STICKERS[info.newSticker];
+    const hasSticker = info.newSticker >= 0 && !!stickerAt(info.newSticker) && this.textures.exists(stickerAt(info.newSticker).k);
     this.showButtons = () => {
       if (this.buttonsShown) return; this.buttonsShown = true;
       const by = landscape ? H * 0.72 : H * 0.36;
@@ -7377,7 +7556,7 @@ class Celebrate extends Phaser.Scene {
 
   newSticker(i){
     const { W, H, U } = unit(this);
-    const S = STICKERS[i];
+    const S = stickerAt(i);
     const box = this.add.container(W / 2, H * 0.45).setDepth(800);
     const rays = sunburst(this, 0, 0, U * 30, { depth: 800, color: 0xffffff, alpha: 0.6, n: 16, dur: 6000 });
     box.add(rays);
@@ -7424,7 +7603,9 @@ const { unit, sky, fit, text, COLOR, iconButton, burst, onResize } = __req("src/
 const { sfx, speak, pick } = __req("src/core/audio.js");
 const { data, saveNow } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, breathe, sway, drifting, grass, dust } = __req("src/core/anim.js");
-const { STICKERS, MAX_PLACED, stickerCount } = __req("src/core/stickers.js");
+const { MAX_PLACED, stickerAt, ownedStickers, isBeachSticker } = __req("src/core/stickers.js");
+const { hasArt4, loadArt4 } = __req("src/core/art4.js");
+const { loadArt5 } = __req("src/core/art5.js");
 const { lively } = __req("src/core/cheer.js");
 const { bunting, twinkles, PARTY } = __req("src/core/party.js");
 const { params } = __req("src/core/testbot.js");
@@ -7434,9 +7615,16 @@ class Album extends Phaser.Scene {
   create(){
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
+    // Stiker Pantai memakai gambar Dunia 2: dimuat dulu bila belum ada, lalu layar dibuka ulang.
+    this.ids = ownedStickers(d.levels, d.beach);
+    if (this.ids.some(isBeachSticker) && !(hasArt4(this) && this.textures.exists("h_duyung"))){
+      sky(this, COLOR.biruMuda, 0xFFF4E0);
+      Promise.all([loadArt4(this), loadArt5(this)]).then(() => this.scene.isActive() && this.scene.restart());
+      return;
+    }
     wipeIn(this);
     this.drag = null; this.placed = []; this.page = 0; this.__botStarted = false;
-    this.count = stickerCount(d.levels);
+    this.count = this.ids.length;
     const fresh = Math.max(0, this.count - (d.albumSeen || 0));
     d.albumSeen = this.count; saveNow(this.game);
 
@@ -7493,7 +7681,7 @@ class Album extends Phaser.Scene {
 
   // ---------- stiker ----------
   sticker(i, h){
-    const S = STICKERS[i];
+    const S = stickerAt(i);
     const c = this.add.container(0, 0);
     const img = fit(this.add.image(0, 0, S.k), h * 0.78);
     if (img.displayWidth > h * 0.95) fit(img, h * 0.78 * h * 0.95 / img.displayWidth);
@@ -7592,7 +7780,7 @@ class Album extends Phaser.Scene {
     const start = n * this.per, end = Math.min(this.count, start + this.per);
     const shown = end - start, span = shown * this.slot * 1.08;
     for (let k = 0; k < shown; k++){
-      const i = start + k;
+      const i = this.ids[start + k];
       const c = this.sticker(i, this.slot).setDepth(61);
       c.setPosition(W / 2 - span / 2 + (k + 0.5) * this.slot * 1.08, this.trayY).setAngle((k % 2 ? 1 : -1) * 4);
       c.setInteractive(new Phaser.Geom.Rectangle(0, 0, c.bw, c.bh), Phaser.Geom.Rectangle.Contains);
@@ -7629,7 +7817,7 @@ class Album extends Phaser.Scene {
       // Stiker sedang beraksi: hentikan aksinya dan kembalikan ke tempatnya dulu, baru ditarik.
       c.playId = (c.playId || 0) + 1; c.busy = false;
       if (c.proxy){ c.proxy.stop(); c.proxy = null; }
-      const S = STICKERS[c.si]; if (S.h) c.img.setTexture(S.k);
+      const S = stickerAt(c.si); if (S.h) c.img.setTexture(S.k);
       if (c.home){ c.setPosition(c.home.x, c.home.y); c.angle = c.home.a; }
     }
     c.__hop = false; c.setScale(c.ss);
@@ -7735,7 +7923,7 @@ class Album extends Phaser.Scene {
       this.mars.react("happy"); this.time.delayedCall(150, () => this.kid.jump(this.kid.rigH * 0.22, { face: "happy", quiet: true }));
       sfx.giggle();
     } else if (Math.random() < 0.5) this.mars.react("wow");
-    this.time.delayedCall(250, () => speak(STICKERS[c.si].n + "!"));
+    this.time.delayedCall(250, () => speak(stickerAt(c.si).n + "!"));
   }
 
   // ---------- stiker hidup saat disentuh ----------
@@ -7743,7 +7931,7 @@ class Album extends Phaser.Scene {
     if (c.busy) return;
     c.busy = true;
     const { U } = unit(this);
-    const S = STICKERS[c.si], s = c.ss, x = c.x, y = c.y, a = c.angle;
+    const S = stickerAt(c.si), s = c.ss, x = c.x, y = c.y, a = c.angle;
     // Nomor putaran: kalau anak keburu menarik stiker yang sedang beraksi, sisa aksinya tidak boleh menariknya kembali.
     const id = c.playId = (c.playId || 0) + 1;
     c.home = { x, y, a };
@@ -15804,6 +15992,10 @@ const { heroType, heroShort } = __req("src/core/hero.js");
 const { rig, wipeIn, goTo, ring, breathe, grass, drifting, bird } = __req("src/core/anim.js");
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 const { loadArt3, dropArt3 } = __req("src/core/art3.js");
+const { hasArt4, loadArt4 } = __req("src/core/art4.js");
+const { loadArt5 } = __req("src/core/art5.js");
+const { inBeach } = __req("src/core/world.js");
+const { ANIMALS_PANTAI, FOODS_PANTAI } = __req("src/core/pantai.js");
 
 const TIERS = [
   { animals: 2, extra: 0, bubble: "show", need: 1, rounds: 3 },
@@ -15825,6 +16017,7 @@ const ANIMALS = [
   { k: "kucing", img: "catOrange", open: "catOrangeHappy", food: "ikan", sound: "meow", joy: "hop" }
 ];
 const FOODS = {
+  ...FOODS_PANTAI,
   wortel: { tex: "m_wortel", col: 0xFF8A1F },
   pisang: { tex: "fruit_pisang", col: 0xFFD23F },
   tulang: { tex: "m_tulang", col: 0xFFF1DC },
@@ -15843,12 +16036,17 @@ class Makan extends Phaser.Scene {
     // Tekstur dibuang setelah layar benar-benar tertutup (bukan saat mulai ulang level yang sama).
     this.events.once("shutdown", () => setTimeout(() => { if (!this.sys.isActive()) dropArt3(this); }, 50));
     // Gambar hewan dimuat saat permainan dibuka (sekejap), supaya tidak memakan memori di layar lain.
-    if (!this.textures.exists("m_ikan")){
+    this.beach = inBeach(this.game);
+    this.AN = this.beach ? ANIMALS_PANTAI : ANIMALS;
+    const need = !this.textures.exists("m_ikan") || (this.beach && !(hasArt4(this) && this.textures.exists("h_duyung")));
+    if (need){
       const { W, H, U } = unit(this);
       sky(this, 0x9FE3FF, 0xE8FAFF);
       const t = text(this, W / 2, H / 2, "…", U * 10, "#FF8A1F", "#ffffff");
       this.tweens.add({ targets: t, scale: 1.2, duration: 300, yoyo: true, repeat: -1 });
-      loadArt3(this).then(() => { if (this.sys.isActive()) { t.destroy(); this.build(); } });
+      const loads = [loadArt3(this)];
+      if (this.beach) loads.push(loadArt4(this), loadArt5(this));
+      Promise.all(loads).then(() => { if (this.sys.isActive()) { t.destroy(); this.build(); } });
       return;
     }
     this.build();
@@ -15867,33 +16065,48 @@ class Makan extends Phaser.Scene {
     wipeIn(this);
 
     // Kebun: langit, matahari, bukit, lumbung merah, rumput, dan pagar kayu tempat hewan mengintip.
-    sky(this, 0x9FE3FF, 0xE8FAFF);
+    // Di Pantai Ceria: laut di belakang, pasir, pohon kelapa, dan dermaga kayu tempat hewan laut mengintip.
+    const beach = this.beach;
+    sky(this, beach ? 0x7FD8F0 : 0x9FE3FF, beach ? 0xFFF4D6 : 0xE8FAFF);
     const g = this.add.graphics();
-    g.fillStyle(0xB6EB8F, 1); g.fillEllipse(W * 0.2, H * 0.52, W * 0.8, H * 0.34); g.fillEllipse(W * 0.8, H * 0.54, W * 0.9, H * 0.3);
     const fenceY = H * (landscape ? 0.6 : 0.52);
     this.fenceY = fenceY;
-    g.fillStyle(0x8FD96B, 1); g.fillRect(0, fenceY - U * 6, W, H - fenceY + U * 6);
-    g.fillStyle(0x7ACB58, 1); for (let k = 0; k < 14; k++) g.fillEllipse(Math.random() * W, fenceY + Math.random() * (H - fenceY), U * 10, U * 3);
-    // Lumbung di kejauhan.
+    if (beach){
+      g.fillStyle(0x2FA8E0, 1); g.fillRect(0, fenceY - U * 20, W, U * 16);
+      g.fillStyle(0x5CC8F0, 1); g.fillRect(0, fenceY - U * 20, W, U * 3);
+      g.fillStyle(0xffffff, 0.5); for (let x = 0; x < W; x += U * 9) g.fillEllipse(x, fenceY - U * 12, U * 6, U * 1.4);
+      g.fillStyle(0xF6DFA6, 1); g.fillRect(0, fenceY - U * 6, W, H - fenceY + U * 6);
+      g.fillStyle(0xFBEBC4, 1); for (let k = 0; k < 14; k++) g.fillEllipse(Math.random() * W, fenceY + Math.random() * (H - fenceY), U * 10, U * 3);
+    } else {
+      g.fillStyle(0xB6EB8F, 1); g.fillEllipse(W * 0.2, H * 0.52, W * 0.8, H * 0.34); g.fillEllipse(W * 0.8, H * 0.54, W * 0.9, H * 0.3);
+      g.fillStyle(0x8FD96B, 1); g.fillRect(0, fenceY - U * 6, W, H - fenceY + U * 6);
+      g.fillStyle(0x7ACB58, 1); for (let k = 0; k < 14; k++) g.fillEllipse(Math.random() * W, fenceY + Math.random() * (H - fenceY), U * 10, U * 3);
+    }
+    // Lumbung di kejauhan (di pantai: pohon kelapa).
     const bx = landscape ? W * 0.86 : W * 0.82, by = fenceY - U * 5, bw = U * 22, bh = U * 17;
+    if (beach) fit(this.add.image(bx, by + U * 2, "palm"), U * 30).setOrigin(0.5, 1).setDepth(1);
+    else {
     g.fillStyle(0xE8504A, 1); g.lineStyle(U * 0.6, COLOR.garis, 1);
     g.fillRect(bx - bw / 2, by - bh, bw, bh); g.strokeRect(bx - bw / 2, by - bh, bw, bh);
     g.fillStyle(0x9A2F2F, 1); g.fillTriangle(bx - bw * 0.62, by - bh, bx + bw * 0.62, by - bh, bx, by - bh - U * 11);
     g.strokeTriangle(bx - bw * 0.62, by - bh, bx + bw * 0.62, by - bh, bx, by - bh - U * 11);
     g.fillStyle(0xffffff, 1); g.fillRect(bx - U * 4, by - U * 9, U * 8, U * 9);
     g.lineStyle(U * 0.5, 0xE8504A, 1); g.lineBetween(bx - U * 4, by - U * 9, bx + U * 4, by); g.lineBetween(bx + U * 4, by - U * 9, bx - U * 4, by);
+    }
     const sun = this.add.image(landscape ? W * 0.74 : W * 0.85, landscape ? U * 14 : U * 26, "sun");
     fit(sun, U * 16);
     if (!window.__lite) this.tweens.add({ targets: sun, angle: 360, duration: 24000, repeat: -1 });
     const clouds = [0.15, 0.48, 0.8].map((fx, i) => { const c = fit(this.add.image(W * fx, U * (10 + i * 5), "cloud"), U * (8 + i * 2)).setAlpha(0.9); c.speed = 1.2 + i * 0.5; return c; });
     drifting(this, clouds, U);
     if (!window.__lite){
-      for (let k = 0; k < 7; k++) grass(this, (k + 0.5) * W / 7 + (Math.random() - 0.5) * U * 6, H - U * 1, U).setDepth(3);
-      this.time.addEvent({ delay: 9000, loop: true, callback: () => { if (!this.done) bird(this, U, U * (18 + Math.random() * 10), 2); } });
+      if (!beach){
+        for (let k = 0; k < 7; k++) grass(this, (k + 0.5) * W / 7 + (Math.random() - 0.5) * U * 6, H - U * 1, U).setDepth(3);
+        this.time.addEvent({ delay: 9000, loop: true, callback: () => { if (!this.done) bird(this, U, U * (18 + Math.random() * 10), 2); } });
+      }
     }
     // Pagar di depan hewan (hewan berdiri di belakangnya, jadi hanya kepala dan dadanya yang terlihat).
     const f = this.add.graphics().setDepth(20);
-    f.fillStyle(0xF4D7A1, 1); f.lineStyle(U * 0.6, COLOR.garis, 1);
+    f.fillStyle(beach ? 0xC98A4B : 0xF4D7A1, 1); f.lineStyle(U * 0.6, COLOR.garis, 1);
     [-U * 1.5, U * 4].forEach(dy => { f.fillRoundedRect(-U * 2, fenceY + dy, W + U * 4, U * 3, U); f.strokeRoundedRect(-U * 2, fenceY + dy, W + U * 4, U * 3, U); });
     // Tiang pagar pendek, supaya mulut hewan selalu terlihat di atasnya.
     for (let x = U * 3; x < W; x += U * 12){
@@ -15964,8 +16177,8 @@ class Makan extends Phaser.Scene {
     const { W, U } = unit(this);
     // Layar tegak: paling banyak 3 hewan, supaya tiap hewan tetap besar untuk jari kecil.
     const n = this.nA;
-    const pickA = shuffle(ANIMALS.slice()).slice(0, n);
-    const others = ANIMALS.filter(a => !pickA.includes(a)).map(a => a.food);
+    const pickA = shuffle(this.AN.slice()).slice(0, n);
+    const others = this.AN.filter(a => !pickA.includes(a)).map(a => a.food);
     const kinds = shuffle(pickA.map(a => a.food).concat(shuffle(others).slice(0, this.P.extra)));
     this.slots.forEach((sl, i) => { sl.kind = kinds[i]; this.spawnFood(sl, i * 90); });
 
@@ -15975,7 +16188,7 @@ class Makan extends Phaser.Scene {
     this.animals = pickA.map((A, i) => {
       const x = x0 + slotW * (i + 0.5), bottom = this.fenceY + ha * 0.04;
       const c = this.add.container(W + U * 20 + i * U * 18, bottom).setDepth(10);
-      const img = fit(this.add.image(0, 0, A.img), ha).setOrigin(0.5, 1);
+      const img = fit(this.add.image(0, 0, A.img), ha * (A.hs || 1)).setOrigin(0.5, 1);
       c.add(img);
       const a = { A, c, img, x, bottom, ha, slotW, need: this.P.need, s0: img.scale, eating: false, full: false };
       img.setInteractive({ useHandCursor: true }); img.noSquish = true;
@@ -16429,6 +16642,7 @@ for (const [k, fn] of Object.entries({ kelinci: rabbit, monyet: monkey, anjing: 
 for (const [k, s] of Object.entries(FOOD)) ART3["m_" + k] = { w: 90, h: 90, svg: s };
 
 // Muat gambar-gambar ini ke tekstur saat permainannya dibuka, dan buang saat layar ditutup.
+const ART3_KEYS = Object.keys(ART3);
 function loadArt3(scene){
   const tx = scene.textures, scale = scene.game.registry.get("artScale") || 1.5;
   const keys = Object.keys(ART3);
@@ -16453,7 +16667,29 @@ function dropArt3(scene){
   for (const key of Object.keys(ART3)) if (tx.exists(key)) tx.remove(key);
 }
 
-Object.defineProperties(__exp, { ART3: { get: () => ART3, enumerable: true }, loadArt3: { get: () => loadArt3, enumerable: true }, dropArt3: { get: () => dropArt3, enumerable: true } });
+Object.defineProperties(__exp, { ART3: { get: () => ART3, enumerable: true }, ART3_KEYS: { get: () => ART3_KEYS, enumerable: true }, loadArt3: { get: () => loadArt3, enumerable: true }, dropArt3: { get: () => dropArt3, enumerable: true } });
+},
+"src/core/pantai.js": function(__exp, __req){
+// Data Kasih Makan Hewan versi Pantai Ceria (Dunia 2). Murni data supaya bisa diuji di node.
+// Makanan sesuai fakta: duyung makan lamun, penyu makan ubur-ubur, paus makan udang kecil (krill),
+// berang-berang laut makan bulu babi, kepiting makan kerang kecil, camar makan ikan.
+const ANIMALS_PANTAI = [
+  { k: "duyung", img: "h_duyung", open: "h_duyungO", food: "lamun", sound: "moo", joy: "bounce" },
+  { k: "penyu", img: "h_penyu", open: "h_penyuO", food: "ubur-ubur", sound: "bunny", joy: "hop" },
+  { k: "paus", img: "h_paus", open: "h_pausO", food: "udang", sound: "splash", joy: "bounce" },
+  { k: "berang-berang", img: "h_berang", open: "h_berangO", food: "bulu babi", sound: "monkey", joy: "spin" },
+  { k: "kepiting", img: "crab", open: "crabPinch", food: "kerang", sound: "giggle", joy: "hop", hs: 0.8 },
+  { k: "camar", img: "h_camar", open: "h_camarO", food: "ikan", sound: "chirp", joy: "flap" }
+];
+const FOODS_PANTAI = {
+  lamun: { tex: "m_lamun", col: 0x5BC86B },
+  "ubur-ubur": { tex: "m_ubur", col: 0xF7B7E5 },
+  udang: { tex: "m_udang", col: 0xFF9A8A },
+  "bulu babi": { tex: "m_bulu", col: 0x8E5FD6 },
+  kerang: { tex: "shell", col: 0xFFB3C7 }
+};
+
+Object.defineProperties(__exp, { ANIMALS_PANTAI: { get: () => ANIMALS_PANTAI, enumerable: true }, FOODS_PANTAI: { get: () => FOODS_PANTAI, enumerable: true } });
 },
 "src/scenes/panggung.js": function(__exp, __req){
 // Panggung Super L: semua gerakan Super L sekaligus, untuk diperiksa orang tua dan penguji (?uji=panggung).

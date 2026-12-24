@@ -7,7 +7,7 @@ import { data } from "../core/progress.js";
 import { rig, goTo, wipeIn, sparkle } from "../core/anim.js";
 import { praise } from "../core/missions.js";
 import { firework } from "../core/juice.js";
-import { STICKERS } from "../core/stickers.js";
+import { stickerAt } from "../core/stickers.js";
 import { sunburst, bloom } from "../core/party.js";
 
 export class Celebrate extends Phaser.Scene {
@@ -123,7 +123,7 @@ export class Celebrate extends Phaser.Scene {
 
     // Tombol: level berikutnya (besar, bila ada), main lagi, dan kembali ke peta level.
     // Ada stiker baru: tombol muncul setelah stiker selesai ditunjukkan, supaya hadiahnya tidak terlewat.
-    const hasSticker = info.newSticker >= 0 && !!STICKERS[info.newSticker];
+    const hasSticker = info.newSticker >= 0 && !!stickerAt(info.newSticker) && this.textures.exists(stickerAt(info.newSticker).k);
     this.showButtons = () => {
       if (this.buttonsShown) return; this.buttonsShown = true;
       const by = landscape ? H * 0.72 : H * 0.36;
@@ -151,7 +151,7 @@ export class Celebrate extends Phaser.Scene {
 
   newSticker(i){
     const { W, H, U } = unit(this);
-    const S = STICKERS[i];
+    const S = stickerAt(i);
     const box = this.add.container(W / 2, H * 0.45).setDepth(800);
     const rays = sunburst(this, 0, 0, U * 30, { depth: 800, color: 0xffffff, alpha: 0.6, n: 16, dur: 6000 });
     box.add(rays);

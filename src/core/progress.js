@@ -1,7 +1,8 @@
 // Menyimpan hasil satu ronde: bintang, tingkat kesulitan adaptif, dan jumlah kemenangan.
 import { save, unlockedDecor } from "./save.js";
 import { createTracker, record } from "./difficulty.js";
-import { stickerCount } from "./stickers.js";
+import { stickerCount, BEACH_BASE } from "./stickers.js";
+import { inBeach, beachWin } from "./world.js";
 import { recordLevel, unlockedLevel, tierOfLevel, paramsFor } from "./levels.js";
 
 export function data(game){ return game.registry.get("save"); }
@@ -31,9 +32,12 @@ export function finishRound(game, mission, stars, result){
     if (record) d.best[key] = secs;
     game.registry.set("lastRecord", { mission, level: L, secs, best, record });
   }
+  // Pantai Ceria: setiap ronde yang berhasil di pantai memberi satu stiker Pantai (paling banyak 10).
+  const beachNew = res !== "fail" && inBeach(game) ? beachWin(d) : -1;
   save(d);
+  const cityNew = stickerCount(d.levels) > stickersBefore ? stickersBefore : -1;
   return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before,
-    newSticker: stickerCount(d.levels) > stickersBefore ? stickersBefore : -1 };
+    newSticker: cityNew >= 0 ? cityNew : beachNew >= 0 ? BEACH_BASE + beachNew : -1 };
 }
 
 // Level yang sedang dimainkan: yang dipilih di peta level, atau level terbaru yang terbuka.

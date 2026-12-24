@@ -10,6 +10,10 @@ import { heroType, heroShort } from "../core/hero.js";
 import { rig, wipeIn, goTo, ring, breathe, grass, drifting, bird } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 import { loadArt3, dropArt3 } from "../core/art3.js";
+import { hasArt4, loadArt4 } from "../core/art4.js";
+import { loadArt5 } from "../core/art5.js";
+import { inBeach } from "../core/world.js";
+import { ANIMALS_PANTAI, FOODS_PANTAI } from "../core/pantai.js";
 
 export const TIERS = [
   { animals: 2, extra: 0, bubble: "show", need: 1, rounds: 3 },
@@ -31,6 +35,7 @@ const ANIMALS = [
   { k: "kucing", img: "catOrange", open: "catOrangeHappy", food: "ikan", sound: "meow", joy: "hop" }
 ];
 const FOODS = {
+  ...FOODS_PANTAI,
   wortel: { tex: "m_wortel", col: 0xFF8A1F },
   pisang: { tex: "fruit_pisang", col: 0xFFD23F },
   tulang: { tex: "m_tulang", col: 0xFFF1DC },
@@ -49,12 +54,17 @@ export class Makan extends Phaser.Scene {
     // Tekstur dibuang setelah layar benar-benar tertutup (bukan saat mulai ulang level yang sama).
     this.events.once("shutdown", () => setTimeout(() => { if (!this.sys.isActive()) dropArt3(this); }, 50));
     // Gambar hewan dimuat saat permainan dibuka (sekejap), supaya tidak memakan memori di layar lain.
-    if (!this.textures.exists("m_ikan")){
+    this.beach = inBeach(this.game);
+    this.AN = this.beach ? ANIMALS_PANTAI : ANIMALS;
+    const need = !this.textures.exists("m_ikan") || (this.beach && !(hasArt4(this) && this.textures.exists("h_duyung")));
+    if (need){
       const { W, H, U } = unit(this);
       sky(this, 0x9FE3FF, 0xE8FAFF);
       const t = text(this, W / 2, H / 2, "…", U * 10, "#FF8A1F", "#ffffff");
       this.tweens.add({ targets: t, scale: 1.2, duration: 300, yoyo: true, repeat: -1 });
-      loadArt3(this).then(() => { if (this.sys.isActive()) { t.destroy(); this.build(); } });
+      const loads = [loadArt3(this)];
+      if (this.beach) loads.push(loadArt4(this), loadArt5(this));
+      Promise.all(loads).then(() => { if (this.sys.isActive()) { t.destroy(); this.build(); } });
       return;
     }
     this.build();
@@ -73,33 +83,48 @@ export class Makan extends Phaser.Scene {
     wipeIn(this);
 
     // Kebun: langit, matahari, bukit, lumbung merah, rumput, dan pagar kayu tempat hewan mengintip.
-    sky(this, 0x9FE3FF, 0xE8FAFF);
+    // Di Pantai Ceria: laut di belakang, pasir, pohon kelapa, dan dermaga kayu tempat hewan laut mengintip.
+    const beach = this.beach;
+    sky(this, beach ? 0x7FD8F0 : 0x9FE3FF, beach ? 0xFFF4D6 : 0xE8FAFF);
     const g = this.add.graphics();
-    g.fillStyle(0xB6EB8F, 1); g.fillEllipse(W * 0.2, H * 0.52, W * 0.8, H * 0.34); g.fillEllipse(W * 0.8, H * 0.54, W * 0.9, H * 0.3);
     const fenceY = H * (landscape ? 0.6 : 0.52);
     this.fenceY = fenceY;
-    g.fillStyle(0x8FD96B, 1); g.fillRect(0, fenceY - U * 6, W, H - fenceY + U * 6);
-    g.fillStyle(0x7ACB58, 1); for (let k = 0; k < 14; k++) g.fillEllipse(Math.random() * W, fenceY + Math.random() * (H - fenceY), U * 10, U * 3);
-    // Lumbung di kejauhan.
+    if (beach){
+      g.fillStyle(0x2FA8E0, 1); g.fillRect(0, fenceY - U * 20, W, U * 16);
+      g.fillStyle(0x5CC8F0, 1); g.fillRect(0, fenceY - U * 20, W, U * 3);
+      g.fillStyle(0xffffff, 0.5); for (let x = 0; x < W; x += U * 9) g.fillEllipse(x, fenceY - U * 12, U * 6, U * 1.4);
+      g.fillStyle(0xF6DFA6, 1); g.fillRect(0, fenceY - U * 6, W, H - fenceY + U * 6);
+      g.fillStyle(0xFBEBC4, 1); for (let k = 0; k < 14; k++) g.fillEllipse(Math.random() * W, fenceY + Math.random() * (H - fenceY), U * 10, U * 3);
+    } else {
+      g.fillStyle(0xB6EB8F, 1); g.fillEllipse(W * 0.2, H * 0.52, W * 0.8, H * 0.34); g.fillEllipse(W * 0.8, H * 0.54, W * 0.9, H * 0.3);
+      g.fillStyle(0x8FD96B, 1); g.fillRect(0, fenceY - U * 6, W, H - fenceY + U * 6);
+      g.fillStyle(0x7ACB58, 1); for (let k = 0; k < 14; k++) g.fillEllipse(Math.random() * W, fenceY + Math.random() * (H - fenceY), U * 10, U * 3);
+    }
+    // Lumbung di kejauhan (di pantai: pohon kelapa).
     const bx = landscape ? W * 0.86 : W * 0.82, by = fenceY - U * 5, bw = U * 22, bh = U * 17;
+    if (beach) fit(this.add.image(bx, by + U * 2, "palm"), U * 30).setOrigin(0.5, 1).setDepth(1);
+    else {
     g.fillStyle(0xE8504A, 1); g.lineStyle(U * 0.6, COLOR.garis, 1);
     g.fillRect(bx - bw / 2, by - bh, bw, bh); g.strokeRect(bx - bw / 2, by - bh, bw, bh);
     g.fillStyle(0x9A2F2F, 1); g.fillTriangle(bx - bw * 0.62, by - bh, bx + bw * 0.62, by - bh, bx, by - bh - U * 11);
     g.strokeTriangle(bx - bw * 0.62, by - bh, bx + bw * 0.62, by - bh, bx, by - bh - U * 11);
     g.fillStyle(0xffffff, 1); g.fillRect(bx - U * 4, by - U * 9, U * 8, U * 9);
     g.lineStyle(U * 0.5, 0xE8504A, 1); g.lineBetween(bx - U * 4, by - U * 9, bx + U * 4, by); g.lineBetween(bx + U * 4, by - U * 9, bx - U * 4, by);
+    }
     const sun = this.add.image(landscape ? W * 0.74 : W * 0.85, landscape ? U * 14 : U * 26, "sun");
     fit(sun, U * 16);
     if (!window.__lite) this.tweens.add({ targets: sun, angle: 360, duration: 24000, repeat: -1 });
     const clouds = [0.15, 0.48, 0.8].map((fx, i) => { const c = fit(this.add.image(W * fx, U * (10 + i * 5), "cloud"), U * (8 + i * 2)).setAlpha(0.9); c.speed = 1.2 + i * 0.5; return c; });
     drifting(this, clouds, U);
     if (!window.__lite){
-      for (let k = 0; k < 7; k++) grass(this, (k + 0.5) * W / 7 + (Math.random() - 0.5) * U * 6, H - U * 1, U).setDepth(3);
-      this.time.addEvent({ delay: 9000, loop: true, callback: () => { if (!this.done) bird(this, U, U * (18 + Math.random() * 10), 2); } });
+      if (!beach){
+        for (let k = 0; k < 7; k++) grass(this, (k + 0.5) * W / 7 + (Math.random() - 0.5) * U * 6, H - U * 1, U).setDepth(3);
+        this.time.addEvent({ delay: 9000, loop: true, callback: () => { if (!this.done) bird(this, U, U * (18 + Math.random() * 10), 2); } });
+      }
     }
     // Pagar di depan hewan (hewan berdiri di belakangnya, jadi hanya kepala dan dadanya yang terlihat).
     const f = this.add.graphics().setDepth(20);
-    f.fillStyle(0xF4D7A1, 1); f.lineStyle(U * 0.6, COLOR.garis, 1);
+    f.fillStyle(beach ? 0xC98A4B : 0xF4D7A1, 1); f.lineStyle(U * 0.6, COLOR.garis, 1);
     [-U * 1.5, U * 4].forEach(dy => { f.fillRoundedRect(-U * 2, fenceY + dy, W + U * 4, U * 3, U); f.strokeRoundedRect(-U * 2, fenceY + dy, W + U * 4, U * 3, U); });
     // Tiang pagar pendek, supaya mulut hewan selalu terlihat di atasnya.
     for (let x = U * 3; x < W; x += U * 12){
@@ -170,8 +195,8 @@ export class Makan extends Phaser.Scene {
     const { W, U } = unit(this);
     // Layar tegak: paling banyak 3 hewan, supaya tiap hewan tetap besar untuk jari kecil.
     const n = this.nA;
-    const pickA = shuffle(ANIMALS.slice()).slice(0, n);
-    const others = ANIMALS.filter(a => !pickA.includes(a)).map(a => a.food);
+    const pickA = shuffle(this.AN.slice()).slice(0, n);
+    const others = this.AN.filter(a => !pickA.includes(a)).map(a => a.food);
     const kinds = shuffle(pickA.map(a => a.food).concat(shuffle(others).slice(0, this.P.extra)));
     this.slots.forEach((sl, i) => { sl.kind = kinds[i]; this.spawnFood(sl, i * 90); });
 
@@ -181,7 +206,7 @@ export class Makan extends Phaser.Scene {
     this.animals = pickA.map((A, i) => {
       const x = x0 + slotW * (i + 0.5), bottom = this.fenceY + ha * 0.04;
       const c = this.add.container(W + U * 20 + i * U * 18, bottom).setDepth(10);
-      const img = fit(this.add.image(0, 0, A.img), ha).setOrigin(0.5, 1);
+      const img = fit(this.add.image(0, 0, A.img), ha * (A.hs || 1)).setOrigin(0.5, 1);
       c.add(img);
       const a = { A, c, img, x, bottom, ha, slotW, need: this.P.need, s0: img.scale, eating: false, full: false };
       img.setInteractive({ useHandCursor: true }); img.noSquish = true;

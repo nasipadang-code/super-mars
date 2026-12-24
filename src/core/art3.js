@@ -128,6 +128,7 @@ for (const [k, fn] of Object.entries({ kelinci: rabbit, monyet: monkey, anjing: 
 for (const [k, s] of Object.entries(FOOD)) ART3["m_" + k] = { w: 90, h: 90, svg: s };
 
 // Muat gambar-gambar ini ke tekstur saat permainannya dibuka, dan buang saat layar ditutup.
+export const ART3_KEYS = Object.keys(ART3);
 export function loadArt3(scene){
   const tx = scene.textures, scale = scene.game.registry.get("artScale") || 1.5;
   const keys = Object.keys(ART3);

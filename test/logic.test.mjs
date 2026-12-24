@@ -93,3 +93,48 @@ import("../src/core/adventure.js").then(A => {
   assert.equal(DEFAULTS().world, 1);
   console.log("dunia ok");
 }
+
+// Dunia 2 tahap 2: stiker Pantai, menang di pantai, hewan laut dan makanannya.
+Promise.all([import("../src/core/world.js"), import("../src/core/stickers.js"), import("../src/core/pantai.js"),
+  import("../src/core/art3.js"), import("../src/core/art4.js"), import("../src/core/art5.js")]).then(([Wd, St, Pn, A3, A4, A5]) => {
+  const reg = m => ({ registry: { get: k => m[k], set: (k, v) => { m[k] = v; } } });
+  // Saklar mati: tidak pernah di pantai, kapal tidak tampil.
+  Wd.setWorldFlag(null);
+  assert.equal(Wd.WORLD2_LIVE, false);
+  assert.ok(!Wd.world2Shown()); assert.ok(!Wd.inBeach(reg({ curWorld: 2 })));
+  assert.equal(Wd.currentWorld(reg({}), { stars: 999, world: 2 }), 1);
+  // Saklar uji dunia=1: kapal tampil, pantai baru terbuka di 50 bintang.
+  Wd.setWorldFlag("1");
+  assert.ok(Wd.world2Shown()); assert.ok(!Wd.world2Open({ stars: 49 })); assert.ok(Wd.world2Open({ stars: 50 }));
+  assert.equal(Wd.currentWorld(reg({}), { stars: 49, world: 2 }), 1);
+  assert.equal(Wd.currentWorld(reg({}), { stars: 50, world: 2 }), 2);
+  assert.equal(Wd.currentWorld(reg({ world: 1 }), { stars: 50, world: 2 }), 1);
+  assert.ok(Wd.inBeach(reg({ curWorld: 2 }))); assert.ok(!Wd.inBeach(reg({ curWorld: 1 }))); assert.ok(!Wd.inBeach(reg({})));
+  assert.equal(Wd.boatProgress({ stars: 25 }), 0.5); assert.equal(Wd.boatProgress({ stars: 80 }), 1);
+  // dunia=2: pantai terbuka tanpa bintang; misi yang dibuka langsung dianggap di pantai.
+  Wd.setWorldFlag("2");
+  assert.ok(Wd.world2Open({ stars: 0 })); assert.ok(Wd.inBeach(reg({})));
+  Wd.setWorldFlag(null);
+  // Menang di pantai: satu stiker per ronde, berhenti di 10.
+  const d = { beach: 0 };
+  for (let i = 0; i < 10; i++) assert.equal(Wd.beachWin(d), i);
+  assert.equal(Wd.beachWin(d), -1); assert.equal(d.beach, 10);
+  // Stiker Pantai: 10 buah, nomor mulai BEACH_BASE, ikut tersimpan di album, gambar ada di art4/art5.
+  assert.equal(St.PANTAI.length, Wd.BEACH_STICKERS);
+  assert.deepEqual(St.ownedStickers({ a: [3, 0] }, 2), [0, St.BEACH_BASE, St.BEACH_BASE + 1]);
+  assert.equal(St.stickerAt(St.BEACH_BASE + 4).n, "Penyu"); assert.equal(St.stickerAt(0), St.STICKERS[0]);
+  assert.equal(St.cleanAlbum([{ i: St.BEACH_BASE + 9 }, { i: St.BEACH_BASE + 10 }, { i: 500 }]).length, 1);
+  const tex = new Set([...A3.ART3_KEYS, ...A4.ART4_KEYS, ...A5.ART5_KEYS, "catOrange", "catOrangeHappy", "fruit_pisang"]);
+  for (const S of St.PANTAI){ assert.ok(tex.has(S.k), S.k); if (S.h) assert.ok(tex.has(S.h), S.h); }
+  // Hewan laut: 6 hewan, makanan unik dan bergambar, cukup untuk tingkat tersulit (4 hewan + 2 makanan pengecoh).
+  assert.equal(Pn.ANIMALS_PANTAI.length, 6);
+  assert.equal(new Set(Pn.ANIMALS_PANTAI.map(a => a.food)).size, 6);
+  for (const a of Pn.ANIMALS_PANTAI){
+    assert.ok(tex.has(a.img) && tex.has(a.open), a.k);
+    const f = Pn.FOODS_PANTAI[a.food] || (a.food === "ikan" ? { tex: "m_ikan" } : null);
+    assert.ok(f && tex.has(f.tex), a.food);
+  }
+  assert.equal(Pn.ANIMALS_PANTAI.find(a => a.k === "duyung").food, "lamun");
+  assert.equal(Pn.ANIMALS_PANTAI.find(a => a.k === "penyu").food, "ubur-ubur");
+  console.log("dunia 2 tahap 2 ok");
+});

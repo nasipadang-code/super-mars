@@ -24,6 +24,7 @@ export const DEFAULTS = () => ({
   hat: 0,          // topi yang dipakai (0 = tanpa topi, n = topi ke n-1 di hats.js)
   cape: 0,         // warna jubah (indeks di capes.js; 0 = oranye)
   world: 1,        // dunia terakhir: 1 Kota Jeruk, 2 Pantai Ceria (lihat world.js)
+  beach: 0,        // stiker Pantai yang sudah didapat (lihat world.js, BEACH_STICKERS)
   trips: 0,        // berapa kali Kapal Super sudah berlayar (perjalanan pertama lebih panjang)
   openSeen: null   // tempat bermain yang sudah anak lihat terbuka (null = belum dicatat; diisi diam-diam pertama kali)
 });
@@ -56,6 +57,7 @@ export function sanitize(raw){
   d.cape = Math.min(n(raw.cape), 20);
   d.world = raw.world === 2 ? 2 : 1;
   d.trips = Math.min(n(raw.trips), 9999);
+  d.beach = Math.min(n(raw.beach), 10);
   if (Array.isArray(raw.openSeen)) d.openSeen = MISSIONS.filter(m => raw.openSeen.includes(m));
   if (raw.best && typeof raw.best === "object") for (const [k, v] of Object.entries(raw.best).slice(0, 400)) if (/^[a-z]+\d{1,2}[a-z]?$/.test(k) && n(v) > 0) d.best[k] = Math.min(n(v), 9999);
   return d;
