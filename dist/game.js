@@ -4759,6 +4759,7 @@ Object.defineProperties(__exp, { lerpCol: { get: () => lerpCol, enumerable: true
 // Gambar Dunia 2 Pantai Ceria: Kapal Super (bangun dan tidur), pohon kelapa, kepiting, kerang, camar, istana pasir.
 // Digambar sendiri dalam SVG. Dimuat hanya saat Dunia 2 boleh tampil, lalu dibuang saat layar ditutup,
 // supaya anggaran memori gambar (sekitar 41 MB) tidak bertambah.
+const { inBeach } = __req("src/core/world.js");
 const L = "#2B2350";
 const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 const eye = (x, y, r = 7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${L}" stroke-width="3"/><circle cx="${x + 1}" cy="${y + 1}" r="${r * 0.55}" fill="${L}"/><circle cx="${x + 2}" cy="${y - 1}" r="${r * 0.2}" fill="#fff"/>`;
@@ -4851,7 +4852,14 @@ function dropArt4(scene){
   for (const key of ART4_KEYS) if (tx.exists(key)) tx.remove(key);
 }
 
-Object.defineProperties(__exp, { ART4_KEYS: { get: () => ART4_KEYS, enumerable: true }, art4Svg: { get: () => art4Svg, enumerable: true }, hasArt4: { get: () => hasArt4, enumerable: true }, loadArt4: { get: () => loadArt4, enumerable: true }, dropArt4: { get: () => dropArt4, enumerable: true } });
+// Game yang dibuka langsung di Pantai (tanpa lewat Home) memuat gambar pantai dulu, lalu mulai ulang layarnya.
+function needBeachArt(scene){
+  if (!inBeach(scene.game) || hasArt4(scene)) return false;
+  loadArt4(scene).then(() => { if (scene.sys.isActive()) scene.scene.restart(scene.sys.settings.data); });
+  return true;
+}
+
+Object.defineProperties(__exp, { ART4_KEYS: { get: () => ART4_KEYS, enumerable: true }, art4Svg: { get: () => art4Svg, enumerable: true }, hasArt4: { get: () => hasArt4, enumerable: true }, loadArt4: { get: () => loadArt4, enumerable: true }, dropArt4: { get: () => dropArt4, enumerable: true }, needBeachArt: { get: () => needBeachArt, enumerable: true } });
 },
 "src/core/art5.js": function(__exp, __req){
 // Gambar Kasih Makan Hewan versi Pantai Ceria (Dunia 2): lima hewan laut (biasa dan mulut terbuka) dan empat makanan.
@@ -8791,6 +8799,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 "src/missions/balon.js": function(__exp, __req){
 // Misi Balon Lepas: balon pesta terbang ke langit. Ketuk balon yang diminta supaya kembali ke tangan Super L.
 // Mengajarkan warna (tingkat 1-3) dan urutan angka (tingkat 4-5). Balon yang salah hanya menggeleng lucu.
+const { needBeachArt } = __req("src/core/art4.js");
 const { unit, sky, fit, text, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush, angka } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
@@ -8815,6 +8824,7 @@ class Balon extends Phaser.Scene {
   constructor(){ super("balon"); }
 
   create(){
+    if (needBeachArt(this)) return;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "balon", TIERS, STEP);
@@ -9125,6 +9135,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 "src/missions/bebek.js": function(__exp, __req){
 // Misi Mandikan Bebek: bebek-bebek kena lumpur. Ketuk bebek yang kotor, Mars menyemprotnya dengan air sampai bersih.
 // Melatih membidik sasaran yang bergerak. Bebek yang sudah bersih jangan disemprot (mulai tingkat 3).
+const { needBeachArt } = __req("src/core/art4.js");
 const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
@@ -9150,6 +9161,7 @@ class Bebek extends Phaser.Scene {
   constructor(){ super("bebek"); }
 
   create(){
+    if (needBeachArt(this)) return;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "bebek", TIERS, STEP);
@@ -9897,6 +9909,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 "src/missions/terbang.js": function(__exp, __req){
 // Misi Terbang Super Mars: Mars terbang di langit Kota Jeruk. Ketuk atau seret ke atas dan ke bawah,
 // Mars terbang ke sana untuk mengambil jeruk. Mulai tingkat 3 ada awan petir cemberut yang perlu dihindari.
+const { needBeachArt } = __req("src/core/art4.js");
 const { unit, sky, fit, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
@@ -9919,6 +9932,7 @@ class Terbang extends Phaser.Scene {
   constructor(){ super("terbang"); }
 
   create(){
+    if (needBeachArt(this)) return;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "terbang", TIERS, STEP);
@@ -14627,6 +14641,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Tidak ada kalah: Mars yang tersandung hanya terguling lucu lalu lari lagi; bintang dihitung dari tabrakan.
 // Pertama kali main, waktu melambat di depan rintangan dan tangan menunjukkan kapan mengetuk.
 const { inBeach } = __req("src/core/world.js");
+const { needBeachArt } = __req("src/core/art4.js");
 const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } = __req("src/core/ui.js");
 const { sfx, retro, retroReady, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
@@ -14678,12 +14693,15 @@ class Lari extends Phaser.Scene {
   beachWorld(W, H, U, gy, mh){
     const sea = this.add.graphics();
     const sy = gy - U * 20;
-    sea.fillStyle(0x4FC3F0, 1); sea.fillRect(0, sy, W * 3, gy - sy);
-    sea.fillStyle(0x2FA8DE, 1); sea.fillRect(0, sy + U * 8, W * 3, gy - sy);
-    sea.fillStyle(0xffffff, 0.75);
-    for (let x = 0; x < W * 3; x += U * 9) sea.fillEllipse(x, sy + U, U * 7, U * 1.6);
-    for (let x = U * 4; x < W * 3; x += U * 11) sea.fillEllipse(x, sy + U * 9, U * 6, U * 1.3);
-    this.layers.push({ obj: sea, speed: 0.08, wrap: U * 99 });
+    sea.fillStyle(0x4FC3F0, 1); sea.fillRect(0, sy, W, gy - sy);
+    sea.fillStyle(0x2FA8DE, 1); sea.fillRect(0, sy + U * 8, W, gy - sy - U * 8);
+    // Buih ombak bergeser pelan (selebar layar ditambah satu jarak buih, lalu diulang).
+    const foam = this.add.graphics();
+    foam.fillStyle(0xffffff, 0.75);
+    for (let x = 0; x < W + U * 18; x += U * 9) foam.fillEllipse(x, sy + U, U * 7, U * 1.6);
+    for (let x = U * 4; x < W + U * 18; x += U * 9) foam.fillEllipse(x, sy + U * 9, U * 6, U * 1.3);
+    this.layers.push({ obj: foam, speed: 0.08, wrap: U * 9 });
+    this.tweens.add({ targets: sea, y: U * 0.6, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     const town = this.add.graphics();
     const roofs = [0xFF5C7A, 0x4FC3F0, 0xFFD23F, 0x6CCB5F, 0xA879F0];
     for (let i = 0, x = U * 2; x < W * 2 + U * 40; i++){
@@ -14732,6 +14750,7 @@ class Lari extends Phaser.Scene {
   }
 
   create(){
+    if (needBeachArt(this)) return;
     this.botOn = false;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);

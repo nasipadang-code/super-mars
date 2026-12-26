@@ -1,6 +1,7 @@
 // Gambar Dunia 2 Pantai Ceria: Kapal Super (bangun dan tidur), pohon kelapa, kepiting, kerang, camar, istana pasir.
 // Digambar sendiri dalam SVG. Dimuat hanya saat Dunia 2 boleh tampil, lalu dibuang saat layar ditutup,
 // supaya anggaran memori gambar (sekitar 41 MB) tidak bertambah.
+import { inBeach } from "./world.js";
 const L = "#2B2350";
 const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 const eye = (x, y, r = 7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${L}" stroke-width="3"/><circle cx="${x + 1}" cy="${y + 1}" r="${r * 0.55}" fill="${L}"/><circle cx="${x + 2}" cy="${y - 1}" r="${r * 0.2}" fill="#fff"/>`;
@@ -91,4 +92,11 @@ export function loadArt4(scene){
 export function dropArt4(scene){
   const tx = scene.textures;
   for (const key of ART4_KEYS) if (tx.exists(key)) tx.remove(key);
+}
+
+// Game yang dibuka langsung di Pantai (tanpa lewat Home) memuat gambar pantai dulu, lalu mulai ulang layarnya.
+export function needBeachArt(scene){
+  if (!inBeach(scene.game) || hasArt4(scene)) return false;
+  loadArt4(scene).then(() => { if (scene.sys.isActive()) scene.scene.restart(scene.sys.settings.data); });
+  return true;
 }

@@ -4,6 +4,7 @@
 // Tidak ada kalah: Mars yang tersandung hanya terguling lucu lalu lari lagi; bintang dihitung dari tabrakan.
 // Pertama kali main, waktu melambat di depan rintangan dan tangan menunjukkan kapan mengetuk.
 import { inBeach } from "../core/world.js";
+import { needBeachArt } from "../core/art4.js";
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
 import { sfx, retro, retroReady, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
@@ -55,12 +56,15 @@ export class Lari extends Phaser.Scene {
   beachWorld(W, H, U, gy, mh){
     const sea = this.add.graphics();
     const sy = gy - U * 20;
-    sea.fillStyle(0x4FC3F0, 1); sea.fillRect(0, sy, W * 3, gy - sy);
-    sea.fillStyle(0x2FA8DE, 1); sea.fillRect(0, sy + U * 8, W * 3, gy - sy);
-    sea.fillStyle(0xffffff, 0.75);
-    for (let x = 0; x < W * 3; x += U * 9) sea.fillEllipse(x, sy + U, U * 7, U * 1.6);
-    for (let x = U * 4; x < W * 3; x += U * 11) sea.fillEllipse(x, sy + U * 9, U * 6, U * 1.3);
-    this.layers.push({ obj: sea, speed: 0.08, wrap: U * 99 });
+    sea.fillStyle(0x4FC3F0, 1); sea.fillRect(0, sy, W, gy - sy);
+    sea.fillStyle(0x2FA8DE, 1); sea.fillRect(0, sy + U * 8, W, gy - sy - U * 8);
+    // Buih ombak bergeser pelan (selebar layar ditambah satu jarak buih, lalu diulang).
+    const foam = this.add.graphics();
+    foam.fillStyle(0xffffff, 0.75);
+    for (let x = 0; x < W + U * 18; x += U * 9) foam.fillEllipse(x, sy + U, U * 7, U * 1.6);
+    for (let x = U * 4; x < W + U * 18; x += U * 9) foam.fillEllipse(x, sy + U * 9, U * 6, U * 1.3);
+    this.layers.push({ obj: foam, speed: 0.08, wrap: U * 9 });
+    this.tweens.add({ targets: sea, y: U * 0.6, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     const town = this.add.graphics();
     const roofs = [0xFF5C7A, 0x4FC3F0, 0xFFD23F, 0x6CCB5F, 0xA879F0];
     for (let i = 0, x = U * 2; x < W * 2 + U * 40; i++){
@@ -109,6 +113,7 @@ export class Lari extends Phaser.Scene {
   }
 
   create(){
+    if (needBeachArt(this)) return;
     this.botOn = false;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);

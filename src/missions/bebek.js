@@ -1,5 +1,6 @@
 // Misi Mandikan Bebek: bebek-bebek kena lumpur. Ketuk bebek yang kotor, Mars menyemprotnya dengan air sampai bersih.
 // Melatih membidik sasaran yang bergerak. Bebek yang sudah bersih jangan disemprot (mulai tingkat 3).
+import { needBeachArt } from "../core/art4.js";
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
@@ -25,6 +26,7 @@ export class Bebek extends Phaser.Scene {
   constructor(){ super("bebek"); }
 
   create(){
+    if (needBeachArt(this)) return;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "bebek", TIERS, STEP);
