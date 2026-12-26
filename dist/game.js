@@ -5935,22 +5935,25 @@ const BUILD = {
     const pg = pad(scene, c, s, 0x4FC3F0);
     pg.fillStyle(0xFFE6A8, 1); pg.fillEllipse(0, -s * 0.01, s * 0.9, s * 0.29);
     // Sarang pasir dengan dua telur; seekor tukik merangkak bolak-balik sambil mengayuh siripnya.
-    const lw = Math.max(2, s * 0.016);
+    const lw = Math.max(2, s * 0.018);
     const g = scene.add.graphics();
-    g.fillStyle(0xE2BC78, 1); g.fillEllipse(-s * 0.12, -s * 0.3, s * 0.42, s * 0.14);
-    for (const [ex, ey] of [[-0.2, -0.36], [-0.05, -0.37]]){
-      g.fillStyle(LINE, 1); g.fillEllipse(ex * s, ey * s, s * 0.13 + lw * 2, s * 0.16 + lw * 2);
-      g.fillStyle(0xFFFBF0, 1); g.fillEllipse(ex * s, ey * s, s * 0.13, s * 0.16);
+    g.fillStyle(0xE2BC78, 1); g.fillEllipse(-s * 0.18, -s * 0.06, s * 0.44, s * 0.14);
+    for (const [ex, ey] of [[-0.27, -0.16], [-0.1, -0.17]]){
+      g.fillStyle(LINE, 1); g.fillEllipse(ex * s, ey * s, s * 0.16 + lw * 2, s * 0.2 + lw * 2);
+      g.fillStyle(0xFFFBF0, 1); g.fillEllipse(ex * s, ey * s, s * 0.16, s * 0.2);
+      g.fillStyle(0xffffff, 1); g.fillEllipse(ex * s - s * 0.03, ey * s - s * 0.04, s * 0.05, s * 0.035);
     }
     c.add(g);
-    const t = scene.add.container(s * 0.18, -s * 0.36);
+    const t = scene.add.container(s * 0.14, -s * 0.16);
     const tg = scene.add.graphics();
-    tg.fillStyle(0x5FBF7A, 1); tg.fillEllipse(-s * 0.08, -s * 0.03, s * 0.06, s * 0.1); tg.fillEllipse(s * 0.08, -s * 0.03, s * 0.06, s * 0.1);
-    tg.fillStyle(0x7ED18A, 1); tg.fillCircle(0, -s * 0.12, s * 0.05);
-    tg.fillStyle(LINE, 1); tg.fillCircle(-s * 0.018, -s * 0.13, s * 0.012); tg.fillCircle(s * 0.018, -s * 0.13, s * 0.012);
-    tg.fillStyle(LINE, 1); tg.fillEllipse(0, 0, s * 0.18 + lw * 2, s * 0.2 + lw * 2);
-    tg.fillStyle(0x3E8F5A, 1); tg.fillEllipse(0, 0, s * 0.18, s * 0.2);
-    tg.fillStyle(0x6CC28A, 1); tg.fillCircle(0, 0, s * 0.04);
+    tg.fillStyle(LINE, 1); for (const [fx, fy] of [[-0.11, -0.05], [0.11, -0.05], [-0.09, 0.08], [0.09, 0.08]]) tg.fillEllipse(fx * s, fy * s, s * 0.09 + lw, s * 0.13 + lw);
+    tg.fillStyle(0x5FBF7A, 1); for (const [fx, fy] of [[-0.11, -0.05], [0.11, -0.05], [-0.09, 0.08], [0.09, 0.08]]) tg.fillEllipse(fx * s, fy * s, s * 0.09, s * 0.13);
+    tg.fillStyle(LINE, 1); tg.fillCircle(0, -s * 0.15, s * 0.07 + lw);
+    tg.fillStyle(0x7ED18A, 1); tg.fillCircle(0, -s * 0.15, s * 0.07);
+    tg.fillStyle(LINE, 1); tg.fillCircle(-s * 0.025, -s * 0.16, s * 0.016); tg.fillCircle(s * 0.025, -s * 0.16, s * 0.016);
+    tg.fillStyle(LINE, 1); tg.fillEllipse(0, 0, s * 0.24 + lw * 2, s * 0.27 + lw * 2);
+    tg.fillStyle(0x3E8F5A, 1); tg.fillEllipse(0, 0, s * 0.24, s * 0.27);
+    tg.fillStyle(0x6CC28A, 1); tg.fillCircle(0, 0, s * 0.05); tg.fillCircle(0, -s * 0.08, s * 0.03); tg.fillCircle(0, s * 0.08, s * 0.03);
     t.add(tg); c.add(t);
     scene.tweens.add({ targets: t, x: s * 0.3, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     scene.tweens.add({ targets: t, angle: { from: -8, to: 8 }, duration: 200, yoyo: true, repeat: -1 });
