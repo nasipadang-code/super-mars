@@ -158,9 +158,11 @@ export class Penyu extends Phaser.Scene {
     g.fillStyle(0x4CB86B, 1); g.fillRoundedRect(-U * 6, -U * 12, U * 12, U * 12, U * 1.8);
     g.fillStyle(0x3E9B58, 1); for (const fx of [-3, 0, 3]) g.fillRoundedRect(fx * U - U * 0.6, -U * 10, U * 1.2, U * 8, U * 0.6);
     const lid = this.add.graphics();
-    lid.fillStyle(LINE, 1); lid.fillRoundedRect(-U * 7.5, -U * 1.4, U * 15, U * 2.8, U * 1.2);
-    lid.fillStyle(0x6CD08A, 1); lid.fillRoundedRect(-U * 7, -U, U * 14, U * 2, U);
-    lid.setPosition(0, -U * 12.5);
+    // Tutup berengsel di kiri: titik putarnya di ujung kiri, jadi terbuka seperti tutup tong sungguhan.
+    lid.fillStyle(LINE, 1); lid.fillRoundedRect(0, -U * 1.4, U * 15, U * 2.8, U * 1.2);
+    lid.fillStyle(0x6CD08A, 1); lid.fillRoundedRect(U * 0.5, -U, U * 14, U * 2, U);
+    lid.fillStyle(LINE, 1); lid.fillRoundedRect(U * 6, -U * 2.6, U * 3, U * 1.6, U * 0.6);
+    lid.setPosition(-U * 7.5, -U * 12.5);
     c.add([g, lid]); c.lid = lid; c.ty = y - U * 13;
     return c;
   }
@@ -178,10 +180,13 @@ export class Penyu extends Phaser.Scene {
       g.fillStyle(0xD9DEE8, 1); g.fillEllipse(s * 0.3, 0, s * 0.14, s * 0.36); g.strokeEllipse(s * 0.3, 0, s * 0.14, s * 0.36);
       g.fillStyle(0xffffff, 1); g.fillRect(-s * 0.2, -s * 0.05, s * 0.34, s * 0.1);
     } else {
-      g.fillStyle(0xF4F7FF, 0.95);
-      g.fillPoints([{ x: -s * 0.36, y: s * 0.2 }, { x: -s * 0.28, y: -s * 0.22 }, { x: -s * 0.12, y: -s * 0.1 }, { x: s * 0.06, y: -s * 0.26 }, { x: s * 0.2, y: -s * 0.08 }, { x: s * 0.38, y: s * 0.18 }], true);
-      g.strokePoints([{ x: -s * 0.36, y: s * 0.2 }, { x: -s * 0.28, y: -s * 0.22 }, { x: -s * 0.12, y: -s * 0.1 }, { x: s * 0.06, y: -s * 0.26 }, { x: s * 0.2, y: -s * 0.08 }, { x: s * 0.38, y: s * 0.18 }], true);
-      g.lineStyle(lw * 0.6, 0x9AA4B8, 1); g.lineBetween(-s * 0.1, s * 0.12, s * 0.16, s * 0.04);
+      // Kantong plastik kusut dengan dua pegangan.
+      g.lineStyle(lw, LINE, 1);
+      g.beginPath(); g.arc(-s * 0.12, -s * 0.16, s * 0.08, Math.PI, 0); g.strokePath();
+      g.beginPath(); g.arc(s * 0.12, -s * 0.16, s * 0.08, Math.PI, 0); g.strokePath();
+      const pts = [{ x: -s * 0.24, y: -s * 0.16 }, { x: s * 0.24, y: -s * 0.16 }, { x: s * 0.32, y: s * 0.16 }, { x: s * 0.18, y: s * 0.24 }, { x: 0, y: s * 0.19 }, { x: -s * 0.18, y: s * 0.25 }, { x: -s * 0.32, y: s * 0.16 }];
+      g.fillStyle(0xF4F7FF, 0.95); g.fillPoints(pts, true); g.strokePoints(pts, true);
+      g.lineStyle(lw * 0.6, 0x9AA4B8, 1); g.lineBetween(-s * 0.12, -s * 0.04, -s * 0.04, s * 0.12); g.lineBetween(s * 0.1, -s * 0.06, s * 0.14, s * 0.1);
     }
   }
 
@@ -283,7 +288,7 @@ export class Penyu extends Phaser.Scene {
     const { U } = unit(this);
     sfx.whoosh();
     const bx = this.bin.x, by = this.bin.ty;
-    this.tweens.add({ targets: this.bin.lid, angle: -35, y: this.bin.lid.y - U * 2, duration: 160, yoyo: true, hold: 450, delay: 250 });
+    this.tweens.add({ targets: this.bin.lid, angle: -40, duration: 160, yoyo: true, hold: 450, delay: 250 });
     this.tweens.add({ targets: c, x: bx, duration: 650, ease: "Sine.easeInOut" });
     this.tweens.add({ targets: c, y: { from: c.y, to: by }, duration: 650, ease: "Back.easeIn" });
     this.tweens.add({ targets: c, angle: c.angle + 540, scale: 0.45, duration: 650, onComplete: () => {
