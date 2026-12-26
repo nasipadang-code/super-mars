@@ -97,6 +97,8 @@ export function dropArt4(scene){
 // Game yang dibuka langsung di Pantai (tanpa lewat Home) memuat gambar pantai dulu, lalu mulai ulang layarnya.
 export function needBeachArt(scene){
   if (!inBeach(scene.game) || hasArt4(scene)) return false;
-  loadArt4(scene).then(() => { if (scene.sys.isActive()) scene.scene.restart(scene.sys.settings.data); });
+  // Selama memuat, update layar dimatikan (isi layar belum dibuat), lalu dikembalikan saat mulai ulang.
+  scene.update = () => {};
+  loadArt4(scene).then(() => { delete scene.update; if (scene.sys.isActive()) scene.scene.restart(scene.sys.settings.data); });
   return true;
 }
