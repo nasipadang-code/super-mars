@@ -25,6 +25,7 @@ import { Lari } from "./missions/lari.js";
 import { Labirin } from "./missions/labirin.js";
 import { Musik } from "./missions/musik.js";
 import { Makan } from "./missions/makan.js";
+import { Penyu } from "./missions/penyu.js";
 import { Panggung } from "./scenes/panggung.js";
 import { Bos } from "./scenes/bos.js";
 import { Sail } from "./scenes/sail.js";
@@ -69,7 +70,7 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   disableContextMenu: true,
   banner: false,
-  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Tiru, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Musik, Makan, Celebrate, Album, Panggung, Bos, Sail]
+  scene: [Boot, Title, City, Levels, Nyamuk, Bola, Balon, Bebek, Kereta, Terbang, Dapur, Tiru, Jejak, Gigi, Umpet, Warna, Gambar, Puzzle, Pola, Kartu, Lari, Labirin, Musik, Makan, Penyu, Celebrate, Album, Panggung, Bos, Sail]
 });
 
 let t = null;

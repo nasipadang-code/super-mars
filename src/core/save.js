@@ -6,7 +6,10 @@ import { cleanAlbum } from "./stickers.js";
 const KEY = "sm2";
 // Semua misi di Kota Jeruk. Urutan ini juga urutan rumah di kota.
 export const MISSIONS = ["nyamuk", "bola", "musik", "balon", "makan", "bebek", "kereta", "terbang", "dapur", "tiru", "jejak", "gigi", "umpet", "warna", "gambar", "puzzle", "pola", "kartu", "lari", "labirin"];
-const each = f => Object.fromEntries(MISSIONS.map(m => [m, f(m)]));
+// Permainan khas Dunia 2 Pantai Ceria: tidak ada di jalan Kota Jeruk, dibuka dari Home Pantai (lihat city.js).
+export const BEACH_MISSIONS = ["penyu"];
+export const ALL_MISSIONS = [...MISSIONS, ...BEACH_MISSIONS];
+const each = f => Object.fromEntries(ALL_MISSIONS.map(m => [m, f(m)]));
 export const DEFAULTS = () => ({
   v: 1,
   stars: 0,
@@ -35,7 +38,7 @@ export function sanitize(raw){
   if (!raw || typeof raw !== "object") return d;
   const n = x => (Number.isFinite(Number(x)) && Number(x) >= 0) ? Math.floor(Number(x)) : 0;
   d.stars = Math.min(n(raw.stars), 99999);
-  for (const m of MISSIONS){
+  for (const m of ALL_MISSIONS){
     if (raw.tiers) d.tiers[m] = clamp(raw.tiers[m]);
     if (raw.wins) d.wins[m] = n(raw.wins[m]);
     // Bintang terbaik per level. Simpanan lama tanpa level: buka level sesuai tingkat yang sudah dicapai.

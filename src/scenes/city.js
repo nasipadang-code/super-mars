@@ -5,7 +5,7 @@
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
 import { starJar } from "../core/starjar.js";
 import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text } from "../core/ui.js";
-import { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme } from "../core/audio.js";
+import { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme, waveSwell } from "../core/audio.js";
 import { world2Shown, currentWorld } from "../core/world.js";
 import { loadBeachThen, beachBroken, dropBeachExtras } from "../core/beachart.js";
 import { beachGround, palms, castleDecor, gulls, crabs, shellPop, boatButton } from "./beach.js";
@@ -224,6 +224,11 @@ export class City extends Phaser.Scene {
     }
     // Kapal Super: tidur sampai 50 bintang, lalu membawa anak berlayar ke dunia lain.
     if (w2) this.boat = boatButton(this, horizon, d, world, (x, y) => { this.entering = true; goTo(this, "sail", { to: beach ? 1 : 2 }, x, y); });
+    // Pantai Ceria: sarang penyu di pasir membuka permainan khas pantai, dan ombak berdesir pelan di latar.
+    if (beach){
+      this.nest = this.turtleNest(horizon, landscape, d);
+      this.time.addEvent({ delay: 5200, loop: true, startAt: 2500, callback: () => { if (!this.entering) waveSwell(); } });
+    }
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
     this.counter = starJar(this, U * 6, U * 9, U, d.stars);
@@ -598,6 +603,23 @@ export class City extends Phaser.Scene {
         mars.react("happy"); this.time.delayedCall(120, () => kid.jump(mh * 0.15, { face: "happy", quiet: true }));
       }
     });
+  }
+
+  // Sarang penyu: tempat bermain Antar Tukik ke Laut, hanya di Pantai Ceria (tidak ikut jalan Kota Jeruk).
+  turtleNest(horizon, landscape, d){
+    const { W, U } = unit(this);
+    const s = this.s * 0.85;
+    const x = W * (landscape ? 0.79 : 0.6), y = horizon + U * (landscape ? 15 : 14);
+    const c = landmark(this, "penyu", x, y, s).setDepth(10);
+    c.add(this.levelBadge(d.levels.penyu, s));
+    const z = this.add.zone(x, y - s * 0.3, s * 1.3, s * 1.1).setDepth(20).setInteractive({ useHandCursor: true });
+    z.on("pointerdown", () => {
+      if (this.entering || this.resting || this.walking) return;
+      this.entering = true; c.poke(); sfx.button();
+      speak("Antar Tukik ke Laut!");
+      goTo(this, "levels", { mission: "penyu" }, x, y - s * 0.3);
+    });
+    return c;
   }
 
   levelBadge(best, s){

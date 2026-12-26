@@ -280,10 +280,19 @@ const THEME_OF = {
   bebek: "alam", nyamuk: "alam", terbang: "alam", jejak: "alam", lari: "alam", umpet: "alam", balon: "alam",
   dapur: "rumah", gigi: "rumah", warna: "rumah", gambar: "rumah", kartu: "rumah", pola: "rumah", puzzle: "rumah",
   kereta: "jalan", bola: "jalan", labirin: "jalan", tiru: "jalan",
-  bos: "bos", celebrate: "pesta", musik: null, makan: "alam", sail: "pantai"
+  bos: "bos", celebrate: "pesta", musik: null, makan: "alam", sail: "pantai", penyu: "pantai"
 };
 // Di Pantai Ceria, layar menu (kota, peta level) memakai lagu pantai.
 let worldTheme = null;
+// Ombak berdesir pelan untuk Home Pantai: derau yang naik lalu surut, di jalur musik (ikut mati bila musik dimatikan).
+export function waveSwell(){
+  if (!ctx || !state.music || !noiseBuf) return;
+  const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noiseBuf; s.loop = true; f.type = "lowpass";
+  f.frequency.setValueAtTime(280, t); f.frequency.linearRampToValueAtTime(1000, t + 1.4); f.frequency.linearRampToValueAtTime(240, t + 3.6);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+  s.connect(f); f.connect(g); g.connect(musicBus); s.start(t, Math.random() * 0.5); s.stop(t + 3.7);
+}
 export function setWorldTheme(n){ worldTheme = n === 2 ? "pantai" : null; }
 let theme = THEMES.kota, nextTheme = null, eighth = 60 / 100 / 2, silentHere = false;
 let layer = 2, layerUntil = 0;

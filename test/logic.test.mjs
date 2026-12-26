@@ -30,7 +30,10 @@ assert.equal(unlockedDecor(0), 0); assert.equal(unlockedDecor(12), 2); assert.eq
 const old = sanitize({ stars: 7, tiers: { nyamuk: 3, bola: 2 }, wins: { nyamuk: 4 } });
 assert.equal(old.tiers.nyamuk, 3); assert.equal(old.tiers.balon, 1); assert.equal(old.tiers.jejak, 1);
 assert.equal(old.wins.bebek, 0); assert.deepEqual(old.track.dapur, { wins: 0, fails: 0 });
-assert.equal(Object.keys(DEFAULTS().tiers).length, MISSIONS.length);
+// Ditambah satu permainan khas Pantai (penyu) yang tidak ada di jalan Kota Jeruk.
+assert.equal(Object.keys(DEFAULTS().tiers).length, MISSIONS.length + 1);
+assert.equal(MISSIONS.includes("penyu"), false);
+assert.equal(sanitize({ levels: { penyu: [3, 2, 0, 0, 0, 0, 0, 0, 0, 0] } }).levels.penyu[1], 2);
 
 // Level per permainan
 assert.equal(LEVELS, 10);
