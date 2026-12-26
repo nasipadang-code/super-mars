@@ -17292,7 +17292,8 @@ class Penyu extends Phaser.Scene {
       for (let j = 0; j < cnt; j++){
         const y = cnt === 1 ? (top + bot) / 2 + (l % 2 ? U * 4 : -U * 4) : top + (bot - top) * (j + 0.5) / cnt;
         const k = TRASH[(l + j * 2) % TRASH.length];
-        const c = this.add.container(this.lanes[l] + (Math.random() - 0.5) * U * 2, y).setDepth(9);
+        // Di atas tukik (kedalaman 12) supaya ketukan pada sampah tetap kena walau area sentuh tukik lebar.
+        const c = this.add.container(this.lanes[l] + (Math.random() - 0.5) * U * 2, y).setDepth(13);
         const g = this.add.graphics(); this.drawTrash(g, k, this.ts * 1.5); c.add(g);
         c.setAngle((Math.random() - 0.5) * 30);
         c.setSize(this.ts * 1.8, this.ts * 1.4).setInteractive({ useHandCursor: true });
