@@ -441,7 +441,7 @@ export class Album extends Phaser.Scene {
     const { W } = unit(this);
     const n = Math.min(this.count, 6);
     for (let k = 0; k < n; k++) this.time.delayedCall(400 + k * 500, () => {
-      const c = this.place(this.count - 1 - k, W * (0.12 + 0.13 * k), this.trayTop * (0.3 + 0.35 * (k % 2)), 1, (k % 2 ? 8 : -8));
+      const c = this.place(this.ids[this.count - 1 - k], W * (0.12 + 0.13 * k), this.trayTop * (0.3 + 0.35 * (k % 2)), 1, (k % 2 ? 8 : -8));
       this.cheer(c); this.saveAlbum();
     });
     for (let k = 0; k < n; k++) this.time.delayedCall(400 + n * 500 + k * 900, () => { const c = this.placed[this.placed.length - n + k]; c && this.play(c); });
