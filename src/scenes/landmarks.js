@@ -618,7 +618,9 @@ const BUILD = {
     return { poke(){ sfx.meow(); feed(); } };
   },
   penyu(scene, c, s){
-    pad(scene, c, s, 0x4FC3F0);
+    // Pulau pasir (bukan rumput) dengan pinggir biru laut.
+    const pg = pad(scene, c, s, 0x4FC3F0);
+    pg.fillStyle(0xFFE6A8, 1); pg.fillEllipse(0, -s * 0.01, s * 0.9, s * 0.29);
     // Sarang pasir dengan dua telur; seekor tukik merangkak bolak-balik sambil mengayuh siripnya.
     const lw = Math.max(2, s * 0.016);
     const g = scene.add.graphics();

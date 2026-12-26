@@ -608,9 +608,11 @@ export class City extends Phaser.Scene {
   // Sarang penyu: tempat bermain Antar Tukik ke Laut, hanya di Pantai Ceria (tidak ikut jalan Kota Jeruk).
   turtleNest(horizon, landscape, d){
     const { W, U } = unit(this);
-    const s = this.s * 0.85;
-    const x = W * (landscape ? 0.79 : 0.6), y = horizon + U * (landscape ? 15 : 14);
+    const s = this.s * 1.25;
+    const x = W * (landscape ? 0.76 : 0.6), y = horizon + U * (landscape ? 17 : 15);
     const c = landmark(this, "penyu", x, y, s).setDepth(10);
+    // Berdenyut pelan supaya anak melihat ada tempat bermain baru di pantai.
+    this.tweens.add({ targets: c, scaleX: 1.05, scaleY: 0.96, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     c.add(this.levelBadge(d.levels.penyu, s));
     const z = this.add.zone(x, y - s * 0.3, s * 1.3, s * 1.1).setDepth(20).setInteractive({ useHandCursor: true });
     z.on("pointerdown", () => {
