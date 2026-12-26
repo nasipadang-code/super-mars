@@ -60,7 +60,7 @@ export function talker(scene, gap = 4500){
 export function endRound(scene, mission, stars, result, info = {}, delay = 1600){
   const r = finishRound(scene.game, mission, stars, result);
   if (r.newDecor) scene.game.registry.set("newDecor", true);
-  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, newSticker: r.newSticker, ...info }));
+  scene.time.delayedCall(delay, () => goTo(scene, "celebrate", { mission, stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, newSticker: r.newSticker, newStickers: r.newStickers, ...info }));
   return r;
 }
 

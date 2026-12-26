@@ -1,7 +1,6 @@
 // Gambar Dunia 2 Pantai Ceria: Kapal Super (bangun dan tidur), pohon kelapa, kepiting, kerang, camar, istana pasir.
-// Digambar sendiri dalam SVG. Dimuat hanya saat Dunia 2 boleh tampil, lalu dibuang saat layar ditutup,
-// supaya anggaran memori gambar (sekitar 41 MB) tidak bertambah.
-import { inBeach } from "./world.js";
+// Digambar sendiri dalam SVG. Dimuat hanya saat Dunia 2 boleh tampil (lihat beachart.js); saat anak kembali ke
+// Kota Jeruk semua dibuang kecuali Kapal Super, supaya anggaran memori gambar (sekitar 41 MB) tidak bertambah.
 const L = "#2B2350";
 const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 const eye = (x, y, r = 7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${L}" stroke-width="3"/><circle cx="${x + 1}" cy="${y + 1}" r="${r * 0.55}" fill="${L}"/><circle cx="${x + 2}" cy="${y - 1}" r="${r * 0.2}" fill="#fff"/>`;
@@ -71,9 +70,9 @@ export const ART4_KEYS = Object.keys(ART4);
 export const art4Svg = key => ART4[key] && ART4[key].svg;
 
 export const hasArt4 = scene => ART4_KEYS.every(k => scene.textures.exists(k));
-export function loadArt4(scene){
+export function loadArt4(scene, keys = ART4_KEYS){
   const tx = scene.textures, scale = scene.game.registry.get("artScale") || 1.5;
-  return Promise.all(ART4_KEYS.map(key => new Promise(resolve => {
+  return Promise.all(keys.map(key => new Promise(resolve => {
     if (tx.exists(key)) return resolve();
     const a = ART4[key], img = new Image();
     img.onload = () => {
@@ -89,16 +88,4 @@ export function loadArt4(scene){
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(a.svg);
   })));
 }
-export function dropArt4(scene){
-  const tx = scene.textures;
-  for (const key of ART4_KEYS) if (tx.exists(key)) tx.remove(key);
-}
 
-// Game yang dibuka langsung di Pantai (tanpa lewat Home) memuat gambar pantai dulu, lalu mulai ulang layarnya.
-export function needBeachArt(scene){
-  if (!inBeach(scene.game) || hasArt4(scene)) return false;
-  // Selama memuat, update layar dimatikan (isi layar belum dibuat), lalu dikembalikan saat mulai ulang.
-  scene.update = () => {};
-  loadArt4(scene).then(() => { delete scene.update; if (scene.sys.isActive()) scene.scene.restart(scene.sys.settings.data); });
-  return true;
-}

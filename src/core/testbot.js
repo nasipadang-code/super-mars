@@ -43,7 +43,7 @@ export function setup(game){
     if (k === "nyamuk") botNyamuk(s);
     if (k === "bola") botBola(s);
     if (typeof s.ujiBot === "function") s.ujiBot();
-    if (k === "celebrate" && UJI !== "qa" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => params.get("ulang") === "1" ? s.go(s.info.mission) : params.get("kepeta") === "1" ? s.go("levels", { mission: s.info.mission }) : s.go("city"), s.info.newSticker >= 0 ? 6500 : 3500); }
+    if (k === "celebrate" && UJI !== "qa" && s.__botNext !== s.info){ s.__botNext = s.info; setTimeout(() => params.get("ulang") === "1" ? s.go(s.info.mission) : params.get("kepeta") === "1" ? s.go("levels", { mission: s.info.mission }) : s.go("city"), s.info.newSticker >= 0 ? 6500 + Math.max(0, (s.info.newStickers || []).length - 1) * 2200 : 3500); }
   }, 700);
 }
 

@@ -4,7 +4,7 @@
 // Tidak ada kalah: Mars yang tersandung hanya terguling lucu lalu lari lagi; bintang dihitung dari tabrakan.
 // Pertama kali main, waktu melambat di depan rintangan dan tangan menunjukkan kapan mengetuk.
 import { inBeach } from "../core/world.js";
-import { needBeachArt } from "../core/art4.js";
+import { loadBeachThen } from "../core/beachart.js";
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
 import { sfx, retro, retroReady, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
@@ -113,7 +113,7 @@ export class Lari extends Phaser.Scene {
   }
 
   create(){
-    if (needBeachArt(this)) return;
+    if (inBeach(this.game) && loadBeachThen(this, "beach", this.sys.settings.data)) return;
     this.botOn = false;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);

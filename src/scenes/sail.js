@@ -6,7 +6,7 @@ import { rig, wipeIn, goTo } from "../core/anim.js";
 import { data, saveNow } from "../core/progress.js";
 import { isKidHero } from "../core/hero.js";
 import { isLite } from "../core/party.js";
-import { hasArt4, loadArt4 } from "../core/art4.js";
+import { loadBeachThen, beachBroken } from "../core/beachart.js";
 
 export class Sail extends Phaser.Scene {
   constructor(){ super("sail"); }
@@ -15,7 +15,9 @@ export class Sail extends Phaser.Scene {
     this.to = info && info.to === 1 ? 1 : 2;
     this.arrived = false;
     sky(this, this.to === 2 ? 0x7FD8F0 : 0x9FE0FF, 0xFFF4D6);
-    if (!hasArt4(this)){ loadArt4(this).then(() => this.scene.isActive() && this.scene.restart(info)); return; }
+    if (loadBeachThen(this, "beach", info)) return;
+    // Gambar pantai gagal dimuat: tidak berlayar, kembali ke Kota Jeruk.
+    if (beachBroken(this.game)){ this.game.registry.set("world", 1); this.scene.start("city"); return; }
     wipeIn(this);
     const d = data(this.game);
     const dur = (d.trips || 0) === 0 ? 4000 : 1800;

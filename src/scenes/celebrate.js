@@ -7,7 +7,8 @@ import { data } from "../core/progress.js";
 import { rig, goTo, wipeIn, sparkle } from "../core/anim.js";
 import { praise } from "../core/missions.js";
 import { firework } from "../core/juice.js";
-import { stickerAt } from "../core/stickers.js";
+import { stickerAt, isBeachSticker } from "../core/stickers.js";
+import { loadBeachThen } from "../core/beachart.js";
 import { sunburst, bloom } from "../core/party.js";
 
 export class Celebrate extends Phaser.Scene {
@@ -19,6 +20,8 @@ export class Celebrate extends Phaser.Scene {
     this.leaving = false;
     const { W, H, U, landscape } = unit(this);
     const info = this.info, d = data(this.game);
+    // Stiker Pantai butuh gambar pantai; biasanya sudah dimuat Home Pantai, ini cadangan bila belum.
+    if ((info.newStickers || [info.newSticker]).some(i => i >= 0 && isBeachSticker(i)) && loadBeachThen(this, "full", info)){ sky(this, 0xFFE7B0, 0xFFF8EC); return; }
     wipeIn(this);
     sky(this, 0xFFE7B0, 0xFFF8EC);
     // Sinar matahari berputar di belakang Mars.
@@ -123,7 +126,8 @@ export class Celebrate extends Phaser.Scene {
 
     // Tombol: level berikutnya (besar, bila ada), main lagi, dan kembali ke peta level.
     // Ada stiker baru: tombol muncul setelah stiker selesai ditunjukkan, supaya hadiahnya tidak terlewat.
-    const hasSticker = info.newSticker >= 0 && !!stickerAt(info.newSticker) && this.textures.exists(stickerAt(info.newSticker).k);
+    const list = (info.newStickers || (info.newSticker >= 0 ? [info.newSticker] : [])).filter(i => !!stickerAt(i) && this.textures.exists(stickerAt(i).k));
+    const hasSticker = list.length > 0, extra = Math.max(0, list.length - 1) * 2200;
     this.showButtons = () => {
       if (this.buttonsShown) return; this.buttonsShown = true;
       const by = landscape ? H * 0.72 : H * 0.36;
@@ -139,12 +143,12 @@ export class Celebrate extends Phaser.Scene {
       this.time.delayedCall(4500, () => { if (!this.leaving && btns[0].active) hintHand(this, U).setPosition(btns[0].x + U * 4, btns[0].y + U * 3).setDepth(90); });
     };
     this.buttonsShown = false;
-    this.showButtonsEv = this.time.delayedCall(hasSticker ? 3700 : 1700, () => this.showButtons());
+    this.showButtonsEv = this.time.delayedCall(hasSticker ? 3700 + extra : 1700, () => this.showButtons());
 
     // Stiker baru (level ini baru pertama kali lulus): muncul besar di tengah, berputar, lalu terbang ke album.
-    if (hasSticker) this.time.delayedCall(1600, () => this.newSticker(info.newSticker));
+    list.forEach((i, n) => this.time.delayedCall(1600 + n * 2200, () => this.newSticker(i)));
     // Sudah sekitar 25 menit bermain: setelah perayaan selesai, Super L mengajak istirahat sebentar (lihat core/rest.js).
-    if (restDue(this.game)) this.time.delayedCall(hasSticker ? 5200 : 3200, () => { if (restDue(this.game)) restBreak(this); });
+    if (restDue(this.game)) this.time.delayedCall(hasSticker ? 5200 + extra : 3200, () => { if (restDue(this.game)) restBreak(this); });
 
     onResize(this, () => this.go("levels", { mission: info.mission }));
   }

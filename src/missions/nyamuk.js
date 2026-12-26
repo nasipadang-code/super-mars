@@ -295,7 +295,7 @@ export class Nyamuk extends Phaser.Scene {
     this.time.delayedCall(850, () => this.mars.jump(U * 10, { face: "happy", back: false }));
     if (gaveUp) speak("Nyamuknya pulang semua! Kamu sudah berani mencoba.");
     this.time.delayedCall(gaveUp ? 1800 : 1700, () => goTo(this, "celebrate", {
-      mission: "nyamuk", stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, newSticker: r.newSticker, count: this.swatted, gaveUp
+      mission: "nyamuk", stars, changed: r.changed, level: r.level, unlocked: r.unlocked, passed: r.passed, newSticker: r.newSticker, newStickers: r.newStickers, count: this.swatted, gaveUp
     }));
   }
 

@@ -88,7 +88,3 @@ export function loadArt5(scene){
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(a.svg);
   })));
 }
-export function dropArt5(scene){
-  const tx = scene.textures;
-  for (const key of ART5_KEYS) if (tx.exists(key)) tx.remove(key);
-}

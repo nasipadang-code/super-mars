@@ -10,7 +10,8 @@ import { heroType, heroShort } from "../core/hero.js";
 import { rig, wipeIn, goTo, ring, breathe, grass, drifting, bird } from "../core/anim.js";
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 import { loadArt3, dropArt3 } from "../core/art3.js";
-import { hasArt4, loadArt4 } from "../core/art4.js";
+import { loadArt4 } from "../core/art4.js";
+import { beachReady } from "../core/beachart.js";
 import { loadArt5 } from "../core/art5.js";
 import { inBeach } from "../core/world.js";
 import { ANIMALS_PANTAI, FOODS_PANTAI } from "../core/pantai.js";
@@ -56,7 +57,7 @@ export class Makan extends Phaser.Scene {
     // Gambar hewan dimuat saat permainan dibuka (sekejap), supaya tidak memakan memori di layar lain.
     this.beach = inBeach(this.game);
     this.AN = this.beach ? ANIMALS_PANTAI : ANIMALS;
-    const need = !this.textures.exists("m_ikan") || (this.beach && !(hasArt4(this) && this.textures.exists("h_duyung")));
+    const need = !this.textures.exists("m_ikan") || (this.beach && !beachReady(this, "full"));
     if (need){
       const { W, H, U } = unit(this);
       sky(this, 0x9FE3FF, 0xE8FAFF);
@@ -64,7 +65,12 @@ export class Makan extends Phaser.Scene {
       this.tweens.add({ targets: t, scale: 1.2, duration: 300, yoyo: true, repeat: -1 });
       const loads = [loadArt3(this)];
       if (this.beach) loads.push(loadArt4(this), loadArt5(this));
-      Promise.all(loads).then(() => { if (this.sys.isActive()) { t.destroy(); this.build(); } });
+      Promise.all(loads).then(() => {
+        if (!this.sys.isActive()) return;
+        // Gambar laut gagal dimuat: Pantai dimatikan untuk sesi ini dan game dibuka ulang versi Kota Jeruk.
+        if (this.beach && !beachReady(this, "full")){ this.game.registry.set("beachArtBroken", true); this.scene.restart(this.sys.settings.data); return; }
+        t.destroy(); this.build();
+      });
       return;
     }
     this.build();

@@ -1,6 +1,6 @@
 // Misi Terbang Super Mars: Mars terbang di langit Kota Jeruk. Ketuk atau seret ke atas dan ke bawah,
 // Mars terbang ke sana untuk mengambil jeruk. Mulai tingkat 3 ada awan petir cemberut yang perlu dihindari.
-import { needBeachArt } from "../core/art4.js";
+import { loadBeachThen } from "../core/beachart.js";
 import { inBeach } from "../core/world.js";
 import { beachTown, seaBand } from "../scenes/beach.js";
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
@@ -25,7 +25,7 @@ export class Terbang extends Phaser.Scene {
   constructor(){ super("terbang"); }
 
   create(){
-    if (needBeachArt(this)) return;
+    if (inBeach(this.game) && loadBeachThen(this, "beach", this.sys.settings.data)) return;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "terbang", TIERS, STEP);

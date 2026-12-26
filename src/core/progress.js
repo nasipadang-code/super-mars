@@ -37,7 +37,9 @@ export function finishRound(game, mission, stars, result){
   save(d);
   const cityNew = stickerCount(d.levels) > stickersBefore ? stickersBefore : -1;
   return { level: L, unlocked, changed: unlocked ? 1 : 0, stars, passed: res !== "fail", newDecor: unlockedDecor(d.stars) > before,
-    newSticker: cityNew >= 0 ? cityNew : beachNew >= 0 ? BEACH_BASE + beachNew : -1 };
+    newSticker: cityNew >= 0 ? cityNew : beachNew >= 0 ? BEACH_BASE + beachNew : -1,
+    // Satu ronde bisa memberi stiker Kota dan stiker Pantai sekaligus: perayaan menunjukkan keduanya berurutan.
+    newStickers: [cityNew, beachNew >= 0 ? BEACH_BASE + beachNew : -1].filter(i => i >= 0) };
 }
 
 // Level yang sedang dimainkan: yang dipilih di peta level, atau level terbaru yang terbuka.

@@ -6,8 +6,7 @@ import { sfx, speak, pick } from "../core/audio.js";
 import { data, saveNow } from "../core/progress.js";
 import { rig, goTo, wipeIn, breathe, sway, drifting, grass, dust } from "../core/anim.js";
 import { MAX_PLACED, stickerAt, ownedStickers, isBeachSticker } from "../core/stickers.js";
-import { hasArt4, loadArt4 } from "../core/art4.js";
-import { loadArt5 } from "../core/art5.js";
+import { loadBeachThen, beachBroken } from "../core/beachart.js";
 import { lively } from "../core/cheer.js";
 import { bunting, twinkles, PARTY } from "../core/party.js";
 import { params } from "../core/testbot.js";
@@ -19,11 +18,9 @@ export class Album extends Phaser.Scene {
     const d = data(this.game);
     // Stiker Pantai memakai gambar Dunia 2: dimuat dulu bila belum ada, lalu layar dibuka ulang.
     this.ids = ownedStickers(d.levels, d.beach);
-    if (this.ids.some(isBeachSticker) && !(hasArt4(this) && this.textures.exists("h_duyung"))){
-      sky(this, COLOR.biruMuda, 0xFFF4E0);
-      Promise.all([loadArt4(this), loadArt5(this)]).then(() => this.scene.isActive() && this.scene.restart());
-      return;
-    }
+    if (this.ids.some(isBeachSticker) && loadBeachThen(this, "full")){ sky(this, COLOR.biruMuda, 0xFFF4E0); return; }
+    // Gambar pantai gagal dimuat: stiker Pantai disembunyikan dulu (tetap tersimpan), album Kota Jeruk tetap jalan.
+    if (beachBroken(this.game)) this.ids = this.ids.filter(i => !isBeachSticker(i));
     wipeIn(this);
     this.drag = null; this.placed = []; this.page = 0; this.__botStarted = false;
     this.count = this.ids.length;

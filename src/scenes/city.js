@@ -7,8 +7,7 @@ import { starJar } from "../core/starjar.js";
 import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text } from "../core/ui.js";
 import { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme } from "../core/audio.js";
 import { world2Shown, currentWorld } from "../core/world.js";
-import { hasArt4, loadArt4 } from "../core/art4.js";
-import { loadArt5 } from "../core/art5.js";
+import { loadBeachThen, beachBroken, dropBeachExtras } from "../core/beachart.js";
 import { beachGround, palms, castleDecor, gulls, crabs, shellPop, boatButton } from "./beach.js";
 import { data, saveNow } from "../core/progress.js";
 import { DECOR, unlockedDecor, reset, MISSIONS } from "../core/save.js";
@@ -59,8 +58,13 @@ export class City extends Phaser.Scene {
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     // Dunia 2 (Pantai Ceria): gambar pantai dimuat dulu bila belum ada, lalu layar dibuka ulang.
-    if (world2Shown() && !(hasArt4(this) && this.textures.exists("h_duyung"))){ sky(this, COLOR.biruMuda, 0xFFF4E0); Promise.all([loadArt4(this), loadArt5(this)]).then(() => this.scene.isActive() && this.scene.restart()); return; }
+    // Kota Jeruk cukup memuat Kapal Super; Home Pantai memuat semua gambar pantai. Bila gambar gagal dimuat,
+    // beachBroken membuat anak tetap di Kota Jeruk tanpa kapal.
     const world = this.world = currentWorld(this.game, d);
+    this.game.registry.set("world", world);
+    const w2 = world2Shown() && !beachBroken(this.game);
+    if (w2 && loadBeachThen(this, world === 2 ? "full" : "boat")){ sky(this, COLOR.biruMuda, 0xFFF4E0); return; }
+    if (world === 1) dropBeachExtras(this);
     this.game.registry.set("curWorld", world);
     setWorldTheme(world);
     const beach = world === 2;
@@ -106,7 +110,7 @@ export class City extends Phaser.Scene {
     this.game.registry.set("newDecor", false);
     for (let i = 0; i < DECOR.length; i++){
       // Kapal Super di kanan cakrawala: hiasan digeser supaya tidak tertutup kapal.
-      const x = W * (0.06 + i * ((world2Shown() ? 0.7 : 0.88) / (DECOR.length - 1))), y = horizon + U * 2;
+      const x = W * (0.06 + i * ((w2 ? 0.7 : 0.88) / (DECOR.length - 1))), y = horizon + U * 2;
       const isNew = fresh && i === open - 1;
       const obj = beach ? castleDecor(this, i, x, y, i < open) : i < open ? this.decor(i, x, y, U) : this.crane(x, y, U);
       if (isNew){ obj.setScale(0.01); this.time.delayedCall(700, () => {
@@ -219,7 +223,7 @@ export class City extends Phaser.Scene {
       leaves(this, U, { max: 4, every: 2400, bottom: H - U * 6 });
     }
     // Kapal Super: tidur sampai 50 bintang, lalu membawa anak berlayar ke dunia lain.
-    if (world2Shown()) this.boat = boatButton(this, horizon, d, world, (x, y) => { this.entering = true; goTo(this, "sail", { to: beach ? 1 : 2 }, x, y); });
+    if (w2) this.boat = boatButton(this, horizon, d, world, (x, y) => { this.entering = true; goTo(this, "sail", { to: beach ? 1 : 2 }, x, y); });
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
     this.counter = starJar(this, U * 6, U * 9, U, d.stars);

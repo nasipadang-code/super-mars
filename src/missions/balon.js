@@ -1,6 +1,6 @@
 // Misi Balon Lepas: balon pesta terbang ke langit. Ketuk balon yang diminta supaya kembali ke tangan Super L.
 // Mengajarkan warna (tingkat 1-3) dan urutan angka (tingkat 4-5). Balon yang salah hanya menggeleng lucu.
-import { needBeachArt } from "../core/art4.js";
+import { loadBeachThen } from "../core/beachart.js";
 import { inBeach } from "../core/world.js";
 import { seaBand } from "../scenes/beach.js";
 import { unit, sky, fit, text, COLOR, burst, hintHand, onResize } from "../core/ui.js";
@@ -27,7 +27,7 @@ export class Balon extends Phaser.Scene {
   constructor(){ super("balon"); }
 
   create(){
-    if (needBeachArt(this)) return;
+    if (inBeach(this.game) && loadBeachThen(this, "beach", this.sys.settings.data)) return;
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     setupLevel(this, "balon", TIERS, STEP);

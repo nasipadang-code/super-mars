@@ -19,7 +19,7 @@ export const world2Shown = () => WORLD2_LIVE || flag === "1" || flag === "2";
 export const world2Open = d => world2Shown() && (flag === "2" || d.stars >= WORLD2_STARS);
 export const boatProgress = d => Math.min(1, d.stars / WORLD2_STARS);
 export function currentWorld(game, d){
-  if (!world2Open(d)) return 1;
+  if (!world2Open(d) || game.registry.get("beachArtBroken")) return 1;
   const r = game.registry.get("world");
   if (r === 1 || r === 2) return r;
   if (flag === "2" && !game.registry.get("worldSet")){ game.registry.set("worldSet", true); return 2; }
@@ -28,7 +28,7 @@ export function currentWorld(game, d){
 // Sedang di Pantai Ceria? (City mencatat dunia yang tampil di registry "curWorld".)
 // Uji: misi yang dibuka langsung dengan ?uji=<misi>&dunia=2 juga dianggap di pantai.
 export function inBeach(game){
-  if (!world2Shown()) return false;
+  if (!world2Shown() || game.registry.get("beachArtBroken")) return false;
   const cw = game.registry.get("curWorld");
   return cw === 2 || (cw === undefined && flag === "2");
 }
