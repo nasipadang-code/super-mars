@@ -157,23 +157,76 @@ for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle
   const fn = sfx[k];
   sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
 }
-// Paling banyak sekitar 4 lapis efek berbunyi bersamaan, supaya tidak riuh dan ringan di HP.
-// Efek kecil yang sering berulang (gores, centang) hanya menempati sebentar dan dilewati lebih dulu bila sudah penuh.
+// ---------- batas lapis suara ----------
+// Semua bunyi (efek, efek retro, nada alat musik) berbagi SATU kolam: paling banyak MAX_VOICES berbunyi bersamaan
+// (catatan Rendi: maks ~4), supaya tidak riuh dan ringan di HP. Tiap bunyi lewat GainNode-nya sendiri, jadi bila kolam
+// penuh, bunyi tertua diredam cepat (efek penting seperti "good" tidak diredam oleh efek biasa).
+// Panjang tiap bunyi diukur dari jadwal start/stop node-nya sendiri, bukan ditebak.
+// Suara hewan yang sama tidak dimulai ulang selama masih berbunyi (anak mengetuk sapi berkali-kali = satu "moo").
+export const MAX_VOICES = 4;
 const LOW = new Set(["trace", "stretch", "tick", "scribble", "chug", "tap", "chirp", "chomp"]);
 const BIG = new Set(["good", "star", "cheer", "ding", "snap", "yum"]);
-const live = [];
-function room(low){
-  const t = ctx.currentTime;
-  for (let i = live.length - 1; i >= 0; i--) if (live[i] < t) live.splice(i, 1);
-  return live.length < (low ? 3 : 4);
+const SOLO = new Set(["moo", "woof", "cluck", "monkey", "bunny", "meow", "quack", "giggle", "eek"]);
+const voices = [];
+let capturing = false, capEnd = 0;
+let hooked = false;
+function hookNodes(){
+  if (hooked) return; hooked = true;
+  const protos = [typeof AudioScheduledSourceNode !== "undefined" ? AudioScheduledSourceNode.prototype : null,
+    typeof OscillatorNode !== "undefined" ? OscillatorNode.prototype : null,
+    typeof AudioBufferSourceNode !== "undefined" ? AudioBufferSourceNode.prototype : null].filter(Boolean);
+  for (const P of protos){
+    if (Object.prototype.hasOwnProperty.call(P, "__smHook")) continue;
+    const st = P.start, sp = P.stop;
+    if (!st || !sp) continue;
+    Object.defineProperty(P, "__smHook", { value: true });
+    P.start = function(when, off, dur){
+      if (capturing && this.buffer && !this.loop){
+        const rate = this.playbackRate ? this.playbackRate.value || 1 : 1;
+        capEnd = Math.max(capEnd, (when || ctx.currentTime) + (dur || (this.buffer.duration - (off || 0))) / rate);
+      }
+      return st.apply(this, arguments);
+    };
+    P.stop = function(when){ if (capturing) capEnd = Math.max(capEnd, when || ctx.currentTime); return sp.apply(this, arguments); };
+  }
 }
+function prune(t){ for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end <= t) voices.splice(i, 1); }
+function hush1(v, t){
+  try { v.out.gain.cancelScheduledValues(t); v.out.gain.setValueAtTime(v.out.gain.value, t); v.out.gain.setTargetAtTime(0.0001, t, 0.012); } catch (e) {}
+  v.end = t;
+}
+// Minta satu tempat di kolam. null = tidak ada tempat (bunyi dilewati).
+function claim(name, opts = {}){
+  const t = ctx.currentTime;
+  prune(t);
+  if (SOLO.has(name) && voices.some(v => v.name === name)) return null;
+  if (voices.length >= MAX_VOICES){
+    if (opts.low) return null;
+    const k = voices.findIndex(v => opts.big || !v.big);
+    if (k < 0) return null;
+    hush1(voices.splice(k, 1)[0], t);
+  }
+  const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
+  const v = { out, end: t + 0.4, name, big: !!opts.big };
+  voices.push(v);
+  return v;
+}
+// Jalankan pembuat bunyi dengan keluaran ke tempatnya sendiri, lalu catat kapan bunyinya selesai.
+function playIn(v, fn){
+  hookNodes();
+  const saved = sfxBus, t = ctx.currentTime, wasCap = capturing, wasEnd = capEnd;
+  sfxBus = v.out; capturing = true; capEnd = 0;
+  try { fn(); } finally { sfxBus = saved; }
+  v.end = capEnd > t ? capEnd : t + 0.4;
+  capturing = wasCap; capEnd = Math.max(wasEnd, wasCap ? v.end : 0);
+}
+export const voicesNow = () => { if (!ctx) return 0; prune(ctx.currentTime); return voices.length; };
 for (const k of Object.keys(sfx)){
   const fn = sfx[k], low = LOW.has(k), big = BIG.has(k);
   sfx[k] = (...a) => {
     if (!ok()) return;
-    if (!room(low) && !(big && live.length < 6)) return;
-    live.push(ctx.currentTime + (low ? 0.08 : 0.3));
-    fn(...a);
+    const v = claim(k, { low, big });
+    if (v) playIn(v, () => fn(...a));
   };
 }
 
@@ -198,10 +251,13 @@ export function retro(name, opts = {}){
   if (!ok()) return;
   const b = retroBuf[name];
   if (!b){ if (opts.fallback) opts.fallback(); return; }
+  const v = claim("retro:" + name, { low: name === "langkah" || name === "ketuk" });
+  if (!v) return;
   const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + (opts.when || 0);
   s.buffer = b; s.playbackRate.value = opts.rate || 1;
   g.gain.value = 0.5 * (opts.vol == null ? 1 : opts.vol);
-  s.connect(g); g.connect(sfxBus); s.start(t);
+  s.connect(g); g.connect(v.out); s.start(t);
+  v.end = t + b.duration / (opts.rate || 1);
 }
 export const retroReady = () => `${Object.keys(retroBuf).length}/${RETRO.length}${ctx ? "" : " mati"}${state.sfx ? "" : " bisu"}`;
 
@@ -354,6 +410,8 @@ export function speak(text, opts = {}){
     speechSynthesis.speak(u);
   } catch (e) {}
 }
+// Narator sedang bicara? (nama makanan dsb. dilewati daripada antre dan terdengar terlambat)
+export function isSpeaking(){ try { return !!("speechSynthesis" in window && (speechSynthesis.speaking || speechSynthesis.pending)); } catch (e) { return false; } }
 export function hush(){ try { speechSynthesis.cancel(); } catch (e) {} duck(false); }
 
 // Menyebut angka 1 sampai 10, dengan pilihan ikut diucapkan dalam bahasa Inggris.
@@ -371,17 +429,14 @@ export function pick(list){ return list[Math.floor(Math.random() * list.length)]
 
 // ---------- alat musik untuk game Musik Super L ----------
 // Satu nada (nomor MIDI). Paling banyak 4 nada berbunyi bersamaan: nada tertua dipotong halus, jadi ketukan cepat tetap terdengar.
-const ringing = [];
 export function playNote(midi, kind = "xylo", vol = 0.32){
   if (!ok()) return;
   const t = ctx.currentTime, f = hz(midi);
-  // Nada alat musik ikut dihitung bersama efek: total paling banyak sekitar 5 lapis (nada minimal 2), nada tertua diredam dulu.
-  for (let i = ringing.length - 1; i >= 0; i--) if (ringing[i].end < t) ringing.splice(i, 1);
-  for (let i = live.length - 1; i >= 0; i--) if (live[i] < t) live.splice(i, 1);
-  const cap = Math.max(2, 5 - live.length);
-  while (ringing.length >= cap){ const old = ringing.shift().out; try { old.gain.cancelScheduledValues(t); old.gain.setTargetAtTime(0.0001, t, 0.02); } catch (e) {} }
-  const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
-  ringing.push({ out, end: t + (kind === "xylo" ? 0.7 : 0.5) });
+  // Nada alat musik memakai kolam yang sama dengan efek (lihat batas lapis suara), nada tertua diredam dulu.
+  const v = claim("note", {});
+  if (!v) return;
+  const out = v.out;
+  v.end = t + (kind === "xylo" ? 0.7 : kind === "sing" ? 0.5 : 0.3);
   const o = ctx.createOscillator(), g = ctx.createGain();
   if (kind === "xylo"){
     // Xilofon: badan nada bulat + ketukan kayu tinggi yang cepat hilang.

@@ -4,7 +4,7 @@
 // Tingkat 1-2: gelembung pikiran menunjukkan makanan yang diinginkan. Tingkat 3 dan 5: gelembungnya hilang setelah
 // sebentar (anak mengingat siapa suka apa; ketuk hewan untuk mengintip). Tingkat 4-5: tiap hewan mau dua.
 import { unit, sky, fit, text, COLOR, burst, hintHand, onResize } from "../core/ui.js";
-import { sfx, speak, pick, musicLift } from "../core/audio.js";
+import { sfx, speak, pick, musicLift, isSpeaking } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
 import { heroType, heroShort } from "../core/hero.js";
 import { rig, wipeIn, goTo, ring, breathe, grass, drifting, bird } from "../core/anim.js";
@@ -270,7 +270,8 @@ export class Makan extends Phaser.Scene {
     if (this.sel === o) return;
     this.sel = o;
     sfx.pick();
-    this.say(cap(o.kind) + "!", { interrupt: false });
+    // Nama makanan hanya diucapkan bila narator diam: tidak memotong kalimat, dan tidak terdengar terlambat.
+    if (!isSpeaking()) this.say(cap(o.kind) + "!", { interrupt: false });
     this.tweens.add({ targets: o, y: o.homeY - U * 3, scale: 1.15, duration: 160, ease: "Back.easeOut" });
     o.glow = this.add.circle(o.homeX, o.homeY - U * 3, this.fs * 0.6, 0xFFF4A0, 0.55).setDepth(25);
     this.tweens.add({ targets: o.glow, scale: { from: 0.9, to: 1.15 }, alpha: { from: 0.6, to: 0.25 }, duration: 500, yoyo: true, repeat: -1 });

@@ -1413,23 +1413,76 @@ for (const k of ["plak", "dizzy", "soft", "pop", "tap", "boing", "thud", "giggle
   const fn = sfx[k];
   sfx[k] = (...a) => { J = 0.93 + Math.random() * 0.14; try { fn(...a); } finally { J = 1; } };
 }
-// Paling banyak sekitar 4 lapis efek berbunyi bersamaan, supaya tidak riuh dan ringan di HP.
-// Efek kecil yang sering berulang (gores, centang) hanya menempati sebentar dan dilewati lebih dulu bila sudah penuh.
+// ---------- batas lapis suara ----------
+// Semua bunyi (efek, efek retro, nada alat musik) berbagi SATU kolam: paling banyak MAX_VOICES berbunyi bersamaan
+// (catatan Rendi: maks ~4), supaya tidak riuh dan ringan di HP. Tiap bunyi lewat GainNode-nya sendiri, jadi bila kolam
+// penuh, bunyi tertua diredam cepat (efek penting seperti "good" tidak diredam oleh efek biasa).
+// Panjang tiap bunyi diukur dari jadwal start/stop node-nya sendiri, bukan ditebak.
+// Suara hewan yang sama tidak dimulai ulang selama masih berbunyi (anak mengetuk sapi berkali-kali = satu "moo").
+const MAX_VOICES = 4;
 const LOW = new Set(["trace", "stretch", "tick", "scribble", "chug", "tap", "chirp", "chomp"]);
 const BIG = new Set(["good", "star", "cheer", "ding", "snap", "yum"]);
-const live = [];
-function room(low){
-  const t = ctx.currentTime;
-  for (let i = live.length - 1; i >= 0; i--) if (live[i] < t) live.splice(i, 1);
-  return live.length < (low ? 3 : 4);
+const SOLO = new Set(["moo", "woof", "cluck", "monkey", "bunny", "meow", "quack", "giggle", "eek"]);
+const voices = [];
+let capturing = false, capEnd = 0;
+let hooked = false;
+function hookNodes(){
+  if (hooked) return; hooked = true;
+  const protos = [typeof AudioScheduledSourceNode !== "undefined" ? AudioScheduledSourceNode.prototype : null,
+    typeof OscillatorNode !== "undefined" ? OscillatorNode.prototype : null,
+    typeof AudioBufferSourceNode !== "undefined" ? AudioBufferSourceNode.prototype : null].filter(Boolean);
+  for (const P of protos){
+    if (Object.prototype.hasOwnProperty.call(P, "__smHook")) continue;
+    const st = P.start, sp = P.stop;
+    if (!st || !sp) continue;
+    Object.defineProperty(P, "__smHook", { value: true });
+    P.start = function(when, off, dur){
+      if (capturing && this.buffer && !this.loop){
+        const rate = this.playbackRate ? this.playbackRate.value || 1 : 1;
+        capEnd = Math.max(capEnd, (when || ctx.currentTime) + (dur || (this.buffer.duration - (off || 0))) / rate);
+      }
+      return st.apply(this, arguments);
+    };
+    P.stop = function(when){ if (capturing) capEnd = Math.max(capEnd, when || ctx.currentTime); return sp.apply(this, arguments); };
+  }
 }
+function prune(t){ for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end <= t) voices.splice(i, 1); }
+function hush1(v, t){
+  try { v.out.gain.cancelScheduledValues(t); v.out.gain.setValueAtTime(v.out.gain.value, t); v.out.gain.setTargetAtTime(0.0001, t, 0.012); } catch (e) {}
+  v.end = t;
+}
+// Minta satu tempat di kolam. null = tidak ada tempat (bunyi dilewati).
+function claim(name, opts = {}){
+  const t = ctx.currentTime;
+  prune(t);
+  if (SOLO.has(name) && voices.some(v => v.name === name)) return null;
+  if (voices.length >= MAX_VOICES){
+    if (opts.low) return null;
+    const k = voices.findIndex(v => opts.big || !v.big);
+    if (k < 0) return null;
+    hush1(voices.splice(k, 1)[0], t);
+  }
+  const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
+  const v = { out, end: t + 0.4, name, big: !!opts.big };
+  voices.push(v);
+  return v;
+}
+// Jalankan pembuat bunyi dengan keluaran ke tempatnya sendiri, lalu catat kapan bunyinya selesai.
+function playIn(v, fn){
+  hookNodes();
+  const saved = sfxBus, t = ctx.currentTime, wasCap = capturing, wasEnd = capEnd;
+  sfxBus = v.out; capturing = true; capEnd = 0;
+  try { fn(); } finally { sfxBus = saved; }
+  v.end = capEnd > t ? capEnd : t + 0.4;
+  capturing = wasCap; capEnd = Math.max(wasEnd, wasCap ? v.end : 0);
+}
+const voicesNow = () => { if (!ctx) return 0; prune(ctx.currentTime); return voices.length; };
 for (const k of Object.keys(sfx)){
   const fn = sfx[k], low = LOW.has(k), big = BIG.has(k);
   sfx[k] = (...a) => {
     if (!ok()) return;
-    if (!room(low) && !(big && live.length < 6)) return;
-    live.push(ctx.currentTime + (low ? 0.08 : 0.3));
-    fn(...a);
+    const v = claim(k, { low, big });
+    if (v) playIn(v, () => fn(...a));
   };
 }
 
@@ -1454,10 +1507,13 @@ function retro(name, opts = {}){
   if (!ok()) return;
   const b = retroBuf[name];
   if (!b){ if (opts.fallback) opts.fallback(); return; }
+  const v = claim("retro:" + name, { low: name === "langkah" || name === "ketuk" });
+  if (!v) return;
   const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + (opts.when || 0);
   s.buffer = b; s.playbackRate.value = opts.rate || 1;
   g.gain.value = 0.5 * (opts.vol == null ? 1 : opts.vol);
-  s.connect(g); g.connect(sfxBus); s.start(t);
+  s.connect(g); g.connect(v.out); s.start(t);
+  v.end = t + b.duration / (opts.rate || 1);
 }
 const retroReady = () => `${Object.keys(retroBuf).length}/${RETRO.length}${ctx ? "" : " mati"}${state.sfx ? "" : " bisu"}`;
 
@@ -1610,6 +1666,8 @@ function speak(text, opts = {}){
     speechSynthesis.speak(u);
   } catch (e) {}
 }
+// Narator sedang bicara? (nama makanan dsb. dilewati daripada antre dan terdengar terlambat)
+function isSpeaking(){ try { return !!("speechSynthesis" in window && (speechSynthesis.speaking || speechSynthesis.pending)); } catch (e) { return false; } }
 function hush(){ try { speechSynthesis.cancel(); } catch (e) {} duck(false); }
 
 // Menyebut angka 1 sampai 10, dengan pilihan ikut diucapkan dalam bahasa Inggris.
@@ -1627,17 +1685,14 @@ function pick(list){ return list[Math.floor(Math.random() * list.length)]; }
 
 // ---------- alat musik untuk game Musik Super L ----------
 // Satu nada (nomor MIDI). Paling banyak 4 nada berbunyi bersamaan: nada tertua dipotong halus, jadi ketukan cepat tetap terdengar.
-const ringing = [];
 function playNote(midi, kind = "xylo", vol = 0.32){
   if (!ok()) return;
   const t = ctx.currentTime, f = hz(midi);
-  // Nada alat musik ikut dihitung bersama efek: total paling banyak sekitar 5 lapis (nada minimal 2), nada tertua diredam dulu.
-  for (let i = ringing.length - 1; i >= 0; i--) if (ringing[i].end < t) ringing.splice(i, 1);
-  for (let i = live.length - 1; i >= 0; i--) if (live[i] < t) live.splice(i, 1);
-  const cap = Math.max(2, 5 - live.length);
-  while (ringing.length >= cap){ const old = ringing.shift().out; try { old.gain.cancelScheduledValues(t); old.gain.setTargetAtTime(0.0001, t, 0.02); } catch (e) {} }
-  const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
-  ringing.push({ out, end: t + (kind === "xylo" ? 0.7 : 0.5) });
+  // Nada alat musik memakai kolam yang sama dengan efek (lihat batas lapis suara), nada tertua diredam dulu.
+  const v = claim("note", {});
+  if (!v) return;
+  const out = v.out;
+  v.end = t + (kind === "xylo" ? 0.7 : kind === "sing" ? 0.5 : 0.3);
   const o = ctx.createOscillator(), g = ctx.createGain();
   if (kind === "xylo"){
     // Xilofon: badan nada bulat + ketukan kayu tinggi yang cepat hilang.
@@ -1667,7 +1722,7 @@ function playNote(midi, kind = "xylo", vol = 0.32){
   o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.8);
 }
 
-Object.defineProperties(__exp, { unlock: { get: () => unlock, enumerable: true }, setPrefs: { get: () => setPrefs, enumerable: true }, sfx: { get: () => sfx, enumerable: true }, RETRO: { get: () => RETRO, enumerable: true }, retro: { get: () => retro, enumerable: true }, retroReady: { get: () => retroReady, enumerable: true }, startMusic: { get: () => startMusic, enumerable: true }, musicFor: { get: () => musicFor, enumerable: true }, musicLift: { get: () => musicLift, enumerable: true }, musicLayer: { get: () => musicLayer, enumerable: true }, stopMusic: { get: () => stopMusic, enumerable: true }, isMusicWanted: { get: () => isMusicWanted, enumerable: true }, speak: { get: () => speak, enumerable: true }, hush: { get: () => hush, enumerable: true }, sayNumber: { get: () => sayNumber, enumerable: true }, angka: { get: () => angka, enumerable: true }, pick: { get: () => pick, enumerable: true }, playNote: { get: () => playNote, enumerable: true } });
+Object.defineProperties(__exp, { unlock: { get: () => unlock, enumerable: true }, setPrefs: { get: () => setPrefs, enumerable: true }, sfx: { get: () => sfx, enumerable: true }, MAX_VOICES: { get: () => MAX_VOICES, enumerable: true }, voicesNow: { get: () => voicesNow, enumerable: true }, RETRO: { get: () => RETRO, enumerable: true }, retro: { get: () => retro, enumerable: true }, retroReady: { get: () => retroReady, enumerable: true }, startMusic: { get: () => startMusic, enumerable: true }, musicFor: { get: () => musicFor, enumerable: true }, musicLift: { get: () => musicLift, enumerable: true }, musicLayer: { get: () => musicLayer, enumerable: true }, stopMusic: { get: () => stopMusic, enumerable: true }, isMusicWanted: { get: () => isMusicWanted, enumerable: true }, speak: { get: () => speak, enumerable: true }, isSpeaking: { get: () => isSpeaking, enumerable: true }, hush: { get: () => hush, enumerable: true }, sayNumber: { get: () => sayNumber, enumerable: true }, angka: { get: () => angka, enumerable: true }, pick: { get: () => pick, enumerable: true }, playNote: { get: () => playNote, enumerable: true } });
 },
 "src/core/anim.js": function(__exp, __req){
 // Animasi yang membuat tokoh dan dunia terasa hidup.
@@ -15056,7 +15111,7 @@ class Musik extends Phaser.Scene {
     const d = data(this.game);
     setupLevel(this, "musik", TIERS, STEP);
     this.done = false; this.hand = null; this.taps = 0; this.mistakes = 0; this.misses = 0;
-    this.rec = []; this.t0 = this.time.now; this.busy = false; this.turn = false; this.replaying = false; this.notesAlive = 0; this.song = null;
+    this.rec = []; this.t0 = this.time.now; this.busy = false; this.turn = false; this.replaying = false; this.notesAlive = 0; this.song = null; this.skipReplay = null;
     this.talk = talker(this, 4000);
     this.noTrail = true;
     wipeIn(this);
@@ -15112,7 +15167,7 @@ class Musik extends Phaser.Scene {
 
     // Xilofon pelangi: delapan bilah besar, makin ke kanan makin pendek dan makin tinggi nadanya.
     // Layar mendatar: satu baris. Layar tegak: dua baris berisi empat bilah, supaya tiap bilah tetap selebar ~2 cm jari anak.
-    const n = NOTES.length, rows = landscape ? 1 : 2, per = n / rows, span = W * (landscape ? 0.8 : 0.94);
+    const n = NOTES.length, rows = landscape ? 1 : 2, per = n / rows, span = W * (landscape ? 0.8 : 0.96);
     const bw = span / (per + (per - 1) * 0.16), gap = bw * 0.16;
     const bh0 = landscape ? Math.min(H * 0.34, bw * 3.4) : Math.min(H * 0.15, bw * 1.75);
     const x0 = W / 2 - span / 2 + bw / 2, yLast = H - bh0 * 0.62 - U * 3, rowGap = bh0 * 1.14;
@@ -15142,6 +15197,9 @@ class Musik extends Phaser.Scene {
       return c;
     });
 
+    // Kotak sentuh drum tidak boleh menimpa bilah teratas (di layar apa pun): drum dinaikkan bila perlu.
+    const barTop = Math.min(...this.bars.map(b => b.y - b.bh / 2)) - U;
+    if (this.drum.y + dr * 1.1 > barTop) this.drum.y = barTop - dr * 1.1;
     const parts = this.P.mode === "bebas" ? 4 : this.P.mode === "ikuti" ? this.P.rounds : 4;
     this.dots = progressDots(this, parts, "iconStar");
     this.parts = parts; this.got = 0;
@@ -15156,7 +15214,8 @@ class Musik extends Phaser.Scene {
 
     this.idle = idleHint(this, () => this.hint(), 6000);
     this.time.delayedCall(400, () => this.begin());
-    onResize(this, () => this.scene.restart());
+    // Layar diputar saat lagu akhir diputar ulang: kemenangan tidak hilang, langsung ke perayaan.
+    onResize(this, () => { if (this.done){ if (this.replaying && this.skipReplay) this.skipReplay(); return; } this.scene.restart(); });
   }
 
   begin(){
@@ -15228,6 +15287,7 @@ class Musik extends Phaser.Scene {
     this.hero.jump(this.hh * 0.08, { quiet: true, up: 120, down: 110 });
     if (!window.__lite) this.cameras.main.shake(60, 0.002);
     this.idle.poke();
+    if (this.P.mode === "bebas" && this.rec.length < 64) this.rec.push({ t: this.time.now - this.t0, i: -1 });
     if (this.P.mode === "bebas") this.freeTap();
   }
 
@@ -15248,7 +15308,7 @@ class Musik extends Phaser.Scene {
     if (this.taps % per === 0 && this.got < this.parts){
       this.dots.fill(this.got++);
       this.talk(pick(["Lagumu bagus sekali!", "Wah, nadanya indah!", "Ayo terus, kamu pemusik hebat!", "Super L ikut berjoget!"]));
-      if (this.got >= this.parts) this.time.delayedCall(700, () => this.finish());
+      if (this.got >= this.parts) this.time.delayedCall(400, () => this.finish());
     }
   }
 
@@ -15285,7 +15345,7 @@ class Musik extends Phaser.Scene {
         this.dots.fill(this.got++);
         this.pal.react("happy");
         speak(pick([`Pas sekali! ${this.seq.length > 2 ? "Kamu ingat semua nadanya!" : "Sama persis!"}`, "Hebat, sama dengan lagunya!", "Telingamu tajam!"]));
-        if (this.got >= this.parts) return this.time.delayedCall(900, () => this.finish());
+        if (this.got >= this.parts) return this.time.delayedCall(500, () => this.finish());
         this.time.delayedCall(1500, () => this.newSeq());
       }
     } else {
@@ -15320,7 +15380,7 @@ class Musik extends Phaser.Scene {
       sfx.good(this.part + 2);
       this.dots.fill(this.got++);
       this.part++; this.k = 0;
-      if (this.part >= this.song.parts.length) return this.time.delayedCall(700, () => this.finish());
+      if (this.part >= this.song.parts.length) return this.time.delayedCall(400, () => this.finish());
       this.talk(pick(["Satu bagian selesai! Lanjut!", "Merdu sekali!", "Ayo bagian berikutnya!"]), { force: true });
       this.time.delayedCall(1100, () => { this.turn = true; this.showNext(); });
     } else this.showNext();
@@ -15348,12 +15408,12 @@ class Musik extends Phaser.Scene {
     if (this.hand){ this.hand.destroy(); this.hand = null; }
     this.bars.forEach(b => { this.tweens.killTweensOf(b.halo); b.halo.setAlpha(0); });
     musicLift(2);
-    const MAX = 6000;
+    const MAX = 5000;
     const song = this.P.mode === "lagu" ? this.song.parts.flat().map((i, k) => ({ t: k * 380, i })).filter(n => n.t <= MAX) : this.replayList(MAX);
     speak(this.P.mode === "lagu" ? `${this.song.name}! Dengarkan lagumu!` : "Dengarkan lagumu!");
-    const start = 1300;
+    const start = 600;
     this.done = true; this.replaying = true;
-    const timers = song.map(n => this.time.delayedCall(start + n.t, () => { if (this.replaying) this.tapBar(n.i, false); }));
+    const timers = song.map(n => this.time.delayedCall(start + n.t, () => { if (this.replaying) n.i < 0 ? this.replayDrum() : this.tapBar(n.i, false); }));
     let ended = false;
     const wrap = () => {
       if (ended) return; ended = true;
@@ -15364,14 +15424,20 @@ class Musik extends Phaser.Scene {
       burst(this, this.hero.x, this.hero.y - this.hh, unit(this).U, COLOR.kuning, 12);
       const m = this.P.mode;
       const stars = m === "ikuti" ? (this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1) : 3;
-      endRound(this, "musik", stars, stars >= 2 ? "win" : "ok", { count: this.got, mode: m, song: this.song ? this.song.name : "" }, 900);
+      endRound(this, "musik", stars, stars >= 2 ? "win" : "ok", { count: this.got, mode: m, song: this.song ? this.song.name : "" }, 400);
     };
+    this.skipReplay = wrap;
     const skip = () => { if (this.replaying) wrap(); };
-    const end = start + (song.length ? song[song.length - 1].t : 0) + 600;
+    const end = start + (song.length ? song[song.length - 1].t : 0) + 300;
     const endT = this.time.delayedCall(end, wrap);
     // Ketukan yang menutup ronde tidak ikut melewati: lewati baru aktif sedikit setelah putar ulang dimulai.
     this.time.delayedCall(400, () => { if (this.replaying) this.input.on("pointerdown", skip); });
     this.events.once("shutdown", () => this.input.off("pointerdown", skip));
+  }
+  // Pukulan drum anak (mode bebas) ikut diputar ulang.
+  replayDrum(){
+    playNote(0, "drum");
+    this.tweens.add({ targets: this.drum, scaleY: 0.85, scaleX: 1.1, duration: 70, yoyo: true, ease: "Quad.easeOut" });
   }
   // Ketukan anak diputar ulang dengan irama aslinya, dipadatkan supaya paling lama sekitar 6 detik.
   replayList(max = 6000){
@@ -15384,7 +15450,12 @@ class Musik extends Phaser.Scene {
     return out.map(n => ({ t: n.t * f, i: n.i }));
   }
 
-  leave(){ this.done = true; goTo(this, "levels", { mission: "musik" }); }
+  // Tombol Rumah saat lagu akhir diputar ulang: ronde sudah dimenangkan, jadi hasilnya selalu disimpan dan perayaan tampil.
+  leave(){
+    if (this.replaying && this.skipReplay) return this.skipReplay();
+    if (this.done) return;
+    this.done = true; goTo(this, "levels", { mission: "musik" });
+  }
 
   ujiStatus(){ return `musik t${this.tier} L${this.level} ${this.P.mode} dapat=${this.got}/${this.parts} ketuk=${this.taps} salah=${this.mistakes} giliran=${this.turn}`; }
   ujiBot(){
@@ -15406,7 +15477,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Tingkat 1-2: gelembung pikiran menunjukkan makanan yang diinginkan. Tingkat 3 dan 5: gelembungnya hilang setelah
 // sebentar (anak mengingat siapa suka apa; ketuk hewan untuk mengintip). Tingkat 4-5: tiap hewan mau dua.
 const { unit, sky, fit, text, COLOR, burst, hintHand, onResize } = __req("src/core/ui.js");
-const { sfx, speak, pick, musicLift } = __req("src/core/audio.js");
+const { sfx, speak, pick, musicLift, isSpeaking } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { heroType, heroShort } = __req("src/core/hero.js");
 const { rig, wipeIn, goTo, ring, breathe, grass, drifting, bird } = __req("src/core/anim.js");
@@ -15672,7 +15743,8 @@ class Makan extends Phaser.Scene {
     if (this.sel === o) return;
     this.sel = o;
     sfx.pick();
-    this.say(cap(o.kind) + "!", { interrupt: false });
+    // Nama makanan hanya diucapkan bila narator diam: tidak memotong kalimat, dan tidak terdengar terlambat.
+    if (!isSpeaking()) this.say(cap(o.kind) + "!", { interrupt: false });
     this.tweens.add({ targets: o, y: o.homeY - U * 3, scale: 1.15, duration: 160, ease: "Back.easeOut" });
     o.glow = this.add.circle(o.homeX, o.homeY - U * 3, this.fs * 0.6, 0xFFF4A0, 0.55).setDepth(25);
     this.tweens.add({ targets: o.glow, scale: { from: 0.9, to: 1.15 }, alpha: { from: 0.6, to: 0.25 }, duration: 500, yoyo: true, repeat: -1 });

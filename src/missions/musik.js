@@ -40,7 +40,7 @@ export class Musik extends Phaser.Scene {
     const d = data(this.game);
     setupLevel(this, "musik", TIERS, STEP);
     this.done = false; this.hand = null; this.taps = 0; this.mistakes = 0; this.misses = 0;
-    this.rec = []; this.t0 = this.time.now; this.busy = false; this.turn = false; this.replaying = false; this.notesAlive = 0; this.song = null;
+    this.rec = []; this.t0 = this.time.now; this.busy = false; this.turn = false; this.replaying = false; this.notesAlive = 0; this.song = null; this.skipReplay = null;
     this.talk = talker(this, 4000);
     this.noTrail = true;
     wipeIn(this);
@@ -96,7 +96,7 @@ export class Musik extends Phaser.Scene {
 
     // Xilofon pelangi: delapan bilah besar, makin ke kanan makin pendek dan makin tinggi nadanya.
     // Layar mendatar: satu baris. Layar tegak: dua baris berisi empat bilah, supaya tiap bilah tetap selebar ~2 cm jari anak.
-    const n = NOTES.length, rows = landscape ? 1 : 2, per = n / rows, span = W * (landscape ? 0.8 : 0.94);
+    const n = NOTES.length, rows = landscape ? 1 : 2, per = n / rows, span = W * (landscape ? 0.8 : 0.96);
     const bw = span / (per + (per - 1) * 0.16), gap = bw * 0.16;
     const bh0 = landscape ? Math.min(H * 0.34, bw * 3.4) : Math.min(H * 0.15, bw * 1.75);
     const x0 = W / 2 - span / 2 + bw / 2, yLast = H - bh0 * 0.62 - U * 3, rowGap = bh0 * 1.14;
@@ -126,6 +126,9 @@ export class Musik extends Phaser.Scene {
       return c;
     });
 
+    // Kotak sentuh drum tidak boleh menimpa bilah teratas (di layar apa pun): drum dinaikkan bila perlu.
+    const barTop = Math.min(...this.bars.map(b => b.y - b.bh / 2)) - U;
+    if (this.drum.y + dr * 1.1 > barTop) this.drum.y = barTop - dr * 1.1;
     const parts = this.P.mode === "bebas" ? 4 : this.P.mode === "ikuti" ? this.P.rounds : 4;
     this.dots = progressDots(this, parts, "iconStar");
     this.parts = parts; this.got = 0;
@@ -140,7 +143,8 @@ export class Musik extends Phaser.Scene {
 
     this.idle = idleHint(this, () => this.hint(), 6000);
     this.time.delayedCall(400, () => this.begin());
-    onResize(this, () => this.scene.restart());
+    // Layar diputar saat lagu akhir diputar ulang: kemenangan tidak hilang, langsung ke perayaan.
+    onResize(this, () => { if (this.done){ if (this.replaying && this.skipReplay) this.skipReplay(); return; } this.scene.restart(); });
   }
 
   begin(){
@@ -212,6 +216,7 @@ export class Musik extends Phaser.Scene {
     this.hero.jump(this.hh * 0.08, { quiet: true, up: 120, down: 110 });
     if (!window.__lite) this.cameras.main.shake(60, 0.002);
     this.idle.poke();
+    if (this.P.mode === "bebas" && this.rec.length < 64) this.rec.push({ t: this.time.now - this.t0, i: -1 });
     if (this.P.mode === "bebas") this.freeTap();
   }
 
@@ -232,7 +237,7 @@ export class Musik extends Phaser.Scene {
     if (this.taps % per === 0 && this.got < this.parts){
       this.dots.fill(this.got++);
       this.talk(pick(["Lagumu bagus sekali!", "Wah, nadanya indah!", "Ayo terus, kamu pemusik hebat!", "Super L ikut berjoget!"]));
-      if (this.got >= this.parts) this.time.delayedCall(700, () => this.finish());
+      if (this.got >= this.parts) this.time.delayedCall(400, () => this.finish());
     }
   }
 
@@ -269,7 +274,7 @@ export class Musik extends Phaser.Scene {
         this.dots.fill(this.got++);
         this.pal.react("happy");
         speak(pick([`Pas sekali! ${this.seq.length > 2 ? "Kamu ingat semua nadanya!" : "Sama persis!"}`, "Hebat, sama dengan lagunya!", "Telingamu tajam!"]));
-        if (this.got >= this.parts) return this.time.delayedCall(900, () => this.finish());
+        if (this.got >= this.parts) return this.time.delayedCall(500, () => this.finish());
         this.time.delayedCall(1500, () => this.newSeq());
       }
     } else {
@@ -304,7 +309,7 @@ export class Musik extends Phaser.Scene {
       sfx.good(this.part + 2);
       this.dots.fill(this.got++);
       this.part++; this.k = 0;
-      if (this.part >= this.song.parts.length) return this.time.delayedCall(700, () => this.finish());
+      if (this.part >= this.song.parts.length) return this.time.delayedCall(400, () => this.finish());
       this.talk(pick(["Satu bagian selesai! Lanjut!", "Merdu sekali!", "Ayo bagian berikutnya!"]), { force: true });
       this.time.delayedCall(1100, () => { this.turn = true; this.showNext(); });
     } else this.showNext();
@@ -332,12 +337,12 @@ export class Musik extends Phaser.Scene {
     if (this.hand){ this.hand.destroy(); this.hand = null; }
     this.bars.forEach(b => { this.tweens.killTweensOf(b.halo); b.halo.setAlpha(0); });
     musicLift(2);
-    const MAX = 6000;
+    const MAX = 5000;
     const song = this.P.mode === "lagu" ? this.song.parts.flat().map((i, k) => ({ t: k * 380, i })).filter(n => n.t <= MAX) : this.replayList(MAX);
     speak(this.P.mode === "lagu" ? `${this.song.name}! Dengarkan lagumu!` : "Dengarkan lagumu!");
-    const start = 1300;
+    const start = 600;
     this.done = true; this.replaying = true;
-    const timers = song.map(n => this.time.delayedCall(start + n.t, () => { if (this.replaying) this.tapBar(n.i, false); }));
+    const timers = song.map(n => this.time.delayedCall(start + n.t, () => { if (this.replaying) n.i < 0 ? this.replayDrum() : this.tapBar(n.i, false); }));
     let ended = false;
     const wrap = () => {
       if (ended) return; ended = true;
@@ -348,14 +353,20 @@ export class Musik extends Phaser.Scene {
       burst(this, this.hero.x, this.hero.y - this.hh, unit(this).U, COLOR.kuning, 12);
       const m = this.P.mode;
       const stars = m === "ikuti" ? (this.mistakes <= 1 ? 3 : this.mistakes <= 3 ? 2 : 1) : 3;
-      endRound(this, "musik", stars, stars >= 2 ? "win" : "ok", { count: this.got, mode: m, song: this.song ? this.song.name : "" }, 900);
+      endRound(this, "musik", stars, stars >= 2 ? "win" : "ok", { count: this.got, mode: m, song: this.song ? this.song.name : "" }, 400);
     };
+    this.skipReplay = wrap;
     const skip = () => { if (this.replaying) wrap(); };
-    const end = start + (song.length ? song[song.length - 1].t : 0) + 600;
+    const end = start + (song.length ? song[song.length - 1].t : 0) + 300;
     const endT = this.time.delayedCall(end, wrap);
     // Ketukan yang menutup ronde tidak ikut melewati: lewati baru aktif sedikit setelah putar ulang dimulai.
     this.time.delayedCall(400, () => { if (this.replaying) this.input.on("pointerdown", skip); });
     this.events.once("shutdown", () => this.input.off("pointerdown", skip));
+  }
+  // Pukulan drum anak (mode bebas) ikut diputar ulang.
+  replayDrum(){
+    playNote(0, "drum");
+    this.tweens.add({ targets: this.drum, scaleY: 0.85, scaleX: 1.1, duration: 70, yoyo: true, ease: "Quad.easeOut" });
   }
   // Ketukan anak diputar ulang dengan irama aslinya, dipadatkan supaya paling lama sekitar 6 detik.
   replayList(max = 6000){
@@ -368,7 +379,12 @@ export class Musik extends Phaser.Scene {
     return out.map(n => ({ t: n.t * f, i: n.i }));
   }
 
-  leave(){ this.done = true; goTo(this, "levels", { mission: "musik" }); }
+  // Tombol Rumah saat lagu akhir diputar ulang: ronde sudah dimenangkan, jadi hasilnya selalu disimpan dan perayaan tampil.
+  leave(){
+    if (this.replaying && this.skipReplay) return this.skipReplay();
+    if (this.done) return;
+    this.done = true; goTo(this, "levels", { mission: "musik" });
+  }
 
   ujiStatus(){ return `musik t${this.tier} L${this.level} ${this.P.mode} dapat=${this.got}/${this.parts} ketuk=${this.taps} salah=${this.mistakes} giliran=${this.turn}`; }
   ujiBot(){
