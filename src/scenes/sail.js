@@ -45,9 +45,11 @@ export class Sail extends Phaser.Scene {
     const bs = Math.min(W * 0.42, H * 0.45);
     const boat = this.add.container(-bs, seaY + bs * 0.08).setDepth(12);
     const heroKid = isKidHero(this);
-    const mars = rig(this, "mars", -bs * 0.12, -bs * 0.42, bs * (heroKid ? 0.32 : 0.4), "happy");
-    const kid = rig(this, "kid", bs * 0.14, -bs * 0.42, bs * (heroKid ? 0.4 : 0.32), "happy");
-    boat.add([mars, kid, fit(this.add.image(0, 0, "boatAwake"), bs).setOrigin(0.5, 0.85)]);
+    // Mars dan Super L berdiri di geladak, di depan layar (kaki di atas lambung), kiri dan kanan tiang.
+    const deck = -bs * 0.26;
+    const mars = rig(this, "mars", -bs * 0.26, deck, bs * (heroKid ? 0.34 : 0.42), "happy");
+    const kid = rig(this, "kid", bs * 0.26, deck, bs * (heroKid ? 0.42 : 0.34), "happy");
+    boat.add([fit(this.add.image(0, 0, "boatAwake"), bs).setOrigin(0.5, 0.85), mars, kid]);
     this.tweens.add({ targets: boat, angle: { from: -4, to: 4 }, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.tweens.add({ targets: boat, x: W * 0.42, duration: dur, ease: "Sine.easeInOut" });
     this.time.addEvent({ delay: 500, loop: true, callback: () => { if (!this.arrived) burst(this, boat.x - bs * 0.45, seaY + U * 2, U, 0xffffff, 4); } });
