@@ -63,11 +63,11 @@ export class Penyu extends Phaser.Scene {
     nest.fillStyle(0xE2BC78, 1); nest.fillEllipse(this.nestX, this.nestY + U * 2, U * 34, U * 12);
     nest.fillStyle(0xC9A063, 1); nest.fillEllipse(this.nestX, this.nestY + U * 1, U * 26, U * 7);
     // Tong sampah di pojok kanan bawah: sampah yang diketuk terbang ke sini.
-    this.bin = this.makeBin(landscape ? W - U * 14 : W - U * 11, H - U * 6);
+    this.bin = this.makeBin(landscape ? W - U * 14 : W - U * 8.5, H - U * 6);
 
     // Jalur tukik: sejajar, dari sarang ke laut.
     const n = this.P.n;
-    const span = landscape ? 0.56 : 0.72;
+    const span = landscape ? 0.56 : 0.6;
     this.lanes = Array.from({ length: n }, (_, i) => W * (0.5 + span * (n === 1 ? 0 : i / (n - 1) - 0.5)));
     this.startY = this.nestY - U * 10;
 
