@@ -32,7 +32,7 @@ import { Sail } from "./scenes/sail.js";
 import { setup as setupUji, profiler } from "./core/testbot.js";
 import { installJuice } from "./core/juice.js";
 import { missionFlair } from "./core/cheer.js";
-import { MISSIONS } from "./core/save.js";
+import { MISSIONS, ALL_MISSIONS } from "./core/save.js";
 import { setLite, isLite } from "./core/party.js";
 import { installGraphicsCache } from "./core/gcache.js";
 import { fpsMeter } from "./core/fpsmeter.js";
@@ -129,7 +129,7 @@ game.events.once("ready", () => {
     }
   }, 1000);
   // Papan level, Super L yang bersorak, dan combo di setiap misi.
-  MISSIONS.forEach(k => { const sc = game.scene.getScene(k); sc && sc.events.on("create", () => missionFlair(sc)); });
+  ALL_MISSIONS.forEach(k => { const sc = game.scene.getScene(k); sc && sc.events.on("create", () => missionFlair(sc)); });
   // Uji: ?lambat=0.2 memperlambat semua animasi supaya bisa dipotret.
   const slow = parseFloat(new URLSearchParams(location.search).get("lambat"));
   if (slow > 0) game.scene.scenes.forEach(sc => sc.events.on("create", () => { sc.time.timeScale = slow; sc.tweens.timeScale = slow; }));
