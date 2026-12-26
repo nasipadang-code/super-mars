@@ -31,7 +31,7 @@ export class Dapur extends Phaser.Scene {
     setupLevel(this, "dapur", TIERS, STEP);
     this.english = d.settings.english;
     this.firstTime = d.wins.dapur === 0;
-    this.served = 0; this.mistakes = 0; this.done = false; this.hand = null; this.busy = true;
+    this.served = 0; this.mistakes = 0; this.done = false; this.hand = null; this.busy = true; this.serving = false;
     this.plate = []; this.order = null; this.cat = null;
     this.talk = talker(this, 3500);
     this.L = landscape;
@@ -173,7 +173,7 @@ export class Dapur extends Phaser.Scene {
       this.tweens.add({ targets: cat, scaleY: cat.scaleY * 1.03, scaleX: cat.scaleX * 0.98, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       this.showBubble(false);
       this.sayOrder();
-      this.busy = false;
+      this.busy = false; this.serving = false;
       if (this.firstTime && this.served === 0) this.time.delayedCall(1500, () => this.hint());
     }});
   }
@@ -239,7 +239,7 @@ export class Dapur extends Phaser.Scene {
       this.tweens.chain({ targets: img, tweens: [
         { x: this.plateX, y: slotY - U * 10, duration: 260, ease: "Quad.easeOut" },
         { y: slotY, duration: 180, ease: "Quad.easeIn", onComplete: () => { sfx.boing(); this.catNo(); } },
-        { x: b.c.x, y: b.c.y - b.bw * 0.35, duration: 380, ease: "Sine.easeInOut", onComplete: () => { img.destroy(); this.busy = false; } }
+        { x: b.c.x, y: b.c.y - b.bw * 0.35, duration: 380, ease: "Sine.easeInOut", onComplete: () => { img.destroy(); if (!this.serving) this.busy = false; } }
       ]});
       const need = this.need(key);
       this.time.delayedCall(450, () => this.talk(need ? `Cukup ${angka(need)} ${b.f.name} saja!` : `Aku tidak pesan ${b.f.name}. Lihat pesanannya, ya!`, { force: true }));
@@ -260,7 +260,8 @@ export class Dapur extends Phaser.Scene {
     popNumber(this, slotX, slotY - U * 12, cnt, U);
     sayNumber(cnt, this.english);
     this.mars.lookAt(slotX);
-    if (this.order.every(o => this.have(o.key) === o.n)) this.time.delayedCall(700, () => this.serve());
+    // Pesanan lengkap: tahan ketukan berikutnya sampai pelanggan dilayani (mencegah dua kali melayani satu kucing).
+    if (this.order.every(o => this.have(o.key) === o.n)){ this.busy = true; this.serving = true; this.time.delayedCall(700, () => this.serve()); }
   }
 
   catNo(){
