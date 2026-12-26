@@ -2972,7 +2972,9 @@ function runQA(game, MISSIONS){
   game.events.on("poststep", () => { tU += performance.now() - tA; });
   game.events.on("prerender", () => { tA = performance.now(); });
   game.events.on("postrender", () => { tR += performance.now() - tA; nF++; });
-  window.addEventListener("error", e => errs.push((e.message || "?") + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
+  // Jejak galat (bingkai game.js saja) supaya sumbernya bisa dicari tanpa konsol.
+  const trace = e => { const st = e.error && e.error.stack ? String(e.error.stack).split("\n").filter(l => /game\.js/.test(l)).slice(0, 4).map(l => l.trim().replace(/^at /, "").replace(/\(?https?:\/\/[^)]*\/(game\.js[^)]*)\)?/, "$1")).join(" < ") : ""; return st ? " [" + st + "]" : ""; };
+  window.addEventListener("error", e => errs.push((e.message || "?") + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno + trace(e)));
   const box = document.createElement("pre");
   box.id = "qa"; box.style.cssText = "position:fixed;left:0;bottom:0;margin:0;font:11px monospace;background:#fffc;color:#000;z-index:20;max-height:40vh;overflow:auto;pointer-events:none";
   document.body.appendChild(box);
