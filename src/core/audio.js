@@ -286,7 +286,8 @@ const THEME_OF = {
 let worldTheme = null;
 // Ombak berdesir pelan untuk Home Pantai: derau yang naik lalu surut, di jalur musik (ikut mati bila musik dimatikan).
 export function waveSwell(){
-  if (!ctx || !state.music || !noiseBuf) return;
+  // Tidak berdesir saat narator atau Super L sedang bicara, supaya ucapannya tetap jelas.
+  if (!ctx || !state.music || !noiseBuf || isSpeaking()) return;
   const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noiseBuf; s.loop = true; f.type = "lowpass";
   f.frequency.setValueAtTime(280, t); f.frequency.linearRampToValueAtTime(1000, t + 1.4); f.frequency.linearRampToValueAtTime(240, t + 3.6);

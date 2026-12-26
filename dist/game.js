@@ -1572,7 +1572,8 @@ const THEME_OF = {
 let worldTheme = null;
 // Ombak berdesir pelan untuk Home Pantai: derau yang naik lalu surut, di jalur musik (ikut mati bila musik dimatikan).
 function waveSwell(){
-  if (!ctx || !state.music || !noiseBuf) return;
+  // Tidak berdesir saat narator atau Super L sedang bicara, supaya ucapannya tetap jelas.
+  if (!ctx || !state.music || !noiseBuf || isSpeaking()) return;
   const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noiseBuf; s.loop = true; f.type = "lowpass";
   f.frequency.setValueAtTime(280, t); f.frequency.linearRampToValueAtTime(1000, t + 1.4); f.frequency.linearRampToValueAtTime(240, t + 3.6);
@@ -17219,7 +17220,7 @@ class Penyu extends Phaser.Scene {
     const ex = text(this, s * 0.45, -s * 0.75, "!", s * 0.5, "#FF5A5A").setVisible(false);
     c.add([...fl, head, shell, ex]);
     c.flips = fl; c.head = head; c.shell = shell; c.ex = ex;
-    c.setSize(s * 1.1, s * 1.2).setInteractive({ useHandCursor: true });
+    c.setSize(s * 1.6, s * 1.6).setInteractive({ useHandCursor: true });
     c.on("pointerdown", () => this.tapTukik(c));
     return c;
   }
@@ -17233,7 +17234,7 @@ class Penyu extends Phaser.Scene {
     g.fillStyle(0xFFFBF0, 1); g.fillEllipse(0, 0, r * 2, r * 2.4);
     g.fillStyle(0xffffff, 1); g.fillEllipse(-r * 0.35, -r * 0.45, r * 0.6, r * 0.4);
     c.add(g);
-    c.setSize(r * 3, r * 3.2).setInteractive({ useHandCursor: true });
+    c.setSize(r * 4.2, r * 4.4).setInteractive({ useHandCursor: true });
     c.on("pointerdown", () => this.hatch(i, true));
     this.tweens.add({ targets: c, angle: { from: -4, to: 4 }, duration: 260 + i * 40, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: i * 150 });
     c.i = i; c.hatched = false;
@@ -17304,7 +17305,10 @@ class Penyu extends Phaser.Scene {
 
   makeCrab(i){
     const { W, U } = unit(this);
-    const c = fit(this.add.image(-U * 20, 0, "crab"), this.ts * 1.1).setDepth(11).setInteractive({ useHandCursor: true });
+    const c = fit(this.add.image(-U * 20, 0, "crab"), this.ts * 1.1).setDepth(11);
+    // Area sentuh lingkaran selebar ~1,7 tukik (lebih besar dari gambarnya), karena kepiting bergerak dan jari anak kecil.
+    const hr = this.ts * 0.85 / c.scale;
+    c.setInteractive({ hitArea: new Phaser.Geom.Circle(c.width / 2, c.height / 2, hr), hitAreaCallback: Phaser.Geom.Circle.Contains, useHandCursor: true });
     c.state = "wait"; c.until = this.time.now + 2500 + i * 3500; c.dir = 1; c.spd = 0;
     c.on("pointerdown", () => this.tapCrab(c));
     c.W = W;
@@ -17313,7 +17317,9 @@ class Penyu extends Phaser.Scene {
 
   makeGull(i){
     const { U } = unit(this);
-    const c = fit(this.add.image(-U * 30, -U * 30, "gull"), this.ts * 1.4).setDepth(40).setInteractive({ useHandCursor: true });
+    const c = fit(this.add.image(-U * 30, -U * 30, "gull"), this.ts * 1.4).setDepth(40);
+    const hr = this.ts * 0.95 / c.scale;
+    c.setInteractive({ hitArea: new Phaser.Geom.Circle(c.width / 2, c.height / 2, hr), hitAreaCallback: Phaser.Geom.Circle.Contains, useHandCursor: true });
     c.shadow = this.add.ellipse(0, 0, this.ts, this.ts * 0.3, 0x000000, 0.15).setDepth(10).setVisible(false);
     c.state = "away"; c.until = this.time.now + 6000 + i * 5000; c.target = null;
     c.on("pointerdown", () => this.tapGull(c));
