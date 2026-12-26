@@ -4890,6 +4890,17 @@ const ART4 = {
     <path d="M8 30 Q34 6 60 34 Q86 6 112 30 Q86 20 60 46 Q34 20 8 30 Z" fill="#FFFFFF" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
     <ellipse cx="60" cy="42" rx="16" ry="12" fill="#fff" stroke="${L}" stroke-width="4"/>
     <circle cx="56" cy="38" r="3" fill="${L}"/><path d="M68 42 L82 46 L68 50 Z" fill="#FFB020" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>`) },
+  // Tukik (bayi penyu) untuk ikon hitungan di Antar Tukik ke Laut.
+  tukikIcon: { w: 100, h: 100, svg: svg(100, 100, `
+    <ellipse cx="22" cy="38" rx="10" ry="16" fill="#5FBF7A" stroke="${L}" stroke-width="4" transform="rotate(-30 22 38)"/>
+    <ellipse cx="78" cy="38" rx="10" ry="16" fill="#5FBF7A" stroke="${L}" stroke-width="4" transform="rotate(30 78 38)"/>
+    <ellipse cx="28" cy="76" rx="8" ry="13" fill="#5FBF7A" stroke="${L}" stroke-width="4" transform="rotate(30 28 76)"/>
+    <ellipse cx="72" cy="76" rx="8" ry="13" fill="#5FBF7A" stroke="${L}" stroke-width="4" transform="rotate(-30 72 76)"/>
+    <circle cx="50" cy="20" r="14" fill="#7ED18A" stroke="${L}" stroke-width="4"/>
+    <circle cx="44" cy="18" r="3.5" fill="${L}"/><circle cx="56" cy="18" r="3.5" fill="${L}"/>
+    <ellipse cx="50" cy="58" rx="28" ry="32" fill="#3E8F5A" stroke="${L}" stroke-width="5"/>
+    <circle cx="50" cy="58" r="9" fill="#6CC28A"/><circle cx="50" cy="38" r="6" fill="#6CC28A"/><circle cx="50" cy="78" r="6" fill="#6CC28A"/>
+    <circle cx="35" cy="50" r="5.5" fill="#6CC28A"/><circle cx="65" cy="50" r="5.5" fill="#6CC28A"/><circle cx="35" cy="67" r="5.5" fill="#6CC28A"/><circle cx="65" cy="67" r="5.5" fill="#6CC28A"/>`) },
   castle: { w: 140, h: 130, svg: svg(140, 130, `
     <path d="M10 124 L10 70 L26 70 L26 58 L40 58 L40 70 L56 70 L56 40 L70 26 L84 40 L84 70 L100 70 L100 58 L114 58 L114 70 L130 70 L130 124 Z" fill="#F6D58E" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
     <path d="M58 124 L58 96 Q70 82 82 96 L82 124 Z" fill="#C98A4B" stroke="${L}" stroke-width="4"/>
@@ -17154,7 +17165,6 @@ class Penyu extends Phaser.Scene {
     this.hero.hitArea();
     this.hero.on("pointerdown", () => { this.hero.react("happy"); this.talk("Ayo, tukik! Laut di depan!", { force: true }); });
 
-    this.makeTukikIcon();
     this.dots = progressDots(this, n, "tukikIcon");
     homeButton(this, () => this.leave());
     this.idle = idleHint(this, () => this.hint(), 5000);
@@ -17197,22 +17207,13 @@ class Penyu extends Phaser.Scene {
     shell.fillStyle(0x6CC28A, 1);
     for (const [px, py, r] of [[0, 0, 0.13], [0, -0.24, 0.09], [0, 0.24, 0.09], [-0.2, -0.1, 0.08], [0.2, -0.1, 0.08], [-0.2, 0.13, 0.08], [0.2, 0.13, 0.08]]) shell.fillCircle(px * s, py * s, r * s);
     shell.fillStyle(0xffffff, 0.35); shell.fillEllipse(-s * 0.12, -s * 0.18, s * 0.18, s * 0.1);
-    c.add([...fl, head, shell]);
-    c.flips = fl; c.head = head; c.shell = shell;
+    // Tanda seru kecil saat tukik terhalang, supaya anak tahu tukik itu butuh bantuan.
+    const ex = text(this, s * 0.45, -s * 0.75, "!", s * 0.5, "#FF5A5A").setVisible(false);
+    c.add([...fl, head, shell, ex]);
+    c.flips = fl; c.head = head; c.shell = shell; c.ex = ex;
     c.setSize(s * 1.1, s * 1.2).setInteractive({ useHandCursor: true });
     c.on("pointerdown", () => this.tapTukik(c));
     return c;
-  }
-
-  makeTukikIcon(){
-    if (this.textures.exists("tukikIcon")) return;
-    const s = 64, g = this.make.graphics({ x: 0, y: 0, add: false });
-    g.fillStyle(0x5FBF7A, 1); g.fillEllipse(14, 24, 14, 22); g.fillEllipse(50, 24, 14, 22); g.fillEllipse(18, 48, 12, 18); g.fillEllipse(46, 48, 12, 18);
-    g.fillStyle(0x7ED18A, 1); g.fillCircle(32, 12, 10);
-    g.fillStyle(LINE, 1); g.fillCircle(28, 10, 2.6); g.fillCircle(36, 10, 2.6);
-    g.fillStyle(0x3E8F5A, 1); g.fillEllipse(32, 38, 36, 40);
-    g.fillStyle(0x6CC28A, 1); g.fillCircle(32, 38, 7); g.fillCircle(32, 26, 4.5); g.fillCircle(32, 50, 4.5); g.fillCircle(22, 33, 4); g.fillCircle(42, 33, 4); g.fillCircle(22, 44, 4); g.fillCircle(42, 44, 4);
-    g.generateTexture("tukikIcon", s, s); g.destroy();
   }
 
   makeEgg(x, y, i){
@@ -17278,9 +17279,9 @@ class Penyu extends Phaser.Scene {
         const y = cnt === 1 ? (top + bot) / 2 + (l % 2 ? U * 4 : -U * 4) : top + (bot - top) * (j + 0.5) / cnt;
         const k = TRASH[(l + j * 2) % TRASH.length];
         const c = this.add.container(this.lanes[l] + (Math.random() - 0.5) * U * 2, y).setDepth(9);
-        const g = this.add.graphics(); this.drawTrash(g, k, this.ts * 1.1); c.add(g);
+        const g = this.add.graphics(); this.drawTrash(g, k, this.ts * 1.5); c.add(g);
         c.setAngle((Math.random() - 0.5) * 30);
-        c.setSize(this.ts * 1.5, this.ts * 1.2).setInteractive({ useHandCursor: true });
+        c.setSize(this.ts * 1.8, this.ts * 1.4).setInteractive({ useHandCursor: true });
         c.on("pointerdown", () => this.tapTrash(c));
         c.lane = l; c.kind = k; c.gone = false;
         this.trash.push(c);
@@ -17423,8 +17424,12 @@ class Penyu extends Phaser.Scene {
       if (b !== t.blocked){
         t.blocked = b; this.paddle(t, !b);
         this.tweens.killTweensOf(t.head);
-        if (b) this.tweens.add({ targets: t.head, y: -this.ts * (b === "gull" ? 0.22 : 0.36), duration: 200 });
-        else t.head.setY(-this.ts * 0.42);
+        this.tweens.killTweensOf(t.ex);
+        t.ex.setVisible(!!b).setScale(1);
+        if (b){
+          this.tweens.add({ targets: t.head, y: -this.ts * (b === "gull" ? 0.22 : 0.36), duration: 200 });
+          this.tweens.add({ targets: t.ex, scale: 1.3, duration: 300, yoyo: true, repeat: -1 });
+        } else t.head.setY(-this.ts * 0.42);
         if (b === "trash") this.talk(this.firstTime ? "Tukiknya terhalang sampah! Ketuk sampahnya!" : pick(["Ada sampah! Ketuk, ya!", "Tukik menunggu, singkirkan sampahnya!"]));
       }
       if (b){ t.wait += dt; this.waited += dt; continue; }
@@ -17481,7 +17486,7 @@ class Penyu extends Phaser.Scene {
 
   reachSea(t){
     const { U } = unit(this);
-    t.state = "swim"; t.blocked = null; t.hide = false;
+    t.state = "swim"; t.blocked = null; t.hide = false; t.ex.setVisible(false);
     t.disableInteractive();
     this.paddle(t, true);
     sfx.splash(); burst(this, t.x, t.y, U, 0x8ED8FF, 10);
@@ -17501,8 +17506,9 @@ class Penyu extends Phaser.Scene {
   finish(){
     if (this.done) return;
     this.done = true; this.idle.stop();
-    const avg = this.waited / this.P.n;
-    const stars = avg < 4 ? 3 : avg < 9 ? 2 : 1;
+    // Waktu tunggu yang wajar: sekitar 4 detik untuk setiap rintangan yang harus disingkirkan anak.
+    const avg = this.waited / this.P.n, fair = Math.max(3, 4 * (this.P.trash + this.P.crabs + this.P.gulls * 1.5) / this.P.n);
+    const stars = avg < fair ? 3 : avg < fair * 2.5 ? 2 : 1;
     this.time.delayedCall(300, () => speak(`Hore! Semua tukik sampai di laut! Terima kasih, ${heroShort(this)}!`));
     this.hero.react("win");
     endRound(this, "penyu", stars, "win", { count: this.P.n }, 2200);

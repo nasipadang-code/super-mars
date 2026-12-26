@@ -49,6 +49,17 @@ const ART4 = {
     <path d="M8 30 Q34 6 60 34 Q86 6 112 30 Q86 20 60 46 Q34 20 8 30 Z" fill="#FFFFFF" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
     <ellipse cx="60" cy="42" rx="16" ry="12" fill="#fff" stroke="${L}" stroke-width="4"/>
     <circle cx="56" cy="38" r="3" fill="${L}"/><path d="M68 42 L82 46 L68 50 Z" fill="#FFB020" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>`) },
+  // Tukik (bayi penyu) untuk ikon hitungan di Antar Tukik ke Laut.
+  tukikIcon: { w: 100, h: 100, svg: svg(100, 100, `
+    <ellipse cx="22" cy="38" rx="10" ry="16" fill="#5FBF7A" stroke="${L}" stroke-width="4" transform="rotate(-30 22 38)"/>
+    <ellipse cx="78" cy="38" rx="10" ry="16" fill="#5FBF7A" stroke="${L}" stroke-width="4" transform="rotate(30 78 38)"/>
+    <ellipse cx="28" cy="76" rx="8" ry="13" fill="#5FBF7A" stroke="${L}" stroke-width="4" transform="rotate(30 28 76)"/>
+    <ellipse cx="72" cy="76" rx="8" ry="13" fill="#5FBF7A" stroke="${L}" stroke-width="4" transform="rotate(-30 72 76)"/>
+    <circle cx="50" cy="20" r="14" fill="#7ED18A" stroke="${L}" stroke-width="4"/>
+    <circle cx="44" cy="18" r="3.5" fill="${L}"/><circle cx="56" cy="18" r="3.5" fill="${L}"/>
+    <ellipse cx="50" cy="58" rx="28" ry="32" fill="#3E8F5A" stroke="${L}" stroke-width="5"/>
+    <circle cx="50" cy="58" r="9" fill="#6CC28A"/><circle cx="50" cy="38" r="6" fill="#6CC28A"/><circle cx="50" cy="78" r="6" fill="#6CC28A"/>
+    <circle cx="35" cy="50" r="5.5" fill="#6CC28A"/><circle cx="65" cy="50" r="5.5" fill="#6CC28A"/><circle cx="35" cy="67" r="5.5" fill="#6CC28A"/><circle cx="65" cy="67" r="5.5" fill="#6CC28A"/>`) },
   castle: { w: 140, h: 130, svg: svg(140, 130, `
     <path d="M10 124 L10 70 L26 70 L26 58 L40 58 L40 70 L56 70 L56 40 L70 26 L84 40 L84 70 L100 70 L100 58 L114 58 L114 70 L130 70 L130 124 Z" fill="#F6D58E" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
     <path d="M58 124 L58 96 Q70 82 82 96 L82 124 Z" fill="#C98A4B" stroke="${L}" stroke-width="4"/>
