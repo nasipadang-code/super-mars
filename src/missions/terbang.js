@@ -1,6 +1,8 @@
 // Misi Terbang Super Mars: Mars terbang di langit Kota Jeruk. Ketuk atau seret ke atas dan ke bawah,
 // Mars terbang ke sana untuk mengambil jeruk. Mulai tingkat 3 ada awan petir cemberut yang perlu dihindari.
 import { needBeachArt } from "../core/art4.js";
+import { inBeach } from "../core/world.js";
+import { beachTown, seaBand } from "../scenes/beach.js";
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
@@ -37,6 +39,16 @@ export class Terbang extends Phaser.Scene {
     sky(this, 0x7CCBFF, 0xFFE9C4);
     // Latar berlapis yang bergerak dengan kecepatan berbeda: terasa sedang terbang.
     this.layers = [];
+    if (inBeach(this.game)){
+      // Pantai Ceria: terbang di atas laut, pondok pantai dan istana pasir di pasir bawah.
+      const sb = seaBand(this, H - U * 30, H);
+      this.layers.push({ obj: sb.foam, speed: 0.15, wrap: sb.wrap });
+      const sand = this.add.graphics();
+      sand.fillStyle(0xFFE6A8, 1); sand.fillRect(0, H - U * 6, W, U * 6);
+      sand.lineStyle(U * 0.5, COLOR.garis, 0.5); sand.lineBetween(0, H - U * 6, W, H - U * 6);
+      const town = beachTown(this, H - U * 5, W * 2 + U * 40, 0.9);
+      this.layers.push({ obj: town, speed: 0.35, wrap: W });
+    } else {
     const hills = this.add.graphics();
     hills.fillStyle(0x9ED98C, 1);
     for (let i = 0; i < 6; i++) hills.fillEllipse(i * W * 0.4, H - U * 4, W * 0.5, U * 30);
@@ -51,6 +63,7 @@ export class Terbang extends Phaser.Scene {
       x += bw + U * 3;
     }
     this.layers.push({ obj: town, speed: 0.35, wrap: W });
+    }
     this.clouds = [];
     for (let i = 0; i < 4; i++){
       const c = fit(this.add.image(Math.random() * W, U * (10 + Math.random() * 40), "cloud"), U * (8 + Math.random() * 8)).setAlpha(0.8);

@@ -1,6 +1,8 @@
 // Misi Mandikan Bebek: bebek-bebek kena lumpur. Ketuk bebek yang kotor, Mars menyemprotnya dengan air sampai bersih.
 // Melatih membidik sasaran yang bergerak. Bebek yang sudah bersih jangan disemprot (mulai tingkat 3).
 import { needBeachArt } from "../core/art4.js";
+import { inBeach } from "../core/world.js";
+import { seaBand } from "../scenes/beach.js";
 import { unit, sky, fit, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
@@ -38,12 +40,22 @@ export class Bebek extends Phaser.Scene {
     wipeIn(this);
 
     // Kamar mandi: dinding ubin, lantai, bak mandi besar.
-    sky(this, 0xD6F4F7, 0xBCE8EE);
-    const g = this.add.graphics();
+    // Pantai Ceria: bak mandi menjadi kolam karang di pantai.
+    const beach = this.beach = inBeach(this.game);
+    sky(this, beach ? 0x8ED8FF : 0xD6F4F7, beach ? 0xE8FAFF : 0xBCE8EE);
+    const floorY = landscape ? H * 0.88 : H * 0.86;
+    let g;
+    if (beach){
+      const sb = seaBand(this, H * 0.22, floorY);
+      this.tweens.add({ targets: sb.foam, x: -sb.wrap, duration: 2600, repeat: -1 });
+      g = this.add.graphics();
+      g.fillStyle(0xFFE6A8, 1); g.fillRect(0, floorY - U * 3, W, H - floorY + U * 3);
+      g.fillStyle(0xF2D49B, 1); for (let i = 0; i < 14; i++) g.fillEllipse((i * 37 % 100) / 100 * W, floorY + (i * 23 % 10) / 10 * (H - floorY), U * 2.4, U);
+    } else {
+    g = this.add.graphics();
     g.lineStyle(U * 0.4, 0xffffff, 0.8);
     for (let x = 0; x < W; x += U * 12) g.lineBetween(x, 0, x, H);
     for (let y = 0; y < H; y += U * 12) g.lineBetween(0, y, W, y);
-    const floorY = landscape ? H * 0.88 : H * 0.86;
     g.fillStyle(0xF6D7A7, 1); g.fillRect(0, floorY, W, H - floorY);
     g.fillStyle(0xE8C08A, 1); for (let x = 0; x < W; x += U * 16) g.fillRect(x, floorY, U * 0.6, H);
     // Jendela kecil dengan langit.
@@ -51,15 +63,27 @@ export class Bebek extends Phaser.Scene {
     g.fillStyle(COLOR.biruMuda, 1); g.fillRoundedRect(wx - U * 9, wy - U * 9, U * 18, U * 18, U * 3);
     g.lineStyle(U * 1, 0xffffff, 1); g.strokeRoundedRect(wx - U * 9, wy - U * 9, U * 18, U * 18, U * 3);
     g.lineBetween(wx, wy - U * 9, wx, wy + U * 9); g.lineBetween(wx - U * 9, wy, wx + U * 9, wy);
+    }
 
     const tx0 = landscape ? W * 0.26 : U * 4, tx1 = landscape ? W - U * 6 : W - U * 4;
     const tTop = landscape ? H * 0.36 : H * 0.34, tBot = landscape ? floorY - U * 2 : H * 0.7;
     this.tub = { x0: tx0, x1: tx1, top: tTop, bot: tBot };
     const back = this.add.graphics();
-    back.fillStyle(0xffffff, 1); back.fillRoundedRect(tx0, tTop, tx1 - tx0, tBot - tTop, U * 8);
+    back.fillStyle(beach ? 0xB8EEF4 : 0xffffff, 1); back.fillRoundedRect(tx0, tTop, tx1 - tx0, tBot - tTop, U * 8);
     back.lineStyle(U * 0.8, COLOR.garis, 1); back.strokeRoundedRect(tx0, tTop, tx1 - tx0, tBot - tTop, U * 8);
     // Kaki bak.
-    if (!landscape || tBot < floorY - U * 4){
+    if (beach){
+      // Batu karang di sisi kolam, rumput laut, dan bintang laut yang menempel.
+      const rk = this.add.graphics().setDepth(14);
+      for (const [x, y, r] of [[tx0, tBot - U * 4, U * 7], [tx1, tBot - U * 5, U * 8], [tx0 + U * 6, tBot + U * 1, U * 5], [tx1 - U * 7, tBot + U, U * 5]]){
+        rk.fillStyle(COLOR.garis, 1); rk.fillCircle(x, y, r + U * 0.6);
+        rk.fillStyle(0x9AA4B8, 1); rk.fillCircle(x, y, r);
+        rk.fillStyle(0xC3CAD8, 1); rk.fillEllipse(x - r * 0.3, y - r * 0.4, r * 0.8, r * 0.4);
+      }
+      const sx = tx1 - U * 3, sy = tBot - U * 8, sr = U * 3, pts = [];
+      for (let p = 0; p < 10; p++){ const a = -Math.PI / 2 + p * Math.PI / 5, rr = p % 2 ? sr * 0.45 : sr; pts.push({ x: sx + Math.cos(a) * rr, y: sy + Math.sin(a) * rr }); }
+      rk.fillStyle(0xFF8A1F, 1); rk.lineStyle(U * 0.4, COLOR.garis, 1); rk.fillPoints(pts, true); rk.strokePoints(pts, true);
+    } else if (!landscape || tBot < floorY - U * 4){
       g.fillStyle(0xFFD23F, 1);
       [tx0 + U * 10, tx1 - U * 10].forEach(x => { g.fillRoundedRect(x - U * 3, tBot - U * 2, U * 6, U * 8, U * 2); });
     }
@@ -72,8 +96,19 @@ export class Bebek extends Phaser.Scene {
     this.lanes = [{ y: surf0, depth: 10 }, { y: surf1, depth: 12 }];
     this.water = this.lanes.map((ln, i) => ({ g: this.add.graphics().setDepth(ln.depth + 1), y: ln.y, phase: i * 2 }));
     this.rim = this.add.graphics().setDepth(14);
+    if (beach){
+      // Pinggir kolam dari batu karang bulat.
+      const r = U * 3.4;
+      this.rim.fillStyle(COLOR.garis, 1);
+      for (let x = tx0; x <= tx1 + 1; x += r * 1.5) this.rim.fillCircle(x, tTop + U, r + U * 0.6);
+      for (let x = tx0, i = 0; x <= tx1 + 1; x += r * 1.5, i++){
+        this.rim.fillStyle(i % 3 ? 0x9AA4B8 : 0xAEB6C8, 1); this.rim.fillCircle(x, tTop + U, r);
+        this.rim.fillStyle(0xC3CAD8, 1); this.rim.fillEllipse(x - r * 0.3, tTop + U - r * 0.4, r * 0.8, r * 0.4);
+      }
+    } else {
     this.rim.fillStyle(0xffffff, 1); this.rim.fillRoundedRect(tx0 - U * 2, tTop - U * 2, tx1 - tx0 + U * 4, U * 6, U * 3);
     this.rim.lineStyle(U * 0.8, COLOR.garis, 1); this.rim.strokeRoundedRect(tx0 - U * 2, tTop - U * 2, tx1 - tx0 + U * 4, U * 6, U * 3);
+    }
     // Busa sabun di pinggir bak.
     for (let i = 0; i < 9; i++){
       const fx = tx0 + U * 4 + Math.random() * (tx1 - tx0 - U * 8);

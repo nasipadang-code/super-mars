@@ -222,9 +222,11 @@ export class Umpet extends Phaser.Scene {
       g.fillStyle(0x4FC3F0, 1); g.fillPoints(pts, true); g.strokePoints(pts, true);
       g.fillStyle(0x2FA8DE, 1); g.fillRect(-tw / 2 + lw, -bh, tw - lw * 2, h * 0.1);
       g.fillStyle(0xF6D58E, 1); g.fillEllipse(0, -bh, tw * 0.9, h * 0.12);
-      g.fillStyle(0xffffff, 1); g.fillCircle(-s * 0.1, -bh * 0.5, s * 0.05); g.fillCircle(s * 0.1, -bh * 0.35, s * 0.04);
-      g.fillStyle(LINE, 1); g.fillCircle(-s * 0.1, -bh * 0.55, s * 0.02); g.fillCircle(s * 0.1, -bh * 0.55, s * 0.02);
-      g.lineStyle(lw * 0.8, LINE, 1); g.beginPath(); g.arc(0, -bh * 0.5, s * 0.06, 0.4, Math.PI - 0.4); g.strokePath();
+      g.fillStyle(LINE, 1); g.fillCircle(-s * 0.1, -bh * 0.55, s * 0.025); g.fillCircle(s * 0.1, -bh * 0.55, s * 0.025);
+      g.fillStyle(0xffffff, 1); g.fillCircle(-s * 0.09, -bh * 0.57, s * 0.009); g.fillCircle(s * 0.11, -bh * 0.57, s * 0.009);
+      g.lineStyle(lw * 0.8, LINE, 1); g.beginPath(); g.arc(0, -bh * 0.47, s * 0.07, 0.4, Math.PI - 0.4); g.strokePath();
+      g.fillStyle(0xFF8FB1, 0.6); g.fillEllipse(-s * 0.2, -bh * 0.42, s * 0.08, s * 0.045); g.fillEllipse(s * 0.2, -bh * 0.42, s * 0.08, s * 0.045);
+      g.fillStyle(0xffffff, 0.8); g.fillCircle(-s * 0.18, -bh * 0.18, s * 0.03); g.fillCircle(s * 0.14, -bh * 0.12, s * 0.025);
     } else if (k === "castle"){
       // Istana pasir dengan menara dan bendera.
       const w = s * 0.86, bh = h * 0.55;

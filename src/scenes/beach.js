@@ -151,3 +151,47 @@ export function boatButton(scene, horizon, d, world, onGo){
   });
   return b;
 }
+
+// Deretan pondok pantai beratap belang dan istana pasir berbendera, alasnya di baseY. Dipakai game yang berlatar kota.
+export function beachTown(scene, baseY, width, k = 1){
+  const { U } = unit(scene);
+  const town = scene.add.graphics();
+  const roofs = [0xFF5C7A, 0x4FC3F0, 0xFFD23F, 0x6CCB5F, 0xA879F0];
+  for (let i = 0, x = U * 2; x < width; i++){
+    town.lineStyle(U * 0.5, COLOR.garis, 0.7);
+    if (i % 3 === 2){
+      const cw = U * 14 * k, ch = U * 10 * k, tw = U * 6 * k;
+      town.fillStyle(0xF6D58E, 1);
+      town.fillRect(x, baseY - ch, cw, ch); town.strokeRect(x, baseY - ch, cw, ch);
+      town.fillRect(x + cw * 0.3, baseY - ch - tw, cw * 0.4, tw); town.strokeRect(x + cw * 0.3, baseY - ch - tw, cw * 0.4, tw);
+      town.fillStyle(0xC98A4B, 1); town.fillRoundedRect(x + cw * 0.4, baseY - U * 5 * k, cw * 0.2, U * 5 * k, { tl: U * 1.4, tr: U * 1.4, bl: 0, br: 0 });
+      town.lineStyle(U * 0.4, COLOR.garis, 1); town.lineBetween(x + cw / 2, baseY - ch - tw, x + cw / 2, baseY - ch - tw - U * 5 * k);
+      town.fillStyle(0xFF5C7A, 1); town.fillTriangle(x + cw / 2, baseY - ch - tw - U * 5 * k, x + cw / 2 + U * 4 * k, baseY - ch - tw - U * 3.5 * k, x + cw / 2, baseY - ch - tw - U * 2 * k);
+      x += cw + U * 6;
+    } else {
+      const bw = U * (12 + (i * 5) % 5) * k, bh = U * (10 + (i * 7) % 6) * k, rc = roofs[i % roofs.length], rh = U * 8 * k;
+      town.fillStyle(0xFFF4E0, 1); town.fillRect(x, baseY - bh, bw, bh); town.strokeRect(x, baseY - bh, bw, bh);
+      town.fillStyle(rc, 1);
+      town.fillTriangle(x - U * 2, baseY - bh, x + bw + U * 2, baseY - bh, x + bw / 2, baseY - bh - rh);
+      town.strokeTriangle(x - U * 2, baseY - bh, x + bw + U * 2, baseY - bh, x + bw / 2, baseY - bh - rh);
+      town.fillStyle(0xffffff, 0.8); town.fillTriangle(x + bw * 0.3, baseY - bh, x + bw * 0.5, baseY - bh, x + bw / 2, baseY - bh - rh);
+      town.fillStyle(0x8ED8FF, 1); town.fillRoundedRect(x + bw * 0.2, baseY - bh * 0.75, bw * 0.25, bh * 0.3, U);
+      town.fillStyle(0xC98A4B, 1); town.fillRoundedRect(x + bw * 0.58, baseY - bh * 0.6, bw * 0.24, bh * 0.6, U);
+      x += bw + U * 8;
+    }
+  }
+  return town;
+}
+
+// Pita laut (dua warna) dari top sampai bottom, dengan buih yang bisa digeser terus (geser kembali tiap U*9).
+export function seaBand(scene, top, bottom){
+  const { W, U } = unit(scene);
+  const sea = scene.add.graphics();
+  sea.fillStyle(0x4FC3F0, 1); sea.fillRect(0, top, W, bottom - top);
+  sea.fillStyle(0x2FA8DE, 1); sea.fillRect(0, top + U * 7, W, Math.max(0, bottom - top - U * 7));
+  const foam = scene.add.graphics();
+  foam.fillStyle(0xffffff, 0.75);
+  for (let x = 0; x < W + U * 18; x += U * 9) foam.fillEllipse(x, top + U, U * 7, U * 1.6);
+  for (let x = U * 4; x < W + U * 18; x += U * 9) foam.fillEllipse(x, top + U * 8, U * 6, U * 1.3);
+  return { sea, foam, wrap: U * 9 };
+}

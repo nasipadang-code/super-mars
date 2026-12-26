@@ -1,6 +1,8 @@
 // Misi Balon Lepas: balon pesta terbang ke langit. Ketuk balon yang diminta supaya kembali ke tangan Super L.
 // Mengajarkan warna (tingkat 1-3) dan urutan angka (tingkat 4-5). Balon yang salah hanya menggeleng lucu.
 import { needBeachArt } from "../core/art4.js";
+import { inBeach } from "../core/world.js";
+import { seaBand } from "../scenes/beach.js";
 import { unit, sky, fit, text, COLOR, burst, hintHand, onResize } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush, angka } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
@@ -48,10 +50,27 @@ export class Balon extends Phaser.Scene {
     });
     drifting(this, clouds, U);
     this.groundY = H - (landscape ? U * 16 : U * 22);
+    const beach = inBeach(this.game);
+    if (beach){
+      // Pantai Ceria: laut di belakang bukit pasir, buihnya bergeser pelan.
+      const sb = seaBand(this, this.groundY - U * 14, this.groundY + U * 6);
+      this.tweens.add({ targets: sb.foam, x: -sb.wrap, duration: 2400, repeat: -1 });
+    }
     const g = this.add.graphics().setDepth(20);
-    g.fillStyle(COLOR.hijau, 1); g.fillEllipse(W * 0.25, this.groundY + U * 4, W * 0.9, U * 20); g.fillEllipse(W * 0.8, this.groundY + U * 2, W * 0.8, U * 18);
+    g.fillStyle(beach ? 0xFFE6A8 : COLOR.hijau, 1); g.fillEllipse(W * 0.25, this.groundY + U * 4, W * 0.9, U * 20); g.fillEllipse(W * 0.8, this.groundY + U * 2, W * 0.8, U * 18);
     g.fillRect(0, this.groundY + U * 4, W, H);
-    for (let x = U * 5; x < W; x += Math.max(U * 24, W / 7)) grass(this, x + Math.random() * U * 5, this.groundY + U * 6, U).setDepth(21);
+    if (beach){
+      // Bintang laut dan kerang kecil di pasir.
+      for (let x = U * 8, i = 0; x < W; x += Math.max(U * 24, W / 7), i++){
+        const y = this.groundY + U * (6 + (i % 2) * 4), r = U * 2;
+        if (i % 2){ g.fillStyle(0xFFB3C7, 1); g.lineStyle(U * 0.35, COLOR.garis, 1); g.fillEllipse(x, y, r * 2, r * 1.6); g.strokeEllipse(x, y, r * 2, r * 1.6); }
+        else {
+          const pts = [];
+          for (let p = 0; p < 10; p++){ const a = -Math.PI / 2 + p * Math.PI / 5, rr = p % 2 ? r * 0.45 : r; pts.push({ x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr }); }
+          g.fillStyle(0xFF8A1F, 1); g.lineStyle(U * 0.35, COLOR.garis, 1); g.fillPoints(pts, true); g.strokePoints(pts, true);
+        }
+      }
+    } else for (let x = U * 5; x < W; x += Math.max(U * 24, W / 7)) grass(this, x + Math.random() * U * 5, this.groundY + U * 6, U).setDepth(21);
     // Untaian bendera pesta di atas.
     const fl = this.add.graphics().setDepth(1);
     fl.lineStyle(U * 0.5, COLOR.garis, 0.6); fl.beginPath(); fl.moveTo(0, U * 20);
