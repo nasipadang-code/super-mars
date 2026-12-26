@@ -3,6 +3,7 @@
 // Mulai tingkat 4 ada menara kotak tinggi: ketuk lagi di udara untuk lompat dua kali.
 // Tidak ada kalah: Mars yang tersandung hanya terguling lucu lalu lari lagi; bintang dihitung dari tabrakan.
 // Pertama kali main, waktu melambat di depan rintangan dan tangan menunjukkan kapan mengetuk.
+import { inBeach } from "../core/world.js";
 import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
 import { sfx, retro, retroReady, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
@@ -50,6 +51,63 @@ export function makeCourse(P, rnd = Math.random){
 export class Lari extends Phaser.Scene {
   constructor(){ super("lari"); }
 
+  // Pantai Ceria: laut berombak di belakang, pondok pantai dan istana pasir, pohon kelapa, jalan papan kayu di atas pasir.
+  beachWorld(W, H, U, gy, mh){
+    const sea = this.add.graphics();
+    const sy = gy - U * 20;
+    sea.fillStyle(0x4FC3F0, 1); sea.fillRect(0, sy, W * 3, gy - sy);
+    sea.fillStyle(0x2FA8DE, 1); sea.fillRect(0, sy + U * 8, W * 3, gy - sy);
+    sea.fillStyle(0xffffff, 0.75);
+    for (let x = 0; x < W * 3; x += U * 9) sea.fillEllipse(x, sy + U, U * 7, U * 1.6);
+    for (let x = U * 4; x < W * 3; x += U * 11) sea.fillEllipse(x, sy + U * 9, U * 6, U * 1.3);
+    this.layers.push({ obj: sea, speed: 0.08, wrap: U * 99 });
+    const town = this.add.graphics();
+    const roofs = [0xFF5C7A, 0x4FC3F0, 0xFFD23F, 0x6CCB5F, 0xA879F0];
+    for (let i = 0, x = U * 2; x < W * 2 + U * 40; i++){
+      town.lineStyle(U * 0.5, COLOR.garis, 0.7);
+      if (i % 3 === 2){
+        // Istana pasir dengan bendera.
+        const cw = U * 14, ch = U * 10;
+        town.fillStyle(0xF6D58E, 1);
+        town.fillRect(x, gy - ch, cw, ch); town.strokeRect(x, gy - ch, cw, ch);
+        town.fillRect(x + cw * 0.3, gy - ch - U * 6, cw * 0.4, U * 6); town.strokeRect(x + cw * 0.3, gy - ch - U * 6, cw * 0.4, U * 6);
+        town.fillStyle(0xC98A4B, 1); town.fillRoundedRect(x + cw * 0.4, gy - U * 5, cw * 0.2, U * 5, { tl: U * 1.4, tr: U * 1.4, bl: 0, br: 0 });
+        town.lineStyle(U * 0.4, COLOR.garis, 1); town.lineBetween(x + cw / 2, gy - ch - U * 6, x + cw / 2, gy - ch - U * 11);
+        town.fillStyle(0xFF5C7A, 1); town.fillTriangle(x + cw / 2, gy - ch - U * 11, x + cw / 2 + U * 4, gy - ch - U * 9.5, x + cw / 2, gy - ch - U * 8);
+        x += cw + U * 6;
+      } else {
+        // Pondok pantai berwarna dengan atap belang.
+        const bw = U * (12 + (i * 5) % 5), bh = U * (10 + (i * 7) % 6), rc = roofs[i % roofs.length];
+        town.fillStyle(0xFFF4E0, 1); town.fillRect(x, gy - bh, bw, bh); town.strokeRect(x, gy - bh, bw, bh);
+        town.fillStyle(rc, 1);
+        town.fillTriangle(x - U * 2, gy - bh, x + bw + U * 2, gy - bh, x + bw / 2, gy - bh - U * 8);
+        town.strokeTriangle(x - U * 2, gy - bh, x + bw + U * 2, gy - bh, x + bw / 2, gy - bh - U * 8);
+        town.fillStyle(0xffffff, 0.8); town.fillTriangle(x + bw * 0.3, gy - bh, x + bw * 0.5, gy - bh, x + bw / 2, gy - bh - U * 8);
+        town.fillStyle(0x8ED8FF, 1); town.fillRoundedRect(x + bw * 0.2, gy - bh * 0.75, bw * 0.25, bh * 0.3, U);
+        town.fillStyle(0xC98A4B, 1); town.fillRoundedRect(x + bw * 0.58, gy - bh * 0.6, bw * 0.24, bh * 0.6, U);
+        x += bw + U * 8;
+      }
+    }
+    this.layers.push({ obj: town, speed: 0.3, wrap: W });
+    this.trees = [];
+    const key = this.textures.exists("palm") ? "palm" : "tree";
+    for (let i = 0; i < 4; i++){
+      const t = fit(this.add.image(i * W * 0.36 + U * 10, gy + U * 0.5, key), mh * (key === "palm" ? 1.7 : 1.25)).setOrigin(0.5, 1).setDepth(3);
+      this.trees.push(t);
+    }
+    // Jalan papan kayu di atas pasir; celah papan ikut bergerak.
+    const road = this.add.graphics().setDepth(4);
+    road.fillStyle(0xFFE6A8, 1); road.fillRect(0, gy, W, H - gy);
+    road.fillStyle(0xD9A066, 1); road.fillRect(0, gy + U * 2, W, U * 14);
+    road.lineStyle(U * 0.5, COLOR.garis, 0.8); road.lineBetween(0, gy + U * 2, W, gy + U * 2); road.lineBetween(0, gy + U * 16, W, gy + U * 16);
+    road.fillStyle(0xF2D49B, 1);
+    for (let i = 0; i < 18; i++) road.fillEllipse((i * 53 % 100) / 100 * W, gy + U * 20 + (i * 37 % 10) * U, U * 3, U * 1.2);
+    this.dash = this.add.graphics().setDepth(5);
+    this.dashP = U * 8;
+    this.dash.fillStyle(0x9C6B3C, 0.9);
+    for (let x = 0; x < W + this.dashP * 2; x += this.dashP) this.dash.fillRect(x, gy + U * 2.5, U * 0.7, U * 13);
+  }
+
   create(){
     this.botOn = false;
     const { W, H, U, landscape } = unit(this);
@@ -79,6 +137,8 @@ export class Lari extends Phaser.Scene {
       const c = fit(this.add.image(Math.random() * W, U * (14 + Math.random() * 30), "cloud"), U * (8 + Math.random() * 8)).setAlpha(0.85);
       c.speed = 0.05 + Math.random() * 0.06; this.clouds.push(c);
     }
+    this.beach = inBeach(this.game);
+    if (this.beach) this.beachWorld(W, H, U, gy, mh); else {
     const hills = this.add.graphics();
     hills.fillStyle(0x9ED98C, 1);
     for (let i = 0; i < 8; i++) hills.fillEllipse(i * W * 0.4, gy - U * 2, W * 0.5, U * 34);
@@ -110,6 +170,7 @@ export class Lari extends Phaser.Scene {
     this.dashP = U * 14;
     this.dash.fillStyle(0xffffff, 0.9);
     for (let x = 0; x < W + this.dashP * 2; x += this.dashP) this.dash.fillRoundedRect(x, gy + U * 11, U * 7, U * 1.6, U * 0.8);
+    }
 
     // ---------- tokoh ----------
     // Tokoh utama: jagoan pilihan anak di Home (Super Mars atau Super L). Temannya menyemangati dari garis mulai dan finis.
