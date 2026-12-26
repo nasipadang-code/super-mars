@@ -1121,7 +1121,8 @@ function fit(img, h){ img.setScale(h / img.height); return img; }
 // Pantai Ceria (Dunia 2): latar game ikut bernuansa pantai. Lima game mendapat pohon kelapa di tepi,
 // semua game mendapat langit pantai dan pita laut di bawah. Cara main tidak berubah.
 const BEACH_SKIP = new Set(["makan", "musik", "tiru"]);       // punya panggung/pantai sendiri
-const BEACH_STRONG = new Set(["lari", "terbang", "balon", "bebek", "umpet"]);
+// Lari, Terbang, Balon, Bebek dan Umpet kini menggambar pantainya sendiri (laut, pasir, kelapa), jadi tak perlu kelapa tambahan di sini.
+const BEACH_STRONG = new Set();
 const mix = (a, b, t) => [16, 8, 0].reduce((o, sh) => o | (Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh), 0);
 function beachSky(scene){
   const key = scene.scene.key;
