@@ -101,11 +101,16 @@ import("../src/core/adventure.js").then(A => {
 Promise.all([import("../src/core/world.js"), import("../src/core/stickers.js"), import("../src/core/pantai.js"),
   import("../src/core/art3.js"), import("../src/core/art4.js"), import("../src/core/art5.js")]).then(([Wd, St, Pn, A3, A4, A5]) => {
   const reg = m => ({ registry: { get: k => m[k], set: (k, v) => { m[k] = v; } } });
-  // Saklar mati: tidak pernah di pantai, kapal tidak tampil.
+  // Saklar rilis: tanpa parameter uji, kapal tampil dan pantai baru terbuka di 50 bintang.
   Wd.setWorldFlag(null);
-  assert.equal(Wd.WORLD2_LIVE, false);
-  assert.ok(!Wd.world2Shown()); assert.ok(!Wd.inBeach(reg({ curWorld: 2 })));
-  assert.equal(Wd.currentWorld(reg({}), { stars: 999, world: 2 }), 1);
+  assert.equal(Wd.WORLD2_LIVE, true);
+  assert.ok(Wd.world2Shown()); assert.ok(!Wd.world2Open({ stars: 49 })); assert.ok(Wd.world2Open({ stars: 50 }));
+  assert.equal(Wd.currentWorld(reg({}), { stars: 49, world: 2 }), 1);
+  assert.equal(Wd.currentWorld(reg({}), { stars: 50, world: 2 }), 2);
+  assert.ok(!Wd.inBeach(reg({})));
+  // Gambar pantai gagal dimuat: tetap di Kota Jeruk.
+  assert.equal(Wd.currentWorld(reg({ beachArtBroken: true }), { stars: 999, world: 2 }), 1);
+  assert.ok(!Wd.inBeach(reg({ curWorld: 2, beachArtBroken: true })));
   // Saklar uji dunia=1: kapal tampil, pantai baru terbuka di 50 bintang.
   Wd.setWorldFlag("1");
   assert.ok(Wd.world2Shown()); assert.ok(!Wd.world2Open({ stars: 49 })); assert.ok(Wd.world2Open({ stars: 50 }));

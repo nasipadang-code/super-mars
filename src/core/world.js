@@ -1,11 +1,11 @@
 // Dunia petualangan: 1 = Kota Jeruk, 2 = Pantai Ceria.
 // Pantai Ceria terbuka di 50 bintang; Kapal Super sudah terlihat "tidur" di Kota Jeruk sejak awal sebagai tujuan.
 // Bintang dan level dipakai bersama di semua dunia, jadi tidak ada progres yang terbelah.
-// Belum dirilis untuk anak (menunggu uji): hanya muncul dengan ?uji=...&dunia=1|2. Ganti WORLD2_LIVE ke true untuk rilis.
+// Dirilis 28 Des 2026 (QA dc03680 PASS, ya G). Uji tetap bisa memaksa dunia dengan ?uji=...&dunia=1|2.
 // Murni logika (tanpa Phaser) supaya bisa diuji di node.
 
 export const WORLD2_STARS = 50;
-export const WORLD2_LIVE = false;
+export const WORLD2_LIVE = true;
 export const BEACH_STICKERS = 10;
 let flag = null;
 try {
