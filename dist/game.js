@@ -16015,7 +16015,7 @@ class Musik extends Phaser.Scene {
     const d = data(this.game);
     setupLevel(this, "musik", TIERS, STEP);
     this.done = false; this.hand = null; this.taps = 0; this.mistakes = 0; this.misses = 0;
-    this.rec = []; this.t0 = this.time.now; this.busy = false; this.turn = false; this.replaying = false; this.notesAlive = 0; this.song = null; this.skipReplay = null;
+    this.rec = []; this.t0 = this.time.now; this.busy = false; this.turn = false; this.replaying = false; this.notesAlive = 0; this.song = null; this.skipReplay = null; this.finishing = false;
     this.talk = talker(this, 4000);
     this.noTrail = true;
     wipeIn(this);
@@ -16102,7 +16102,8 @@ class Musik extends Phaser.Scene {
     });
 
     // Kotak sentuh drum tidak boleh menimpa bilah teratas (di layar apa pun): drum dinaikkan bila perlu.
-    const barTop = Math.min(...this.bars.map(b => b.y - b.bh / 2)) - U;
+    // Kotak sentuh bilah 2U lebih tinggi dari gambarnya, jadi drum dijaga di atas kotak sentuh itu (bukan gambarnya).
+    const barTop = Math.min(...this.bars.map(b => b.y - b.bh / 2)) - U * 2;
     if (this.drum.y + dr * 1.1 > barTop) this.drum.y = barTop - dr * 1.1;
     const parts = this.P.mode === "bebas" ? 4 : this.P.mode === "ikuti" ? this.P.rounds : 4;
     this.dots = progressDots(this, parts, "iconStar");
@@ -16119,7 +16120,7 @@ class Musik extends Phaser.Scene {
     this.idle = idleHint(this, () => this.hint(), 6000);
     this.time.delayedCall(400, () => this.begin());
     // Layar diputar saat lagu akhir diputar ulang: kemenangan tidak hilang, langsung ke perayaan.
-    onResize(this, () => { if (this.done){ if (this.replaying && this.skipReplay) this.skipReplay(); return; } this.scene.restart(); });
+    onResize(this, () => { if (this.finishing && !this.done){ this.finish(); if (this.skipReplay) this.skipReplay(); return; } if (this.done){ if (this.replaying && this.skipReplay) this.skipReplay(); return; } this.scene.restart(); });
   }
 
   begin(){
@@ -16212,7 +16213,7 @@ class Musik extends Phaser.Scene {
     if (this.taps % per === 0 && this.got < this.parts){
       this.dots.fill(this.got++);
       this.talk(pick(["Lagumu bagus sekali!", "Wah, nadanya indah!", "Ayo terus, kamu pemusik hebat!", "Super L ikut berjoget!"]));
-      if (this.got >= this.parts) this.time.delayedCall(400, () => this.finish());
+      if (this.got >= this.parts){ this.finishing = true; this.time.delayedCall(400, () => this.finish()); }
     }
   }
 
@@ -16249,7 +16250,7 @@ class Musik extends Phaser.Scene {
         this.dots.fill(this.got++);
         this.pal.react("happy");
         speak(pick([`Pas sekali! ${this.seq.length > 2 ? "Kamu ingat semua nadanya!" : "Sama persis!"}`, "Hebat, sama dengan lagunya!", "Telingamu tajam!"]));
-        if (this.got >= this.parts) return this.time.delayedCall(500, () => this.finish());
+        if (this.got >= this.parts){ this.finishing = true; return this.time.delayedCall(500, () => this.finish()); }
         this.time.delayedCall(1500, () => this.newSeq());
       }
     } else {
@@ -16284,7 +16285,7 @@ class Musik extends Phaser.Scene {
       sfx.good(this.part + 2);
       this.dots.fill(this.got++);
       this.part++; this.k = 0;
-      if (this.part >= this.song.parts.length) return this.time.delayedCall(400, () => this.finish());
+      if (this.part >= this.song.parts.length){ this.finishing = true; return this.time.delayedCall(400, () => this.finish()); }
       this.talk(pick(["Satu bagian selesai! Lanjut!", "Merdu sekali!", "Ayo bagian berikutnya!"]), { force: true });
       this.time.delayedCall(1100, () => { this.turn = true; this.showNext(); });
     } else this.showNext();
@@ -16356,6 +16357,8 @@ class Musik extends Phaser.Scene {
 
   // Tombol Rumah saat lagu akhir diputar ulang: ronde sudah dimenangkan, jadi hasilnya selalu disimpan dan perayaan tampil.
   leave(){
+    // Rumah ditekan di jeda pendek antara ronde selesai dan putar ulang: kemenangan tetap disimpan, langsung ke perayaan.
+    if (this.finishing && !this.done){ this.finish(); if (this.skipReplay) return this.skipReplay(); }
     if (this.replaying && this.skipReplay) return this.skipReplay();
     if (this.done) return;
     this.done = true; goTo(this, "levels", { mission: "musik" });
