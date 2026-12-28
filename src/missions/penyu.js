@@ -215,9 +215,10 @@ export class Penyu extends Phaser.Scene {
 
   makeCrab(i){
     const { W, U } = unit(this);
-    const c = fit(this.add.image(-U * 20, 0, "crab"), this.ts * 1.1).setDepth(11);
-    // Area sentuh lingkaran selebar ~1,7 tukik (lebih besar dari gambarnya), karena kepiting bergerak dan jari anak kecil.
-    const hr = this.ts * 0.85 / c.scale;
+    // Di atas tukik dan sampah dalam urutan sentuh (kedalaman 14), supaya kepiting yang lewat di atas tukik tetap bisa diketuk.
+    const c = fit(this.add.image(-U * 20, 0, "crab"), this.ts * 1.1).setDepth(14);
+    // Area sentuh lingkaran (lebih besar dari gambarnya): paling kecil ~1,7 tukik atau 15,2 U (~55 px di HP tegak 360 px).
+    const hr = Math.max(this.ts * 0.85, U * 7.6) / c.scale;
     c.setInteractive({ hitArea: new Phaser.Geom.Circle(c.width / 2, c.height / 2, hr), hitAreaCallback: Phaser.Geom.Circle.Contains, useHandCursor: true });
     c.state = "wait"; c.until = this.time.now + 2500 + i * 3500; c.dir = 1; c.spd = 0;
     c.on("pointerdown", () => this.tapCrab(c));
@@ -228,7 +229,7 @@ export class Penyu extends Phaser.Scene {
   makeGull(i){
     const { U } = unit(this);
     const c = fit(this.add.image(-U * 30, -U * 30, "gull"), this.ts * 1.4).setDepth(40);
-    const hr = this.ts * 0.95 / c.scale;
+    const hr = Math.max(this.ts * 0.95, U * 8) / c.scale;
     c.setInteractive({ hitArea: new Phaser.Geom.Circle(c.width / 2, c.height / 2, hr), hitAreaCallback: Phaser.Geom.Circle.Contains, useHandCursor: true });
     c.shadow = this.add.ellipse(0, 0, this.ts, this.ts * 0.3, 0x000000, 0.15).setDepth(10).setVisible(false);
     c.state = "away"; c.until = this.time.now + 6000 + i * 5000; c.target = null;
@@ -282,7 +283,12 @@ export class Penyu extends Phaser.Scene {
     sfx.giggle(); this.idle.poke();
     this.tweens.add({ targets: t, scaleX: 1.15, scaleY: 0.88, duration: 110, yoyo: true });
     if (t.blocked === "trash") this.talk("Ada sampah di depan tukik! Ketuk sampahnya!");
-    else if (t.blocked === "crab") this.talk("Kepitingnya lewat! Ketuk kepitingnya supaya minggir.");
+    else if (t.blocked === "crab"){
+      // Ketukan yang jatuh ke tukik padahal kepitingnya di situ: kepitingnya yang minggir.
+      const cr = this.crabs.find(c => c.state === "walk" && Math.abs(c.x - t.x) < this.ts * 1.3 && Math.abs(c.y - t.y) < this.ts * 1.3);
+      if (cr) return this.tapCrab(cr);
+      this.talk("Kepitingnya lewat! Ketuk kepitingnya supaya minggir.");
+    }
     else if (t.blocked === "gull") this.talk("Camar usil! Ketuk camarnya!");
     else this.talk(pick(["Ayo tukik, semangat!", "Sedikit lagi sampai laut!"]));
   }

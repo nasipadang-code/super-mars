@@ -35,7 +35,7 @@ export class Boot extends Phaser.Scene {
         const d = this.game.registry.get("save");
         const t = Number(params.get("tier")); if (t) for (const m of MISSIONS){ d.tiers[m] = Math.max(1, Math.min(5, t)); d.levels[m] = levelsFromTier(d.tiers[m]); }
         // ?level=N: level 1 sampai N-1 dianggap lulus (2 bintang), level N yang dimainkan.
-        const lv = Number(params.get("level")); if (lv) for (const m of MISSIONS){ d.levels[m] = d.levels[m].map((_, i) => i < lv - 1 ? 2 : 0); this.game.registry.set("play", { mission: params.get("misi") || UJI, level: lv }); }
+        const lv = Number(params.get("level")); if (lv) for (const m of ALL_MISSIONS){ d.levels[m] = d.levels[m].map((_, i) => i < lv - 1 ? 2 : 0); this.game.registry.set("play", { mission: params.get("misi") || UJI, level: lv }); }
         if (params.get("kosong") === "1") for (const m of MISSIONS){ d.levels[m] = d.levels[m].map(() => 0); d.wins[m] = 0; }
         if (params.has("peti")) d.chests = Number(params.get("peti")) || 0;
         if (params.has("bos")) d.boss = Number(params.get("bos")) || 0;

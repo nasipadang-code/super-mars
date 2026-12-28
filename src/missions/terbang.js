@@ -276,7 +276,7 @@ export class Terbang extends Phaser.Scene {
 
   leave(){ this.done = true; goTo(this, "levels", { mission: "terbang" }); }
 
-  ujiStatus(){ return `terbang t${this.tier} jeruk=${this.got}/${this.P.need} lewat=${this.passed} petir=${this.hits} muncul=${this.spawned}`; }
+  ujiStatus(){ if (!this.P) return "terbang memuat"; return `terbang t${this.tier} jeruk=${this.got}/${this.P.need} lewat=${this.passed} petir=${this.hits} muncul=${this.spawned}`; }
   ujiBot(){
     if (this.done) return;
     const U = unit(this).U;

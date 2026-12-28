@@ -8,6 +8,8 @@ import { MISSION_INFO } from "../core/missions.js";
 import { PALETTE } from "../core/art.js";
 import { rig, goTo, wipeIn, sway, grass, bird, drifting, dust, ring } from "../core/anim.js";
 import { landmark } from "./landmarks.js";
+import { inBeach } from "../core/world.js";
+import { seaBand } from "./beach.js";
 import { LEVELS, unlockedLevel } from "../core/levels.js";
 import { params } from "../core/testbot.js";
 import { surpriseBalloons } from "../core/juice.js";
@@ -37,11 +39,26 @@ export class Levels extends Phaser.Scene {
       c.speed = 1.2 + i * 0.6; clouds.push(c);
     }
     drifting(this, clouds, U);
+    // Di Pantai Ceria peta level berlatar pantai: laut di cakrawala, pasir, dan bintang laut kecil.
+    const beach = inBeach(this.game);
     const hills = this.add.graphics();
+    if (beach){
+      const sb = seaBand(this, horizon - U * 12, horizon + U * 2);
+      this.tweens.add({ targets: sb.foam, x: -sb.wrap, duration: 2600, repeat: -1 });
+      hills.fillStyle(0xF6DFA6, 1);
+      for (let i = -1; i < 5; i++) hills.fillEllipse(W * (i * 0.28 + 0.1), horizon + U * 3, W * 0.42, U * 12);
+      hills.fillStyle(0xFFE6A8, 1); hills.fillRect(0, horizon + U * 2, W, H - horizon);
+      for (let x = U * 8, i = 0; x < W; x += Math.max(U * 24, W / 8), i++){
+        const y = horizon + U * 8 + ((i * 37) % 10) / 10 * (H - horizon) * 0.85, r = U * 1.8, pts = [];
+        for (let q = 0; q < 10; q++){ const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * 0.45 : r; pts.push({ x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr }); }
+        hills.fillStyle(i % 2 ? 0xFF8FB1 : 0xFF8A1F, 1); hills.fillPoints(pts, true);
+      }
+    } else {
     hills.fillStyle(0xA6DD8C, 1);
     for (let i = -1; i < 5; i++) hills.fillEllipse(W * (i * 0.28 + 0.1), horizon + U * 4, W * 0.42, U * 22);
     hills.fillStyle(COLOR.hijau, 1); hills.fillRect(0, horizon, W, H - horizon);
     for (let x = U * 5; x < W; x += Math.max(U * 24, W / 8)) grass(this, x + Math.random() * U * 5, horizon + U * 6 + Math.random() * (H - horizon) * 0.9, U, 0x5BB54E);
+    }
     this.time.addEvent({ delay: 7000, loop: true, callback: () => bird(this, U, H * (0.08 + Math.random() * 0.12)) });
 
     // Tempat bermainnya sendiri di atas, sebagai "gerbang" peta ini.

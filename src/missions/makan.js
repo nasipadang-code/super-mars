@@ -11,7 +11,7 @@ import { rig, wipeIn, goTo, ring, breathe, grass, drifting, bird } from "../core
 import { progressDots, homeButton, talker, endRound, idleHint } from "../core/round.js";
 import { loadArt3, dropArt3 } from "../core/art3.js";
 import { loadArt4 } from "../core/art4.js";
-import { beachReady } from "../core/beachart.js";
+import { beachReady, beachFakeFail } from "../core/beachart.js";
 import { loadArt5 } from "../core/art5.js";
 import { inBeach } from "../core/world.js";
 import { ANIMALS_PANTAI, FOODS_PANTAI } from "../core/pantai.js";
@@ -64,7 +64,7 @@ export class Makan extends Phaser.Scene {
       const t = text(this, W / 2, H / 2, "…", U * 10, "#FF8A1F", "#ffffff");
       this.tweens.add({ targets: t, scale: 1.2, duration: 300, yoyo: true, repeat: -1 });
       const loads = [loadArt3(this)];
-      if (this.beach) loads.push(loadArt4(this), loadArt5(this));
+      if (this.beach && !beachFakeFail()) loads.push(loadArt4(this), loadArt5(this));
       Promise.all(loads).then(() => {
         if (!this.sys.isActive()) return;
         // Gambar laut gagal dimuat: Pantai dimatikan untuk sesi ini dan game dibuka ulang versi Kota Jeruk.

@@ -7,6 +7,7 @@ import { data, saveNow } from "../core/progress.js";
 import { rig, goTo, wipeIn, breathe, sway, drifting, grass, dust } from "../core/anim.js";
 import { MAX_PLACED, stickerAt, ownedStickers, isBeachSticker } from "../core/stickers.js";
 import { loadBeachThen, beachBroken } from "../core/beachart.js";
+import { world2Shown } from "../core/world.js";
 import { lively } from "../core/cheer.js";
 import { bunting, twinkles, PARTY } from "../core/party.js";
 import { params } from "../core/testbot.js";
@@ -17,7 +18,8 @@ export class Album extends Phaser.Scene {
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     // Stiker Pantai memakai gambar Dunia 2: dimuat dulu bila belum ada, lalu layar dibuka ulang.
-    this.ids = ownedStickers(d.levels, d.beach);
+    // Saklar Dunia 2 mati: stiker Pantai (dari uji di perangkat ini) tidak ditampilkan, tetap tersimpan.
+    this.ids = ownedStickers(d.levels, world2Shown() ? d.beach : 0);
     if (this.ids.some(isBeachSticker) && loadBeachThen(this, "full")){ sky(this, COLOR.biruMuda, 0xFFF4E0); return; }
     // Gambar pantai gagal dimuat: stiker Pantai disembunyikan dulu (tetap tersimpan), album Kota Jeruk tetap jalan.
     if (beachBroken(this.game)) this.ids = this.ids.filter(i => !isBeachSticker(i));
@@ -433,7 +435,7 @@ export class Album extends Phaser.Scene {
     this.time.delayedCall(800, loop);
   }
 
-  ujiStatus(){ return `album stiker=${this.count} tempel=${this.placed.length} halaman=${this.page + 1}/${this.pages || 0} sentuh=${this.pd} kena=${this.over} tarik=${this.drag ? 1 : 0}`; }
+  ujiStatus(){ if (!this.placed) return "album memuat"; return `album stiker=${this.count} tempel=${this.placed.length} halaman=${this.page + 1}/${this.pages || 0} sentuh=${this.pd} kena=${this.over} tarik=${this.drag ? 1 : 0}`; }
   // ?bot=1: tempel beberapa stiker lalu sentuh satu per satu.
   ujiBot(){
     if (this.__botStarted || !this.count || params.get("bot") !== "1") return;

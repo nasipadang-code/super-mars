@@ -10,6 +10,7 @@ import { ART5_KEYS, loadArt5 } from "./art5.js";
 let FAKE_FAIL = false;
 try { const q = new URLSearchParams(globalThis.location ? globalThis.location.search : ""); FAKE_FAIL = !!q.get("uji") && q.get("pantaigagal") === "1"; } catch (e) {}
 
+export const beachFakeFail = () => FAKE_FAIL;
 export const BOAT_KEYS = ["boatAwake", "boatSleep"];
 const need = level => level === "boat" ? BOAT_KEYS : level === "beach" ? ART4_KEYS : [...ART4_KEYS, ...ART5_KEYS];
 export const beachBroken = game => !!game.registry.get("beachArtBroken");

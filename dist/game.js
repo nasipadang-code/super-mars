@@ -179,7 +179,7 @@ class Boot extends Phaser.Scene {
         const d = this.game.registry.get("save");
         const t = Number(params.get("tier")); if (t) for (const m of MISSIONS){ d.tiers[m] = Math.max(1, Math.min(5, t)); d.levels[m] = levelsFromTier(d.tiers[m]); }
         // ?level=N: level 1 sampai N-1 dianggap lulus (2 bintang), level N yang dimainkan.
-        const lv = Number(params.get("level")); if (lv) for (const m of MISSIONS){ d.levels[m] = d.levels[m].map((_, i) => i < lv - 1 ? 2 : 0); this.game.registry.set("play", { mission: params.get("misi") || UJI, level: lv }); }
+        const lv = Number(params.get("level")); if (lv) for (const m of ALL_MISSIONS){ d.levels[m] = d.levels[m].map((_, i) => i < lv - 1 ? 2 : 0); this.game.registry.set("play", { mission: params.get("misi") || UJI, level: lv }); }
         if (params.get("kosong") === "1") for (const m of MISSIONS){ d.levels[m] = d.levels[m].map(() => 0); d.wins[m] = 0; }
         if (params.has("peti")) d.chests = Number(params.get("peti")) || 0;
         if (params.has("bos")) d.boss = Number(params.get("bos")) || 0;
@@ -3542,7 +3542,7 @@ const { world2Shown, currentWorld } = __req("src/core/world.js");
 const { loadBeachThen, beachBroken, dropBeachExtras } = __req("src/core/beachart.js");
 const { beachGround, palms, castleDecor, gulls, crabs, shellPop, boatButton } = __req("src/scenes/beach.js");
 const { data, saveNow } = __req("src/core/progress.js");
-const { DECOR, unlockedDecor, reset, MISSIONS } = __req("src/core/save.js");
+const { DECOR, unlockedDecor, reset, MISSIONS, ALL_MISSIONS } = __req("src/core/save.js");
 const { MISSION_INFO } = __req("src/core/missions.js");
 const { PALETTE } = __req("src/core/art.js");
 const { rig, goTo, wipeIn, sway, breathe, grass, bird, leaves, drifting } = __req("src/core/anim.js");
@@ -3655,8 +3655,12 @@ class City extends Phaser.Scene {
     // Ukuran pulau tempat bermain dan titik-titiknya.
     // Yang tampil hanya tempat yang sudah terbuka ditambah SATU kado berikutnya (bukan sepuluh kado ungu berjajar).
     // Makin sedikit tempat, makin besar ukurannya, jadi lebih mudah dipilih jari kecil.
+    // Di Pantai Ceria, Antar Tukik ke Laut ikut menjadi tempat bermain terakhir di jalan (selalu terbuka),
+    // supaya letaknya diatur bersama tempat lain dan tidak pernah menimpa tempat bermain lain.
+    const M = this.M = beach ? ALL_MISSIONS : MISSIONS;
+    const opened = i => M[i] === "penyu" || isOpen(d, i);
     const vis = []; let nextGift = -1;
-    MISSIONS.forEach((m, i) => { if (isOpen(d, i)) vis.push(i); else if (nextGift < 0) nextGift = i; });
+    M.forEach((m, i) => { if (opened(i)) vis.push(i); else if (nextGift < 0) nextGift = i; });
     if (nextGift >= 0) vis.push(nextGift);
     vis.sort((a, b) => a - b);
     this.vis = vis; this.slot = {}; vis.forEach((i, k) => { this.slot[i] = k; });
@@ -3680,14 +3684,14 @@ class City extends Phaser.Scene {
     // Semua tempat bermain.
     this.recIdx = this.recommend(d);
     const seen = d.openSeen; this.freshOpen = [];
-    this.marks = MISSIONS.map((m, i) => {
+    this.marks = M.map((m, i) => {
       if (!(i in this.slot)) return null;
       const p = spots[this.slot[i]];
       const c = landmark(this, m, p.x, p.y, s).setDepth(10 + p.y / H * 10);
       // Lencana angka di depan pulau = level terbaru yang terbuka; bintang bila semua level sudah selesai.
       // Tempat yang belum terbuka ditutup kado; tempat yang pernah dimainkan tidak pernah dikunci.
       // Kado yang baru boleh dibuka (belum pernah dilihat terbuka) tetap dipasang dulu, lalu dibuka dengan animasi.
-      const open = isOpen(d, i), fresh = open && seen && !seen.includes(m);
+      const open = opened(i), fresh = open && seen && m !== "penyu" && !seen.includes(m);
       if (open && !fresh) c.add(this.levelBadge(d.levels[m], s));
       else giftCover(this, c, s, open ? 0 : starsNeed(d, i));
       if (fresh) this.freshOpen.push(i);
@@ -3701,7 +3705,7 @@ class City extends Phaser.Scene {
     if (!seen){ d.openSeen = MISSIONS.filter((m, i) => isOpen(d, i)); saveNow(this.game); }
 
     // Mars dan Super L mulai di tempat terakhir dimainkan, atau di tempat yang disarankan.
-    const lastM = MISSIONS.indexOf(this.game.registry.get("lastMission"));
+    const lastM = M.indexOf(this.game.registry.get("lastMission"));
     this.at = lastM >= 0 && lastM in this.slot ? lastM : this.recIdx;
     this.u = this.knotT(this.at);
     // Jagoan pilihan anak berjalan paling depan dan dibuat besar; temannya lebih kecil, mengikuti di belakang.
@@ -3758,7 +3762,6 @@ class City extends Phaser.Scene {
     if (w2) this.boat = boatButton(this, horizon, d, world, (x, y) => { this.entering = true; goTo(this, "sail", { to: beach ? 1 : 2 }, x, y); });
     // Pantai Ceria: sarang penyu di pasir membuka permainan khas pantai, dan ombak berdesir pelan di latar.
     if (beach){
-      this.nest = this.turtleNest(horizon, landscape, d);
       this.time.addEvent({ delay: 5200, loop: true, startAt: 2500, callback: () => { if (!this.entering) waveSwell(); } });
     }
 
@@ -3768,7 +3771,7 @@ class City extends Phaser.Scene {
     if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
     if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
-    const nSt = ownedStickers(d.levels, d.beach).length;
+    const nSt = ownedStickers(d.levels, world2Shown() ? d.beach : 0).length;
     const ab = iconButton(this, U * 26, U * 26, U * 12.5, "catOrangeHappy", COLOR.merahMuda, () => {
       if (this.entering) return; this.entering = true; goTo(this, "album", null, ab.x, ab.y);
     }).setDepth(70);
@@ -3970,7 +3973,7 @@ class City extends Phaser.Scene {
   // Ketukan pada tempat bermain: SEKALI ketuk langsung main. Namanya diucapkan, jagoan berlari ke sana, lalu masuk.
   tapMark(i){
     if (this.entering) return;
-    const c = this.marks[i], m = MISSIONS[i];
+    const c = this.marks[i], m = this.M[i];
     if (!c){ this.enter(i); return; }
     if (c.gift){ if (!this.unlocking) lockedTap(this, c); return; }
     this.dropHand();
@@ -4016,7 +4019,7 @@ class City extends Phaser.Scene {
     let thumb = null;
     b.setMission = i => {
       if (thumb) thumb.destroy();
-      thumb = landmark(this, MISSIONS[i], -r * 0.82, -r * 0.62 + r * 0.26, r * 0.62);
+      thumb = landmark(this, this.M[i], -r * 0.82, -r * 0.62 + r * 0.26, r * 0.62);
       b.add(thumb);
     };
     b.setMission(this.recIdx);
@@ -4028,7 +4031,7 @@ class City extends Phaser.Scene {
       this.dropHand(); sfx.button();
       this.tweens.add({ targets: g, scale: { from: 0.86, to: 1 }, duration: 260, ease: "Back.easeOut" });
       burst(this, b.x, b.y, U, COLOR.kuning, 10);
-      speak("Ayo main " + MISSION_INFO[MISSIONS[this.recIdx]].name + "!");
+      speak("Ayo main " + MISSION_INFO[this.M[this.recIdx]].name + "!");
       this.goPlay(this.recIdx);
     });
     // Denyut terus-menerus: tombol membesar-mengecil pelan dan cincin putih memancar (sekitar sekali per detik).
@@ -4137,26 +4140,6 @@ class City extends Phaser.Scene {
     });
   }
 
-  // Sarang penyu: tempat bermain Antar Tukik ke Laut, hanya di Pantai Ceria (tidak ikut jalan Kota Jeruk).
-  turtleNest(horizon, landscape, d){
-    const { W, H, U } = unit(this);
-    const s = this.s * 1.25;
-    // Mendatar: di pasir antara istana pasir dan jalan, kiri kapal. Tegak: di pojok pasir kanan bawah yang kosong.
-    const x = W * (landscape ? 0.76 : 0.74), y = landscape ? horizon + U * 17 : H - U * 7;
-    const c = landmark(this, "penyu", x, y, s).setDepth(10);
-    // Berdenyut pelan supaya anak melihat ada tempat bermain baru di pantai.
-    this.tweens.add({ targets: c, scaleX: 1.05, scaleY: 0.96, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    c.add(this.levelBadge(d.levels.penyu, s));
-    const z = this.add.zone(x, y - s * 0.3, s * 1.3, s * 1.1).setDepth(20).setInteractive({ useHandCursor: true });
-    z.on("pointerdown", () => {
-      if (this.entering || this.resting || this.walking) return;
-      this.entering = true; c.poke(); sfx.button();
-      speak("Antar Tukik ke Laut!");
-      goTo(this, "levels", { mission: "penyu" }, x, y - s * 0.3);
-    });
-    return c;
-  }
-
   levelBadge(best, s){
     const r = s * 0.11, b = this.add.container(s * 0.34, s * 0.11);
     const g = this.add.graphics();
@@ -4175,7 +4158,7 @@ class City extends Phaser.Scene {
   enter(i){
     if (this.entering) return;
     this.entering = true;
-    const m = MISSIONS[i], s = this.s;
+    const m = this.M[i], s = this.s;
     const c = this.marks[i] || { x: this.lead.x, y: this.lead.y + s * 0.3 };
     if (this.walkTween){ this.walkTween.stop(); this.walkTween = null; this.walking = false; }
     if (this.selTimer) this.selTimer.remove();
@@ -4246,8 +4229,9 @@ class City extends Phaser.Scene {
   }
 
   ujiStatus(){
+    if (!this.M) return "city memuat";
     const d = data(this.game);
-    return `city bintang=${d.stars} pilih=${this.sel >= 0 ? MISSIONS[this.sel] : "-"} mars=${MISSIONS[this.at]} jalan=${this.walking} saran=${MISSIONS[this.recIdx]}`;
+    return `city bintang=${d.stars} pilih=${this.sel >= 0 ? this.M[this.sel] : "-"} mars=${this.M[this.at]} jalan=${this.walking} saran=${this.M[this.recIdx]}`;
   }
 
   // ?pilih=<misi> (atau "semua"): uji otomatis memilih dan masuk ke permainan lewat dua ketukan.
@@ -4259,7 +4243,7 @@ class City extends Phaser.Scene {
     if (want === "bos"){ this.time.delayedCall(1500, () => this.boss.emit("pointerdown")); this.time.delayedCall(2600, () => this.boss.emit("pointerdown")); return; }
     if (want === "peti"){ this.time.delayedCall(1500, () => this.chestBtn.emit("pointerdown")); return; }
     if (want === "semua"){ const n = this.game.registry.get("botIdx") || 0; m = MISSIONS[n % MISSIONS.length]; this.game.registry.set("botIdx", n + 1); }
-    const i = MISSIONS.indexOf(m);
+    const i = this.M.indexOf(m);
     if (i < 0) return;
     this.time.delayedCall(1200, () => this.tapMark(i));
     if (params.get("masuk") !== "0") this.time.delayedCall(3600, () => this.tapMark(i));
@@ -4814,6 +4798,7 @@ const { ART5_KEYS, loadArt5 } = __req("src/core/art5.js");
 let FAKE_FAIL = false;
 try { const q = new URLSearchParams(globalThis.location ? globalThis.location.search : ""); FAKE_FAIL = !!q.get("uji") && q.get("pantaigagal") === "1"; } catch (e) {}
 
+const beachFakeFail = () => FAKE_FAIL;
 const BOAT_KEYS = ["boatAwake", "boatSleep"];
 const need = level => level === "boat" ? BOAT_KEYS : level === "beach" ? ART4_KEYS : [...ART4_KEYS, ...ART5_KEYS];
 const beachBroken = game => !!game.registry.get("beachArtBroken");
@@ -4840,7 +4825,7 @@ function dropBeachExtras(scene){
   for (const k of [...ART4_KEYS, ...ART5_KEYS]) if (!BOAT_KEYS.includes(k) && tx.exists(k)) tx.remove(k);
 }
 
-Object.defineProperties(__exp, { BOAT_KEYS: { get: () => BOAT_KEYS, enumerable: true }, beachBroken: { get: () => beachBroken, enumerable: true }, beachReady: { get: () => beachReady, enumerable: true }, loadBeachThen: { get: () => loadBeachThen, enumerable: true }, dropBeachExtras: { get: () => dropBeachExtras, enumerable: true } });
+Object.defineProperties(__exp, { beachFakeFail: { get: () => beachFakeFail, enumerable: true }, BOAT_KEYS: { get: () => BOAT_KEYS, enumerable: true }, beachBroken: { get: () => beachBroken, enumerable: true }, beachReady: { get: () => beachReady, enumerable: true }, loadBeachThen: { get: () => loadBeachThen, enumerable: true }, dropBeachExtras: { get: () => dropBeachExtras, enumerable: true } });
 },
 "src/core/art4.js": function(__exp, __req){
 // Gambar Dunia 2 Pantai Ceria: Kapal Super (bangun dan tidur), pohon kelapa, kepiting, kerang, camar, istana pasir.
@@ -7066,6 +7051,8 @@ const { MISSION_INFO } = __req("src/core/missions.js");
 const { PALETTE } = __req("src/core/art.js");
 const { rig, goTo, wipeIn, sway, grass, bird, drifting, dust, ring } = __req("src/core/anim.js");
 const { landmark } = __req("src/scenes/landmarks.js");
+const { inBeach } = __req("src/core/world.js");
+const { seaBand } = __req("src/scenes/beach.js");
 const { LEVELS, unlockedLevel } = __req("src/core/levels.js");
 const { params } = __req("src/core/testbot.js");
 const { surpriseBalloons } = __req("src/core/juice.js");
@@ -7095,11 +7082,26 @@ class Levels extends Phaser.Scene {
       c.speed = 1.2 + i * 0.6; clouds.push(c);
     }
     drifting(this, clouds, U);
+    // Di Pantai Ceria peta level berlatar pantai: laut di cakrawala, pasir, dan bintang laut kecil.
+    const beach = inBeach(this.game);
     const hills = this.add.graphics();
+    if (beach){
+      const sb = seaBand(this, horizon - U * 12, horizon + U * 2);
+      this.tweens.add({ targets: sb.foam, x: -sb.wrap, duration: 2600, repeat: -1 });
+      hills.fillStyle(0xF6DFA6, 1);
+      for (let i = -1; i < 5; i++) hills.fillEllipse(W * (i * 0.28 + 0.1), horizon + U * 3, W * 0.42, U * 12);
+      hills.fillStyle(0xFFE6A8, 1); hills.fillRect(0, horizon + U * 2, W, H - horizon);
+      for (let x = U * 8, i = 0; x < W; x += Math.max(U * 24, W / 8), i++){
+        const y = horizon + U * 8 + ((i * 37) % 10) / 10 * (H - horizon) * 0.85, r = U * 1.8, pts = [];
+        for (let q = 0; q < 10; q++){ const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * 0.45 : r; pts.push({ x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr }); }
+        hills.fillStyle(i % 2 ? 0xFF8FB1 : 0xFF8A1F, 1); hills.fillPoints(pts, true);
+      }
+    } else {
     hills.fillStyle(0xA6DD8C, 1);
     for (let i = -1; i < 5; i++) hills.fillEllipse(W * (i * 0.28 + 0.1), horizon + U * 4, W * 0.42, U * 22);
     hills.fillStyle(COLOR.hijau, 1); hills.fillRect(0, horizon, W, H - horizon);
     for (let x = U * 5; x < W; x += Math.max(U * 24, W / 8)) grass(this, x + Math.random() * U * 5, horizon + U * 6 + Math.random() * (H - horizon) * 0.9, U, 0x5BB54E);
+    }
     this.time.addEvent({ delay: 7000, loop: true, callback: () => bird(this, U, H * (0.08 + Math.random() * 0.12)) });
 
     // Tempat bermainnya sendiri di atas, sebagai "gerbang" peta ini.
@@ -7775,6 +7777,7 @@ const { data, saveNow } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, breathe, sway, drifting, grass, dust } = __req("src/core/anim.js");
 const { MAX_PLACED, stickerAt, ownedStickers, isBeachSticker } = __req("src/core/stickers.js");
 const { loadBeachThen, beachBroken } = __req("src/core/beachart.js");
+const { world2Shown } = __req("src/core/world.js");
 const { lively } = __req("src/core/cheer.js");
 const { bunting, twinkles, PARTY } = __req("src/core/party.js");
 const { params } = __req("src/core/testbot.js");
@@ -7785,7 +7788,8 @@ class Album extends Phaser.Scene {
     const { W, H, U, landscape } = unit(this);
     const d = data(this.game);
     // Stiker Pantai memakai gambar Dunia 2: dimuat dulu bila belum ada, lalu layar dibuka ulang.
-    this.ids = ownedStickers(d.levels, d.beach);
+    // Saklar Dunia 2 mati: stiker Pantai (dari uji di perangkat ini) tidak ditampilkan, tetap tersimpan.
+    this.ids = ownedStickers(d.levels, world2Shown() ? d.beach : 0);
     if (this.ids.some(isBeachSticker) && loadBeachThen(this, "full")){ sky(this, COLOR.biruMuda, 0xFFF4E0); return; }
     // Gambar pantai gagal dimuat: stiker Pantai disembunyikan dulu (tetap tersimpan), album Kota Jeruk tetap jalan.
     if (beachBroken(this.game)) this.ids = this.ids.filter(i => !isBeachSticker(i));
@@ -8201,7 +8205,7 @@ class Album extends Phaser.Scene {
     this.time.delayedCall(800, loop);
   }
 
-  ujiStatus(){ return `album stiker=${this.count} tempel=${this.placed.length} halaman=${this.page + 1}/${this.pages || 0} sentuh=${this.pd} kena=${this.over} tarik=${this.drag ? 1 : 0}`; }
+  ujiStatus(){ if (!this.placed) return "album memuat"; return `album stiker=${this.count} tempel=${this.placed.length} halaman=${this.page + 1}/${this.pages || 0} sentuh=${this.pd} kena=${this.over} tarik=${this.drag ? 1 : 0}`; }
   // ?bot=1: tempel beberapa stiker lalu sentuh satu per satu.
   ujiBot(){
     if (this.__botStarted || !this.count || params.get("bot") !== "1") return;
@@ -10398,7 +10402,7 @@ class Terbang extends Phaser.Scene {
 
   leave(){ this.done = true; goTo(this, "levels", { mission: "terbang" }); }
 
-  ujiStatus(){ return `terbang t${this.tier} jeruk=${this.got}/${this.P.need} lewat=${this.passed} petir=${this.hits} muncul=${this.spawned}`; }
+  ujiStatus(){ if (!this.P) return "terbang memuat"; return `terbang t${this.tier} jeruk=${this.got}/${this.P.need} lewat=${this.passed} petir=${this.hits} muncul=${this.spawned}`; }
   ujiBot(){
     if (this.done) return;
     const U = unit(this).U;
@@ -16384,7 +16388,7 @@ const { rig, wipeIn, goTo, ring, breathe, grass, drifting, bird } = __req("src/c
 const { progressDots, homeButton, talker, endRound, idleHint } = __req("src/core/round.js");
 const { loadArt3, dropArt3 } = __req("src/core/art3.js");
 const { loadArt4 } = __req("src/core/art4.js");
-const { beachReady } = __req("src/core/beachart.js");
+const { beachReady, beachFakeFail } = __req("src/core/beachart.js");
 const { loadArt5 } = __req("src/core/art5.js");
 const { inBeach } = __req("src/core/world.js");
 const { ANIMALS_PANTAI, FOODS_PANTAI } = __req("src/core/pantai.js");
@@ -16437,7 +16441,7 @@ class Makan extends Phaser.Scene {
       const t = text(this, W / 2, H / 2, "…", U * 10, "#FF8A1F", "#ffffff");
       this.tweens.add({ targets: t, scale: 1.2, duration: 300, yoyo: true, repeat: -1 });
       const loads = [loadArt3(this)];
-      if (this.beach) loads.push(loadArt4(this), loadArt5(this));
+      if (this.beach && !beachFakeFail()) loads.push(loadArt4(this), loadArt5(this));
       Promise.all(loads).then(() => {
         if (!this.sys.isActive()) return;
         // Gambar laut gagal dimuat: Pantai dimatikan untuk sesi ini dan game dibuka ulang versi Kota Jeruk.
@@ -17306,9 +17310,10 @@ class Penyu extends Phaser.Scene {
 
   makeCrab(i){
     const { W, U } = unit(this);
-    const c = fit(this.add.image(-U * 20, 0, "crab"), this.ts * 1.1).setDepth(11);
-    // Area sentuh lingkaran selebar ~1,7 tukik (lebih besar dari gambarnya), karena kepiting bergerak dan jari anak kecil.
-    const hr = this.ts * 0.85 / c.scale;
+    // Di atas tukik dan sampah dalam urutan sentuh (kedalaman 14), supaya kepiting yang lewat di atas tukik tetap bisa diketuk.
+    const c = fit(this.add.image(-U * 20, 0, "crab"), this.ts * 1.1).setDepth(14);
+    // Area sentuh lingkaran (lebih besar dari gambarnya): paling kecil ~1,7 tukik atau 15,2 U (~55 px di HP tegak 360 px).
+    const hr = Math.max(this.ts * 0.85, U * 7.6) / c.scale;
     c.setInteractive({ hitArea: new Phaser.Geom.Circle(c.width / 2, c.height / 2, hr), hitAreaCallback: Phaser.Geom.Circle.Contains, useHandCursor: true });
     c.state = "wait"; c.until = this.time.now + 2500 + i * 3500; c.dir = 1; c.spd = 0;
     c.on("pointerdown", () => this.tapCrab(c));
@@ -17319,7 +17324,7 @@ class Penyu extends Phaser.Scene {
   makeGull(i){
     const { U } = unit(this);
     const c = fit(this.add.image(-U * 30, -U * 30, "gull"), this.ts * 1.4).setDepth(40);
-    const hr = this.ts * 0.95 / c.scale;
+    const hr = Math.max(this.ts * 0.95, U * 8) / c.scale;
     c.setInteractive({ hitArea: new Phaser.Geom.Circle(c.width / 2, c.height / 2, hr), hitAreaCallback: Phaser.Geom.Circle.Contains, useHandCursor: true });
     c.shadow = this.add.ellipse(0, 0, this.ts, this.ts * 0.3, 0x000000, 0.15).setDepth(10).setVisible(false);
     c.state = "away"; c.until = this.time.now + 6000 + i * 5000; c.target = null;
@@ -17373,7 +17378,12 @@ class Penyu extends Phaser.Scene {
     sfx.giggle(); this.idle.poke();
     this.tweens.add({ targets: t, scaleX: 1.15, scaleY: 0.88, duration: 110, yoyo: true });
     if (t.blocked === "trash") this.talk("Ada sampah di depan tukik! Ketuk sampahnya!");
-    else if (t.blocked === "crab") this.talk("Kepitingnya lewat! Ketuk kepitingnya supaya minggir.");
+    else if (t.blocked === "crab"){
+      // Ketukan yang jatuh ke tukik padahal kepitingnya di situ: kepitingnya yang minggir.
+      const cr = this.crabs.find(c => c.state === "walk" && Math.abs(c.x - t.x) < this.ts * 1.3 && Math.abs(c.y - t.y) < this.ts * 1.3);
+      if (cr) return this.tapCrab(cr);
+      this.talk("Kepitingnya lewat! Ketuk kepitingnya supaya minggir.");
+    }
     else if (t.blocked === "gull") this.talk("Camar usil! Ketuk camarnya!");
     else this.talk(pick(["Ayo tukik, semangat!", "Sedikit lagi sampai laut!"]));
   }
@@ -18146,7 +18156,8 @@ class Sail extends Phaser.Scene {
     sfx.splash();
     speak(this.to === 2 ? "Berlayar ke Pantai Ceria!" : "Pulang ke Kota Jeruk!");
     this.endT = this.time.delayedCall(dur, () => this.arrive(boat, mars, kid));
-    this.time.delayedCall(300, () => this.input.once("pointerdown", () => this.arrive(boat, mars, kid)));
+    // Lewati baru aktif setelah 1 dtk, supaya ketukan beruntun pada kapal tidak langsung melewatkan pelayaran.
+    this.time.delayedCall(1000, () => this.input.once("pointerdown", () => this.arrive(boat, mars, kid)));
   }
 
   arrive(boat, mars, kid){

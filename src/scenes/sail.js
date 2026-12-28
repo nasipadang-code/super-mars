@@ -63,7 +63,8 @@ export class Sail extends Phaser.Scene {
     sfx.splash();
     speak(this.to === 2 ? "Berlayar ke Pantai Ceria!" : "Pulang ke Kota Jeruk!");
     this.endT = this.time.delayedCall(dur, () => this.arrive(boat, mars, kid));
-    this.time.delayedCall(300, () => this.input.once("pointerdown", () => this.arrive(boat, mars, kid)));
+    // Lewati baru aktif setelah 1 dtk, supaya ketukan beruntun pada kapal tidak langsung melewatkan pelayaran.
+    this.time.delayedCall(1000, () => this.input.once("pointerdown", () => this.arrive(boat, mars, kid)));
   }
 
   arrive(boat, mars, kid){
