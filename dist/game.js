@@ -17176,8 +17176,9 @@ class Penyu extends Phaser.Scene {
     for (let i = 0; i < this.P.gulls; i++) this.makeGull(i);
 
     // Jagoan menyemangati dari pinggir.
-    const mh = landscape ? H * 0.28 : H * 0.15;
-    this.hero = rig(this, heroType(this), landscape ? W * 0.09 : W * 0.12, H - U * 3, mh, "happy").setDepth(30);
+    // Jagoan berdiri di pojok kiri bawah, lebih kecil dan di bawah tukik, supaya tukik lajur kiri tidak tertutup.
+    const mh = landscape ? H * 0.22 : H * 0.11;
+    this.hero = rig(this, heroType(this), landscape ? W * 0.06 : W * 0.09, H - U, mh, "happy").setDepth(11);
     this.hero.hitArea();
     this.hero.on("pointerdown", () => { this.hero.react("happy"); this.talk("Ayo, tukik! Laut di depan!", { force: true }); });
 
