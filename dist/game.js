@@ -3682,6 +3682,9 @@ class City extends Phaser.Scene {
     // supaya tiap tempat punya ruang napas dan tidak saling menimpa. Kotak sentuh dan jalan tetap memakai ukuran s.
     const rowGap = spots.length > 1 ? Math.min(...spots.slice(1).map((p, k) => Math.abs(p.y - spots[k].y)).filter(v => v > 1)) : H;
     const sa = this.sa = landscape ? s : s * Math.min(1, (rowGap * 0.95) / (s * 0.9));
+    // Celah mendatar terkecil antara dua tempat bermain di baris yang sama (untuk letak jagoan).
+    const dxs = spots.slice(1).map((p, k) => Math.abs(p.y - spots[k].y) < s * 0.3 ? Math.abs(p.x - spots[k].x) : 0).filter(v => v > 1);
+    this.gap = dxs.length ? Math.min(...dxs) : s * 2;
     this.spots = spots;
     // Jalan lewat di depan setiap pulau; tokoh berdiri di jalan, di kiri dan kanan tempat bermain.
     const roadOff = s * 0.32;
@@ -3723,7 +3726,7 @@ class City extends Phaser.Scene {
     this.u = this.knotT(this.at);
     // Jagoan pilihan anak berjalan paling depan dan dibuat besar; temannya lebih kecil, mengikuti di belakang.
     const heroKid = isKidHero(this);
-    const mh = sa * 0.98, kh = sa * 0.6;
+    const mh = Math.min(sa * 0.95, this.gap * 0.55), kh = mh * 0.62;
     this.mh = mh;
     const sp = this.standPoints(this.u, this.u);
     const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea().setDepth(heroKid ? 31 : 30);
@@ -3909,8 +3912,10 @@ class City extends Phaser.Scene {
   }
   standPoints(um, uk){
     const s = this.s, pm = this.road.getPoint(um), pk = this.road.getPoint(uk);
-    const k = (this.sa || s) / s;
-    return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.08 * k, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.66 * k, y: pk.y } };
+    // Jarak dari tempat bermain: jagoan di tengah celah antartempat, temannya lebih dekat ke tempatnya,
+    // supaya keduanya tidak menimpa tempat bermain di sebelahnya.
+    const gap = this.gap || s * 2;
+    return { road: pm, mars: { x: pm.x + this.sideAt(um) * gap * 0.55, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * gap * 0.3, y: pk.y } };
   }
 
   // Kota Jeruk: jalan pasir. Pantai Ceria: jalan papan kayu.
