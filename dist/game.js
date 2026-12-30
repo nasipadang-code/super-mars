@@ -1118,6 +1118,28 @@ function fontReady(ms = 2500){
 const hex = c => Phaser.Display.Color.HexStringToColor(c).color;
 const COLOR = Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [k, hex(v)]));
 
+// ---------- Gaya 2.5D kartun ----------
+// Satu arah cahaya untuk semua benda: dari kiri atas. Jadi sorot terang selalu di kiri atas dan bayangan jatuh ke kanan bawah.
+// Garis tepi satu warna (navy) dengan tebal sebanding ukuran benda. Benda timbul punya "sisi tebal" yang lebih gelap di bawahnya.
+const LIGHT = { dx: 0.06, dy: 0.2 };              // arah bayangan jatuh (bagian dari ukuran benda)
+const mixColor = (a, b, t) => [16, 8, 0].reduce((o, sh) => o | (Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh), 0);
+const darker = (c, t = 0.3) => mixColor(c, 0x2B2350, t);
+const lighter = (c, t = 0.35) => mixColor(c, 0xffffff, t);
+const edge = r => Math.max(2.5, r * 0.09);       // tebal garis tepi untuk benda berjari-jari r
+// Lingkaran timbul: bayangan jatuh, sisi tebal gelap, muka, garis tepi, sorot kiri atas.
+function puck(g, x, y, r, fill, depth = 0.16){
+  const dz = r * depth;
+  g.fillStyle(0x2B2350, 0.18); g.fillEllipse(x + r * LIGHT.dx, y + dz + r * LIGHT.dy * 0.6, r * 2.05, r * 1.7);
+  g.fillStyle(darker(fill, 0.32), 1); g.fillCircle(x, y + dz, r);
+  g.fillRect(x - r, y, r * 2, dz);
+  g.fillStyle(fill, 1); g.fillCircle(x, y, r);
+  g.lineStyle(edge(r), 0x2B2350, 1);
+  g.beginPath(); g.arc(x, y, r, Math.PI, 0, false); g.lineTo(x + r, y + dz); g.arc(x, y + dz, r, 0, Math.PI, false); g.closePath(); g.strokePath();
+  g.fillStyle(0xffffff, 0.42); g.fillEllipse(x - r * 0.32, y - r * 0.42, r * 0.7, r * 0.34);
+  g.fillStyle(0xffffff, 0.8); g.fillCircle(x - r * 0.58, y - r * 0.28, r * 0.08);
+  return dz;
+}
+
 // U = 1% dari sisi layar terpendek (dalam piksel kanvas). Semua ukuran memakai U supaya pas di HP kecil sampai tablet.
 function unit(scene){
   const W = scene.scale.width, H = scene.scale.height;
@@ -1170,8 +1192,10 @@ function sky(scene, top, bottom){
 function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE.garis){
   return scene.add.text(x, y, str, {
     fontFamily: FONT, fontSize: Math.round(size) + "px", fontStyle: "bold", color,
-    stroke, strokeThickness: Math.max(2, Math.round(size * 0.16)), align: "center"
-  }).setOrigin(0.5).setPadding(4, 4, 4, 4);
+    stroke, strokeThickness: Math.max(2, Math.round(size * 0.16)), align: "center",
+    // Huruf timbul: bayangan navy tepat di bawahnya, satu arah cahaya dengan benda lain.
+    shadow: size >= 18 ? { offsetX: Math.round(size * 0.02), offsetY: Math.round(size * 0.09), color: "#2B2350", blur: 0, stroke: true, fill: true } : undefined
+  }).setOrigin(0.5).setPadding(4, 4, 4, Math.max(4, Math.round(size * 0.12)));
 }
 
 // Tombol hanya bereaksi jika jari mulai menekan di tombol itu juga (bukan geser dari tempat lain).
@@ -1185,11 +1209,8 @@ function tapGuard(obj){
 function iconButton(scene, x, y, size, iconKey, fill, onTap){
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
-  g.fillStyle(COLOR.garis, 0.25); g.fillCircle(0, size * 0.06, size / 2);
-  g.fillStyle(fill, 1); g.fillCircle(0, 0, size / 2);
-  g.lineStyle(Math.max(3, size * 0.06), COLOR.garis, 1); g.strokeCircle(0, 0, size / 2);
-  g.fillStyle(0xffffff, 0.35); g.fillEllipse(-size * 0.14, -size * 0.2, size * 0.36, size * 0.18);
-  const icon = fit(scene.add.image(0, 0, iconKey), size * 0.56);
+  puck(g, 0, -size * 0.04, size / 2, fill, 0.14);
+  const icon = fit(scene.add.image(0, -size * 0.04, iconKey), size * 0.56);
   c.add([g, icon]);
   c.setSize(size * 1.15, size * 1.15);
   c.setInteractive(new Phaser.Geom.Circle(size * 0.575, size * 0.575, size * 0.575), Phaser.Geom.Circle.Contains);
@@ -1290,7 +1311,7 @@ function hintHand(scene, U){
   return g;
 }
 
-Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, fontReady: { get: () => fontReady, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, beachSky: { get: () => beachSky, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, tapGuard: { get: () => tapGuard, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
+Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, fontReady: { get: () => fontReady, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, LIGHT: { get: () => LIGHT, enumerable: true }, mixColor: { get: () => mixColor, enumerable: true }, darker: { get: () => darker, enumerable: true }, lighter: { get: () => lighter, enumerable: true }, edge: { get: () => edge, enumerable: true }, puck: { get: () => puck, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, beachSky: { get: () => beachSky, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, tapGuard: { get: () => tapGuard, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
 },
 "src/core/audio.js": function(__exp, __req){
 // Suara Super Mars 2.0. Efek dan musik dibuat dengan Web Audio (tanpa file, tanpa unduhan).
@@ -2188,7 +2209,11 @@ function rig(scene, type, x, y, h, face = "idle", opts = {}){
 
   // Kotak sentuh seukuran gambar (titik 0,0 wadah ada di kaki).
   c.setSize(R.w, R.h);
-  c.hitArea = () => c.setInteractive(new Phaser.Geom.Rectangle(0, -R.h / 2, R.w, R.h), Phaser.Geom.Rectangle.Contains);
+  // min (piksel, boleh kosong): kotak sentuh paling kecil sekian, supaya tokoh kecil tetap mudah diketuk jari.
+  c.hitArea = (min = 0) => {
+    const k = Math.abs(c.scaleX) || 1, w = Math.max(R.w, min / k), h = Math.max(R.h, min / k);
+    return c.setInteractive(new Phaser.Geom.Rectangle((R.w - w) / 2, -R.h / 2 - (h - R.h), w, h), Phaser.Geom.Rectangle.Contains);
+  };
 
   // Kepala menoleh sedikit ke arah benda (misalnya nyamuk yang terbang).
   c.lookAt = wx => { c.lookT = Phaser.Math.Clamp((wx - c.x) / (scene.scale.width * 0.5), -1, 1) * 9; };
@@ -3545,7 +3570,7 @@ Object.defineProperties(__exp, { touchMagic: { get: () => touchMagic, enumerable
 // Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Super L berjalan ke sana, dan muncul gelembung main.
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
 const { starJar } = __req("src/core/starjar.js");
-const { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text } = __req("src/core/ui.js");
+const { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text, puck, darker } = __req("src/core/ui.js");
 const { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme, waveSwell } = __req("src/core/audio.js");
 const { world2Shown, currentWorld } = __req("src/core/world.js");
 const { loadBeachThen, beachBroken, dropBeachExtras } = __req("src/core/beachart.js");
@@ -3639,12 +3664,25 @@ class City extends Phaser.Scene {
     const horizon = landscape ? H * 0.3 : H * 0.27;
     if (beach) beachGround(this, horizon);
     else {
+      // Bukit jauh berlapis (makin jauh makin pucat), lalu padang rumput bergradien: gelap di cakrawala, terang di depan,
+      // dengan bercak rumput yang makin kecil ke arah cakrawala supaya terasa dalam (2.5D).
       const g = this.add.graphics();
-      g.fillStyle(0x9ADB7E, 1); g.fillEllipse(W * 0.15, horizon + U * 5, W * 0.7, U * 22); g.fillEllipse(W * 0.8, horizon + U * 3, W * 0.8, U * 20);
-      g.fillStyle(COLOR.hijau, 1); g.fillRect(0, horizon + U * 6, W, H);
-      g.fillEllipse(W * 0.5, horizon + U * 7, W * 1.2, U * 8);
-      g.fillStyle(0xA6E28A, 0.55);
-      for (let i = 0; i < 14; i++) g.fillEllipse(((i * 0.37) % 1) * W, horizon + U * 10 + ((i * 0.61) % 1) * (H - horizon - U * 10), U * 16, U * 5);
+      g.fillStyle(0xBDE8A6, 1); g.fillEllipse(W * 0.7, horizon + U * 2, W * 0.9, U * 22);
+      g.fillStyle(0x9ADB7E, 1); g.fillEllipse(W * 0.15, horizon + U * 5, W * 0.7, U * 22); g.fillEllipse(W * 0.95, horizon + U * 5, W * 0.6, U * 18);
+      const gk = "ground_" + Math.round(W) + "_" + Math.round(H) + "_" + Math.round(horizon);
+      if (!this.textures.exists(gk)){
+        const cv = document.createElement("canvas"); cv.width = 4; cv.height = Math.max(2, Math.round(H - horizon - U * 6));
+        const ctx = cv.getContext("2d"), gr = ctx.createLinearGradient(0, 0, 0, cv.height);
+        gr.addColorStop(0, "#63BE52"); gr.addColorStop(0.35, "#7ED36B"); gr.addColorStop(1, "#97E07F");
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, cv.width, cv.height); this.textures.addCanvas(gk, cv);
+      }
+      this.add.image(0, horizon + U * 6, gk).setOrigin(0).setDisplaySize(W, H - horizon - U * 6);
+      g.fillStyle(0x63BE52, 1); g.fillEllipse(W * 0.5, horizon + U * 7, W * 1.2, U * 8);
+      const gp = this.add.graphics();
+      for (let i = 0; i < 16; i++){
+        const t = ((i * 0.61) % 1), y = horizon + U * 10 + t * (H - horizon - U * 10), k = 0.45 + t * 0.9;
+        gp.fillStyle(0xB2E894, 0.4 + t * 0.25); gp.fillEllipse(((i * 0.37) % 1) * W, y, U * 16 * k, U * 4.6 * k);
+      }
     }
 
     // Hiasan kota di cakrawala: terbuka setiap 5 bintang; yang belum terbuka berupa derek pembangunan.
@@ -3715,7 +3753,7 @@ class City extends Phaser.Scene {
       else giftCover(this, c, sa, open ? 0 : starsNeed(d, i));
       if (fresh) this.freshOpen.push(i);
       // Kotak sentuh dibuat lebih besar dari gambarnya, supaya mudah untuk jari kecil.
-      const zh = landscape && landscapeRows(N) === 3 ? Math.min(s * 1.45, H * 0.175) : s * (landscape ? 1.45 : 1.22);
+      const zh = landscape ? (landscapeRows(N) === 3 ? Math.min(s * 1.45, H * 0.175) : s * 1.45) : Math.min(s * 1.22, rowGap * 0.98);
       const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, zh).setDepth(20).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
@@ -3733,8 +3771,8 @@ class City extends Phaser.Scene {
     const mh = Math.min(sa * 0.95, this.gap * 0.48), kh = mh * 0.62;
     this.mh = mh;
     const sp = this.standPoints(this.u, this.u);
-    const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea().setDepth(heroKid ? 31 : 30);
-    const mars = rig(this, "mars", (heroKid ? sp.kid : sp.mars).x, (heroKid ? sp.kid : sp.mars).y, heroKid ? kh : mh).hitArea().setDepth(heroKid ? 30 : 31);
+    const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea(52).setDepth(heroKid ? 31 : 30);
+    const mars = rig(this, "mars", (heroKid ? sp.kid : sp.mars).x, (heroKid ? sp.kid : sp.mars).y, heroKid ? kh : mh).hitArea(52).setDepth(heroKid ? 30 : 31);
     this.mars = mars; this.kid = kid;
     this.hero = heroKid ? kid : mars;
     this.lead = this.hero; this.follow = heroKid ? mars : kid;
@@ -3928,6 +3966,8 @@ class City extends Phaser.Scene {
     const g = this.add.graphics().setDepth(5);
     const r = s * 0.11;
     const [edge, body, shine] = beach ? [0x8A5A2B, 0xD9A066, 0xEFC48A] : [0xE3B77C, 0xF6D7A7, 0xFFF4E0];
+    // Jalan sedikit timbul: sisi gelap di bawah (bayangan ke bawah, satu arah cahaya), lalu tepi dan muka jalan.
+    g.fillStyle(darker(edge, 0.35), 1); for (const p of pts) g.fillCircle(p.x + r * 0.08, p.y + r * 0.32, r + Math.max(2, s * 0.025));
     g.fillStyle(edge, 1); for (const p of pts) g.fillCircle(p.x, p.y, r + Math.max(2, s * 0.025));
     g.fillStyle(body, 1); for (const p of pts) g.fillCircle(p.x, p.y, r);
     g.fillStyle(shine, 1); for (const p of pts) g.fillCircle(p.x, p.y - r * 0.35, r * 0.35);
@@ -4032,10 +4072,7 @@ class City extends Phaser.Scene {
     const halo = this.add.circle(0, 0, r * 1.25, 0xFFE27A, 0.75);
     const ring = this.add.circle(0, 0, r, 0xffffff, 0).setStrokeStyle(Math.max(3, r * 0.1), 0xffffff, 0.9);
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.18); g.fillCircle(r * 0.06, r * 0.12, r);
-    g.fillStyle(COLOR.oranye, 1); g.fillCircle(0, 0, r);
-    g.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1); g.strokeCircle(0, 0, r);
-    g.fillStyle(0xffffff, 0.35); g.fillEllipse(-r * 0.35, -r * 0.45, r * 0.6, r * 0.3);
+    puck(g, 0, 0, r, COLOR.oranye, 0.16);
     const icon = fit(this.add.image(r * 0.08, 0, "iconPlay"), r * 1.05);
     const thumbBg = this.add.circle(-r * 0.82, -r * 0.62, r * 0.46, 0xffffff).setStrokeStyle(Math.max(2, r * 0.07), COLOR.garis);
     b.add([halo, ring, g, icon, thumbBg]);
@@ -4167,10 +4204,8 @@ class City extends Phaser.Scene {
     // Lencana level: lingkaran putih dengan bayangan tipis dan cincin oranye, sama di semua tempat bermain.
     const r = Math.max(s * 0.12, 11), b = this.add.container(s * 0.38, s * 0.08);
     const g = this.add.graphics();
-    g.fillStyle(COLOR.garis, 0.18); g.fillCircle(r * 0.08, r * 0.16, r);
-    g.fillStyle(0xffffff, 1); g.fillCircle(0, 0, r);
-    g.lineStyle(Math.max(2, r * 0.16), COLOR.garis, 1); g.strokeCircle(0, 0, r);
-    g.lineStyle(Math.max(1.5, r * 0.12), COLOR.oranye, 1); g.strokeCircle(0, 0, r * 0.78);
+    puck(g, 0, 0, r, 0xffffff, 0.2);
+    g.lineStyle(Math.max(1.5, r * 0.12), COLOR.oranye, 1); g.strokeCircle(0, 0, r * 0.76);
     b.add(g);
     if (best[LEVELS - 1] > 0) b.add(fit(this.add.image(0, 0, "iconStar"), r * 1.5));
     else {
@@ -5332,15 +5367,31 @@ const { sfx, playNote } = __req("src/core/audio.js");
 
 const LINE = COLOR.garis;
 
-// Pulau rumput tempat setiap permainan berdiri. Semua pulau satu gaya (rumput dua lapis, garis tipis, bayangan lembut),
-// supaya Kota Jeruk terlihat rapi dan dirancang. Warna khas tiap permainan kini hanya ada di bangunannya sendiri.
+// Pulau rumput tempat setiap permainan berdiri: pulau timbul gaya 2.5D kartun. Muka rumput di atas, sisi tanah yang tebal
+// di bawahnya, bayangan jatuh ke kanan bawah (satu arah cahaya untuk semua benda), garis tepi navy satu tebal.
+// Di Pantai Ceria sisi pulau berupa pasir. Warna khas tiap permainan ada di bangunannya sendiri.
 function pad(scene, c, s, accent){
   const g = scene.add.graphics();
-  g.fillStyle(0x2B2350, 0.13); g.fillEllipse(s * 0.02, s * 0.07, s * 1.0, s * 0.34);
-  g.fillStyle(0x5DB04A, 1); g.fillEllipse(0, s * 0.03, s * 0.96, s * 0.34);
-  g.fillStyle(0x8ED870, 1); g.fillEllipse(0, -s * 0.005, s * 0.96, s * 0.3);
-  g.fillStyle(0xB9EBA0, 0.7); g.fillEllipse(-s * 0.12, -s * 0.05, s * 0.5, s * 0.1);
-  g.lineStyle(Math.max(2, s * 0.016), LINE, 1); g.strokeEllipse(0, s * 0.012, s * 0.96, s * 0.33);
+  const w = s * 0.96, h = s * 0.3, dz = s * 0.075, lw = Math.max(2, s * 0.018);
+  const beach = scene.game.registry.get("curWorld") === 2;
+  const side = beach ? 0xE0B872 : 0xB9824F, sideDark = beach ? 0xC99A55 : 0x8F6137;
+  g.fillStyle(0x2B2350, 0.16); g.fillEllipse(s * 0.04, dz + s * 0.05, w * 1.04, h * 1.12);
+  // Sisi tebal (tanah/pasir): elips bawah + persegi penghubung, dengan garis lapisan tanah.
+  g.fillStyle(side, 1); g.fillEllipse(0, dz, w, h); g.fillRect(-w / 2, 0, w, dz);
+  g.fillStyle(sideDark, 1); g.fillEllipse(0, dz + h * 0.06, w * 0.9, h * 0.62);
+  g.fillStyle(side, 1); g.fillEllipse(0, dz - h * 0.04, w * 0.92, h * 0.7);
+  // Muka rumput dengan sorot kiri atas.
+  g.fillStyle(0x6CC257, 1); g.fillEllipse(0, 0, w, h);
+  g.fillStyle(0x8ED870, 1); g.fillEllipse(-s * 0.02, -h * 0.06, w * 0.94, h * 0.84);
+  g.fillStyle(0xC4F0AE, 0.75); g.fillEllipse(-s * 0.16, -h * 0.22, w * 0.42, h * 0.26);
+  // Garis tepi siluet: muka di atas, sisi tebal di bawah.
+  g.lineStyle(lw, LINE, 1);
+  g.strokeEllipse(0, 0, w, h);
+  g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2, dz); g.strokePath();
+  g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, dz); g.strokePath();
+  g.beginPath();
+  for (let k = 0; k <= 24; k++){ const a = Math.PI * k / 24, px = Math.cos(a) * w / 2, py = dz + Math.sin(a) * h / 2; k ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokePath();
   c.add(g);
   return g;
 }

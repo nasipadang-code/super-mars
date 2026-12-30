@@ -6,15 +6,31 @@ import { sfx, playNote } from "../core/audio.js";
 
 const LINE = COLOR.garis;
 
-// Pulau rumput tempat setiap permainan berdiri. Semua pulau satu gaya (rumput dua lapis, garis tipis, bayangan lembut),
-// supaya Kota Jeruk terlihat rapi dan dirancang. Warna khas tiap permainan kini hanya ada di bangunannya sendiri.
+// Pulau rumput tempat setiap permainan berdiri: pulau timbul gaya 2.5D kartun. Muka rumput di atas, sisi tanah yang tebal
+// di bawahnya, bayangan jatuh ke kanan bawah (satu arah cahaya untuk semua benda), garis tepi navy satu tebal.
+// Di Pantai Ceria sisi pulau berupa pasir. Warna khas tiap permainan ada di bangunannya sendiri.
 function pad(scene, c, s, accent){
   const g = scene.add.graphics();
-  g.fillStyle(0x2B2350, 0.13); g.fillEllipse(s * 0.02, s * 0.07, s * 1.0, s * 0.34);
-  g.fillStyle(0x5DB04A, 1); g.fillEllipse(0, s * 0.03, s * 0.96, s * 0.34);
-  g.fillStyle(0x8ED870, 1); g.fillEllipse(0, -s * 0.005, s * 0.96, s * 0.3);
-  g.fillStyle(0xB9EBA0, 0.7); g.fillEllipse(-s * 0.12, -s * 0.05, s * 0.5, s * 0.1);
-  g.lineStyle(Math.max(2, s * 0.016), LINE, 1); g.strokeEllipse(0, s * 0.012, s * 0.96, s * 0.33);
+  const w = s * 0.96, h = s * 0.3, dz = s * 0.075, lw = Math.max(2, s * 0.018);
+  const beach = scene.game.registry.get("curWorld") === 2;
+  const side = beach ? 0xE0B872 : 0xB9824F, sideDark = beach ? 0xC99A55 : 0x8F6137;
+  g.fillStyle(0x2B2350, 0.16); g.fillEllipse(s * 0.04, dz + s * 0.05, w * 1.04, h * 1.12);
+  // Sisi tebal (tanah/pasir): elips bawah + persegi penghubung, dengan garis lapisan tanah.
+  g.fillStyle(side, 1); g.fillEllipse(0, dz, w, h); g.fillRect(-w / 2, 0, w, dz);
+  g.fillStyle(sideDark, 1); g.fillEllipse(0, dz + h * 0.06, w * 0.9, h * 0.62);
+  g.fillStyle(side, 1); g.fillEllipse(0, dz - h * 0.04, w * 0.92, h * 0.7);
+  // Muka rumput dengan sorot kiri atas.
+  g.fillStyle(0x6CC257, 1); g.fillEllipse(0, 0, w, h);
+  g.fillStyle(0x8ED870, 1); g.fillEllipse(-s * 0.02, -h * 0.06, w * 0.94, h * 0.84);
+  g.fillStyle(0xC4F0AE, 0.75); g.fillEllipse(-s * 0.16, -h * 0.22, w * 0.42, h * 0.26);
+  // Garis tepi siluet: muka di atas, sisi tebal di bawah.
+  g.lineStyle(lw, LINE, 1);
+  g.strokeEllipse(0, 0, w, h);
+  g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2, dz); g.strokePath();
+  g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, dz); g.strokePath();
+  g.beginPath();
+  for (let k = 0; k <= 24; k++){ const a = Math.PI * k / 24, px = Math.cos(a) * w / 2, py = dz + Math.sin(a) * h / 2; k ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokePath();
   c.add(g);
   return g;
 }

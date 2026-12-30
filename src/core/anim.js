@@ -92,7 +92,11 @@ export function rig(scene, type, x, y, h, face = "idle", opts = {}){
 
   // Kotak sentuh seukuran gambar (titik 0,0 wadah ada di kaki).
   c.setSize(R.w, R.h);
-  c.hitArea = () => c.setInteractive(new Phaser.Geom.Rectangle(0, -R.h / 2, R.w, R.h), Phaser.Geom.Rectangle.Contains);
+  // min (piksel, boleh kosong): kotak sentuh paling kecil sekian, supaya tokoh kecil tetap mudah diketuk jari.
+  c.hitArea = (min = 0) => {
+    const k = Math.abs(c.scaleX) || 1, w = Math.max(R.w, min / k), h = Math.max(R.h, min / k);
+    return c.setInteractive(new Phaser.Geom.Rectangle((R.w - w) / 2, -R.h / 2 - (h - R.h), w, h), Phaser.Geom.Rectangle.Contains);
+  };
 
   // Kepala menoleh sedikit ke arah benda (misalnya nyamuk yang terbang).
   c.lookAt = wx => { c.lookT = Phaser.Math.Clamp((wx - c.x) / (scene.scale.width * 0.5), -1, 1) * 9; };

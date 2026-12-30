@@ -4,7 +4,7 @@
 // Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Super L berjalan ke sana, dan muncul gelembung main.
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
 import { starJar } from "../core/starjar.js";
-import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text } from "../core/ui.js";
+import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text, puck, darker } from "../core/ui.js";
 import { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme, waveSwell } from "../core/audio.js";
 import { world2Shown, currentWorld } from "../core/world.js";
 import { loadBeachThen, beachBroken, dropBeachExtras } from "../core/beachart.js";
@@ -98,12 +98,25 @@ export class City extends Phaser.Scene {
     const horizon = landscape ? H * 0.3 : H * 0.27;
     if (beach) beachGround(this, horizon);
     else {
+      // Bukit jauh berlapis (makin jauh makin pucat), lalu padang rumput bergradien: gelap di cakrawala, terang di depan,
+      // dengan bercak rumput yang makin kecil ke arah cakrawala supaya terasa dalam (2.5D).
       const g = this.add.graphics();
-      g.fillStyle(0x9ADB7E, 1); g.fillEllipse(W * 0.15, horizon + U * 5, W * 0.7, U * 22); g.fillEllipse(W * 0.8, horizon + U * 3, W * 0.8, U * 20);
-      g.fillStyle(COLOR.hijau, 1); g.fillRect(0, horizon + U * 6, W, H);
-      g.fillEllipse(W * 0.5, horizon + U * 7, W * 1.2, U * 8);
-      g.fillStyle(0xA6E28A, 0.55);
-      for (let i = 0; i < 14; i++) g.fillEllipse(((i * 0.37) % 1) * W, horizon + U * 10 + ((i * 0.61) % 1) * (H - horizon - U * 10), U * 16, U * 5);
+      g.fillStyle(0xBDE8A6, 1); g.fillEllipse(W * 0.7, horizon + U * 2, W * 0.9, U * 22);
+      g.fillStyle(0x9ADB7E, 1); g.fillEllipse(W * 0.15, horizon + U * 5, W * 0.7, U * 22); g.fillEllipse(W * 0.95, horizon + U * 5, W * 0.6, U * 18);
+      const gk = "ground_" + Math.round(W) + "_" + Math.round(H) + "_" + Math.round(horizon);
+      if (!this.textures.exists(gk)){
+        const cv = document.createElement("canvas"); cv.width = 4; cv.height = Math.max(2, Math.round(H - horizon - U * 6));
+        const ctx = cv.getContext("2d"), gr = ctx.createLinearGradient(0, 0, 0, cv.height);
+        gr.addColorStop(0, "#63BE52"); gr.addColorStop(0.35, "#7ED36B"); gr.addColorStop(1, "#97E07F");
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, cv.width, cv.height); this.textures.addCanvas(gk, cv);
+      }
+      this.add.image(0, horizon + U * 6, gk).setOrigin(0).setDisplaySize(W, H - horizon - U * 6);
+      g.fillStyle(0x63BE52, 1); g.fillEllipse(W * 0.5, horizon + U * 7, W * 1.2, U * 8);
+      const gp = this.add.graphics();
+      for (let i = 0; i < 16; i++){
+        const t = ((i * 0.61) % 1), y = horizon + U * 10 + t * (H - horizon - U * 10), k = 0.45 + t * 0.9;
+        gp.fillStyle(0xB2E894, 0.4 + t * 0.25); gp.fillEllipse(((i * 0.37) % 1) * W, y, U * 16 * k, U * 4.6 * k);
+      }
     }
 
     // Hiasan kota di cakrawala: terbuka setiap 5 bintang; yang belum terbuka berupa derek pembangunan.
@@ -174,7 +187,7 @@ export class City extends Phaser.Scene {
       else giftCover(this, c, sa, open ? 0 : starsNeed(d, i));
       if (fresh) this.freshOpen.push(i);
       // Kotak sentuh dibuat lebih besar dari gambarnya, supaya mudah untuk jari kecil.
-      const zh = landscape && landscapeRows(N) === 3 ? Math.min(s * 1.45, H * 0.175) : s * (landscape ? 1.45 : 1.22);
+      const zh = landscape ? (landscapeRows(N) === 3 ? Math.min(s * 1.45, H * 0.175) : s * 1.45) : Math.min(s * 1.22, rowGap * 0.98);
       const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, zh).setDepth(20).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
@@ -192,8 +205,8 @@ export class City extends Phaser.Scene {
     const mh = Math.min(sa * 0.95, this.gap * 0.48), kh = mh * 0.62;
     this.mh = mh;
     const sp = this.standPoints(this.u, this.u);
-    const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea().setDepth(heroKid ? 31 : 30);
-    const mars = rig(this, "mars", (heroKid ? sp.kid : sp.mars).x, (heroKid ? sp.kid : sp.mars).y, heroKid ? kh : mh).hitArea().setDepth(heroKid ? 30 : 31);
+    const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea(52).setDepth(heroKid ? 31 : 30);
+    const mars = rig(this, "mars", (heroKid ? sp.kid : sp.mars).x, (heroKid ? sp.kid : sp.mars).y, heroKid ? kh : mh).hitArea(52).setDepth(heroKid ? 30 : 31);
     this.mars = mars; this.kid = kid;
     this.hero = heroKid ? kid : mars;
     this.lead = this.hero; this.follow = heroKid ? mars : kid;
@@ -387,6 +400,8 @@ export class City extends Phaser.Scene {
     const g = this.add.graphics().setDepth(5);
     const r = s * 0.11;
     const [edge, body, shine] = beach ? [0x8A5A2B, 0xD9A066, 0xEFC48A] : [0xE3B77C, 0xF6D7A7, 0xFFF4E0];
+    // Jalan sedikit timbul: sisi gelap di bawah (bayangan ke bawah, satu arah cahaya), lalu tepi dan muka jalan.
+    g.fillStyle(darker(edge, 0.35), 1); for (const p of pts) g.fillCircle(p.x + r * 0.08, p.y + r * 0.32, r + Math.max(2, s * 0.025));
     g.fillStyle(edge, 1); for (const p of pts) g.fillCircle(p.x, p.y, r + Math.max(2, s * 0.025));
     g.fillStyle(body, 1); for (const p of pts) g.fillCircle(p.x, p.y, r);
     g.fillStyle(shine, 1); for (const p of pts) g.fillCircle(p.x, p.y - r * 0.35, r * 0.35);
@@ -491,10 +506,7 @@ export class City extends Phaser.Scene {
     const halo = this.add.circle(0, 0, r * 1.25, 0xFFE27A, 0.75);
     const ring = this.add.circle(0, 0, r, 0xffffff, 0).setStrokeStyle(Math.max(3, r * 0.1), 0xffffff, 0.9);
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.18); g.fillCircle(r * 0.06, r * 0.12, r);
-    g.fillStyle(COLOR.oranye, 1); g.fillCircle(0, 0, r);
-    g.lineStyle(Math.max(3, r * 0.1), COLOR.garis, 1); g.strokeCircle(0, 0, r);
-    g.fillStyle(0xffffff, 0.35); g.fillEllipse(-r * 0.35, -r * 0.45, r * 0.6, r * 0.3);
+    puck(g, 0, 0, r, COLOR.oranye, 0.16);
     const icon = fit(this.add.image(r * 0.08, 0, "iconPlay"), r * 1.05);
     const thumbBg = this.add.circle(-r * 0.82, -r * 0.62, r * 0.46, 0xffffff).setStrokeStyle(Math.max(2, r * 0.07), COLOR.garis);
     b.add([halo, ring, g, icon, thumbBg]);
@@ -626,10 +638,8 @@ export class City extends Phaser.Scene {
     // Lencana level: lingkaran putih dengan bayangan tipis dan cincin oranye, sama di semua tempat bermain.
     const r = Math.max(s * 0.12, 11), b = this.add.container(s * 0.38, s * 0.08);
     const g = this.add.graphics();
-    g.fillStyle(COLOR.garis, 0.18); g.fillCircle(r * 0.08, r * 0.16, r);
-    g.fillStyle(0xffffff, 1); g.fillCircle(0, 0, r);
-    g.lineStyle(Math.max(2, r * 0.16), COLOR.garis, 1); g.strokeCircle(0, 0, r);
-    g.lineStyle(Math.max(1.5, r * 0.12), COLOR.oranye, 1); g.strokeCircle(0, 0, r * 0.78);
+    puck(g, 0, 0, r, 0xffffff, 0.2);
+    g.lineStyle(Math.max(1.5, r * 0.12), COLOR.oranye, 1); g.strokeCircle(0, 0, r * 0.76);
     b.add(g);
     if (best[LEVELS - 1] > 0) b.add(fit(this.add.image(0, 0, "iconStar"), r * 1.5));
     else {
