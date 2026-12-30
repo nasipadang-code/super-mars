@@ -37,7 +37,7 @@ function citySpots(n, landscape){
   const out = [];
   if (landscape){
     // Banyak tempat (lebih dari 12): tiga baris, supaya tiap tempat lebih besar dan bagian tengah layar tidak kosong.
-    const nr = landscapeRows(n), per = Math.ceil(n / nr), rows = nr === 3 ? [0.9, 0.7, 0.5] : [0.86, 0.57];
+    const nr = landscapeRows(n), per = Math.ceil(n / nr), rows = nr === 3 ? [0.9, 0.72, 0.54] : [0.86, 0.57];
     for (let i = 0; i < n; i++){
       const r = Math.floor(i / per), k = i % per, cnt = r < nr - 1 ? per : n - per * (nr - 1);
       const t = cnt > 1 ? k / (cnt - 1) : 0.5, x = 0.08 + 0.84 * (r % 2 ? 1 - t : t);
@@ -135,7 +135,7 @@ export class City extends Phaser.Scene {
     vis.sort((a, b) => a - b);
     this.vis = vis; this.slot = {}; vis.forEach((i, k) => { this.slot[i] = k; });
     const N = vis.length, per = Math.ceil(N / (landscape ? landscapeRows(N) : 2));
-    const s = landscape ? Math.min(W * Math.min(0.105, 0.62 / per), H * (landscapeRows(N) === 3 ? 0.15 : 0.19))
+    const s = landscape ? Math.min(W * Math.min(0.105, 0.62 / per), H * (landscapeRows(N) === 3 ? 0.14 : 0.19))
       : Math.min(W * (N > 10 ? 0.19 : 0.22), H * (N > 12 ? 0.1 : 0.105));
     this.s = s;
     const spots = citySpots(N, landscape).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
@@ -174,7 +174,8 @@ export class City extends Phaser.Scene {
       else giftCover(this, c, sa, open ? 0 : starsNeed(d, i));
       if (fresh) this.freshOpen.push(i);
       // Kotak sentuh dibuat lebih besar dari gambarnya, supaya mudah untuk jari kecil.
-      const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, s * (landscape ? 1.45 : 1.22)).setDepth(20).setInteractive({ useHandCursor: true });
+      const zh = landscape && landscapeRows(N) === 3 ? Math.min(s * 1.45, H * 0.175) : s * (landscape ? 1.45 : 1.22);
+      const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, zh).setDepth(20).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
       return c;
