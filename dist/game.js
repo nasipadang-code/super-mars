@@ -6840,22 +6840,26 @@ const { pulseLast } = __req("src/core/cheer.js");
 
 // Baris lingkaran di atas layar: satu lingkaran untuk setiap hal yang harus dikumpulkan.
 // iconKey boleh berupa fungsi (i) => kunci tekstur, supaya tiap lingkaran bisa berbeda.
+// Baki timbul di belakang lingkaran-lingkaran kemajuan, sejajar dengan tombol Rumah di grid bar atas: satu kelompok rapi.
+function hudTray(scene, n, slot, y){
+  const { W, U } = unit(scene);
+  const tw = n * slot + slot * 0.3, th = slot * 1.12, tx = W / 2 - tw / 2, ty = y - th / 2, rr = th / 2, dz = U * 1;
+  const t = scene.add.graphics().setDepth(59);
+  t.fillStyle(0x2B2350, 0.14); t.fillRoundedRect(tx + U * 0.6, ty + dz + U * 0.8, tw, th, rr);
+  t.fillStyle(0xD9DEEA, 1); t.fillRoundedRect(tx, ty + dz, tw, th, rr);
+  t.lineStyle(U * 0.6, COLOR.garis, 1); t.strokeRoundedRect(tx, ty + dz, tw, th, rr);
+  t.fillStyle(0xffffff, 0.95); t.fillRoundedRect(tx, ty, tw, th, rr);
+  t.lineStyle(U * 0.6, COLOR.garis, 1); t.strokeRoundedRect(tx, ty, tw, th, rr);
+  return t;
+}
+
 function progressDots(scene, n, iconKey, opts = {}){
   const { W, U } = unit(scene);
   const y = opts.y || hudY(U);
   const slot = Math.min(U * 10, (W - U * 40) / n);
   const x0 = W / 2 - (n - 1) * slot / 2;
   const slots = [];
-  // Baki timbul di belakang lingkaran-lingkaran, sejajar dengan tombol Rumah di grid bar atas: satu kelompok rapi.
-  {
-    const tw = n * slot + slot * 0.3, th = slot * 1.12, tx = W / 2 - tw / 2, ty = y - th / 2, rr = th / 2, dz = U * 1;
-    const t = scene.add.graphics().setDepth(59);
-    t.fillStyle(0x2B2350, 0.14); t.fillRoundedRect(tx + U * 0.6, ty + dz + U * 0.8, tw, th, rr);
-    t.fillStyle(0xD9DEEA, 1); t.fillRoundedRect(tx, ty + dz, tw, th, rr);
-    t.lineStyle(U * 0.6, COLOR.garis, 1); t.strokeRoundedRect(tx, ty + dz, tw, th, rr);
-    t.fillStyle(0xffffff, 0.95); t.fillRoundedRect(tx, ty, tw, th, rr);
-    t.lineStyle(U * 0.6, COLOR.garis, 1); t.strokeRoundedRect(tx, ty, tw, th, rr);
-  }
+  hudTray(scene, n, slot, y);
   for (let i = 0; i < n; i++){
     const b = scene.add.circle(x0 + i * slot, y, slot * 0.4, 0xEEF2F8, 1).setStrokeStyle(U * 0.45, COLOR.garis).setDepth(60);
     const key = typeof iconKey === "function" ? iconKey(i) : iconKey;
@@ -6917,7 +6921,7 @@ function idleHint(scene, fn, ms = 5000){
   return { poke(){ lastAct = scene.time.now; }, stop(){ ev.remove(); } };
 }
 
-Object.defineProperties(__exp, { progressDots: { get: () => progressDots, enumerable: true }, homeButton: { get: () => homeButton, enumerable: true }, talker: { get: () => talker, enumerable: true }, endRound: { get: () => endRound, enumerable: true }, idleHint: { get: () => idleHint, enumerable: true } });
+Object.defineProperties(__exp, { hudTray: { get: () => hudTray, enumerable: true }, progressDots: { get: () => progressDots, enumerable: true }, homeButton: { get: () => homeButton, enumerable: true }, talker: { get: () => talker, enumerable: true }, endRound: { get: () => endRound, enumerable: true }, idleHint: { get: () => idleHint, enumerable: true } });
 },
 "src/core/cheer.js": function(__exp, __req){
 // Semangat bersama di semua misi: papan "Level N" di awal, Super L yang muncul dari pojok untuk bersorak,
@@ -8356,6 +8360,7 @@ Object.defineProperties(__exp, { Album: { get: () => Album, enumerable: true } }
 // Misi Pasukan Nyamuk: tepuk nyamuk yang mengganggu tidur siang Mars, jangan tepuk kupu-kupu.
 // Tidak ada yang "mati": nyamuk yang kena tepuk jadi pusing dan terbang pergi.
 const { unit, sky, fit, text, COLOR, iconButton, burst, hintHand, onResize, hudX, hudY, hudS } = __req("src/core/ui.js");
+const { hudTray } = __req("src/core/round.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
 const { data, finishRound, setupLevel } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, impact, ring, dust, popNumber } = __req("src/core/anim.js");
@@ -8433,9 +8438,10 @@ class Nyamuk extends Phaser.Scene {
     this.slots = [];
     const slot = Math.min(U * 10, (W - U * 40) / this.P.need);
     const sx0 = W / 2 - (this.P.need - 1) * slot / 2;
+    hudTray(this, this.P.need, slot, hudY(U));
     for (let i = 0; i < this.P.need; i++){
-      const b = this.add.circle(sx0 + i * slot, U * 9, slot * 0.42, 0xffffff, 0.85).setStrokeStyle(U * 0.6, COLOR.garis);
-      const m = fit(this.add.image(b.x, b.y, "mosquito"), slot * 0.62).setAlpha(0.3);
+      const b = this.add.circle(sx0 + i * slot, hudY(U), slot * 0.4, 0xEEF2F8, 1).setStrokeStyle(U * 0.45, COLOR.garis).setDepth(60);
+      const m = fit(this.add.image(b.x, b.y, "mosquito"), slot * 0.62).setAlpha(0.3).setDepth(61);
       this.slots.push({ b, m });
     }
     iconButton(this, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, () => this.leave());
@@ -9181,7 +9187,7 @@ class Balon extends Phaser.Scene {
     this.goal.on("pointerdown", () => this.sayGoal(true));
 
     const dotKey = this.P.mode === "number" ? "balloonN_oranye" : this.P.mode === "color" ? null : "balloon_oranye";
-    this.dots = progressDots(this, this.P.need, i => dotKey || "balloon_" + this.target, { y: U * 9 });
+    this.dots = progressDots(this, this.P.need, i => dotKey || "balloon_" + this.target);
     homeButton(this, () => this.leave());
 
     this.input.on("pointerdown", (p, over) => { if (!over.length) this.tap(p.x, p.y); });
@@ -14986,7 +14992,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 // Pertama kali main, waktu melambat di depan rintangan dan tangan menunjukkan kapan mengetuk.
 const { inBeach } = __req("src/core/world.js");
 const { loadBeachThen } = __req("src/core/beachart.js");
-const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } = __req("src/core/ui.js");
+const { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text, hudY } = __req("src/core/ui.js");
 const { sfx, retro, retroReady, speak, pick, hush } = __req("src/core/audio.js");
 const { data, setupLevel } = __req("src/core/progress.js");
 const { heroType, buddyType, heroName, heroShort, heroFaceKey } = __req("src/core/hero.js");
@@ -15175,7 +15181,7 @@ class Lari extends Phaser.Scene {
 
     // ---------- HUD: garis jarak, jeruk ----------
     homeButton(this, () => this.leave());
-    const bx0 = U * 22, bx1 = W - U * 30, by = U * 9;
+    const bx0 = U * 22, bx1 = W - U * 30, by = hudY(U);
     this.bar = { x0: bx0, x1: bx1, y: by };
     const bar = this.add.graphics().setDepth(60);
     bar.fillStyle(0xffffff, 0.85); bar.fillRoundedRect(bx0 - U, by - U * 2, bx1 - bx0 + U * 2, U * 4, U * 2);
