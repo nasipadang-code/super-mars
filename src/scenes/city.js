@@ -4,7 +4,7 @@
 // Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Super L berjalan ke sana, dan muncul gelembung main.
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
 import { starJar } from "../core/starjar.js";
-import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text, puck, darker } from "../core/ui.js";
+import { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text, puck, darker, hudY, hudS, hudXR, HUD } from "../core/ui.js";
 import { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme, waveSwell } from "../core/audio.js";
 import { world2Shown, currentWorld } from "../core/world.js";
 import { loadBeachThen, beachBroken, dropBeachExtras } from "../core/beachart.js";
@@ -258,8 +258,8 @@ export class City extends Phaser.Scene {
     }
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
-    this.counter = starJar(this, U * 6, U * 9, U, d.stars);
-    holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
+    this.counter = starJar(this, U * (HUD.m + 2), hudY(U), U, d.stars);
+    holdButton(this, hudXR(W, U), hudY(U), hudS(U), "iconGear", 3, () => this.settings());
     if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
     if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
@@ -538,7 +538,7 @@ export class City extends Phaser.Scene {
   // Tas di bar atas: sekali ketuk terbuka ke bawah (album stiker, peti hadiah, lemari topi), ketuk lagi atau di luar untuk menutup.
   // Ada isi baru (stiker baru atau peti siap dibuka): tas bergoyang dan berbintik merah.
   bagDrawer(U, items, fresh){
-    const x = U * 37, y = U * 9, size = U * 12.5;
+    const x = U * (HUD.m + 24 + HUD.gap + HUD.s / 2), y = hudY(U), size = hudS(U); // di grid bar atas, tepat setelah papan bintang
     const c = this.add.container(x, y).setDepth(74);
     const plate = this.add.graphics(); puck(plate, 0, 0, size * 0.5, 0xFFF4E0, 0.14);
     const g = this.add.graphics();

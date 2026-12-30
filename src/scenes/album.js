@@ -1,7 +1,7 @@
 // Album Stiker Super L: papan bergambar tempat anak menempel stiker hasil bermain.
 // Tarik stiker dari laci bawah ke papan; stiker di papan bisa digeser, dan disentuh ia hidup (kucing mengeong, bebek berkwek,
 // bola memantul, kereta berjalan). Tarik kembali ke laci untuk mencabutnya. Letak stiker tersimpan di perangkat.
-import { unit, sky, fit, text, COLOR, iconButton, burst, onResize } from "../core/ui.js";
+import { unit, sky, fit, text, COLOR, iconButton, burst, onResize, hudX, hudY, hudS } from "../core/ui.js";
 import { sfx, speak, pick } from "../core/audio.js";
 import { data, saveNow } from "../core/progress.js";
 import { rig, goTo, wipeIn, breathe, sway, drifting, grass, dust } from "../core/anim.js";
@@ -57,7 +57,7 @@ export class Album extends Phaser.Scene {
     this.mars.on("pointerdown", () => { if (this.mars.react("happy")) sfx.meow(); });
     this.kid.on("pointerdown", () => { if (this.kid.jump(mh * 0.2, { face: "happy" })) sfx.giggle(); });
 
-    iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => goTo(this, "city")).setDepth(70);
+    iconButton(this, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, () => goTo(this, "city")).setDepth(70);
 
     // Stiker yang sudah ditempel sebelumnya.
     for (const p of d.album) this.place(p.i, p.x * W, p.y * trayTop, p.s, p.r, false);

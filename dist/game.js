@@ -1118,6 +1118,15 @@ function fontReady(ms = 2500){
 const hex = c => Phaser.Display.Color.HexStringToColor(c).color;
 const COLOR = Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [k, hex(v)]));
 
+// ---------- Grid bar atas (HUD) ----------
+// Semua tombol bar atas di semua layar memakai satu grid: tepi 3U dari pinggir layar, ukuran tombol 12,5U,
+// pusat tombol 9,25U dari atas, jarak antartombol 3U. Jadi Rumah, papan bintang, tas dan roda gigi selalu sejajar.
+const HUD = { m: 3, s: 12.5, gap: 3 };
+const hudY = U => U * (HUD.m + HUD.s / 2);
+const hudX = (U, k = 0) => U * (HUD.m + HUD.s / 2 + k * (HUD.s + HUD.gap));      // tombol ke-k dari kiri
+const hudXR = (W, U, k = 0) => W - U * (HUD.m + HUD.s / 2 + k * (HUD.s + HUD.gap)); // tombol ke-k dari kanan
+const hudS = U => U * HUD.s;
+
 // ---------- Gaya 2.5D kartun ----------
 // Satu arah cahaya untuk semua benda: dari kiri atas. Jadi sorot terang selalu di kiri atas dan bayangan jatuh ke kanan bawah.
 // Garis tepi satu warna (navy) dengan tebal sebanding ukuran benda. Benda timbul punya "sisi tebal" yang lebih gelap di bawahnya.
@@ -1311,7 +1320,7 @@ function hintHand(scene, U){
   return g;
 }
 
-Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, fontReady: { get: () => fontReady, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, LIGHT: { get: () => LIGHT, enumerable: true }, mixColor: { get: () => mixColor, enumerable: true }, darker: { get: () => darker, enumerable: true }, lighter: { get: () => lighter, enumerable: true }, edge: { get: () => edge, enumerable: true }, puck: { get: () => puck, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, beachSky: { get: () => beachSky, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, tapGuard: { get: () => tapGuard, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
+Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, fontReady: { get: () => fontReady, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, HUD: { get: () => HUD, enumerable: true }, hudY: { get: () => hudY, enumerable: true }, hudX: { get: () => hudX, enumerable: true }, hudXR: { get: () => hudXR, enumerable: true }, hudS: { get: () => hudS, enumerable: true }, LIGHT: { get: () => LIGHT, enumerable: true }, mixColor: { get: () => mixColor, enumerable: true }, darker: { get: () => darker, enumerable: true }, lighter: { get: () => lighter, enumerable: true }, edge: { get: () => edge, enumerable: true }, puck: { get: () => puck, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, beachSky: { get: () => beachSky, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, tapGuard: { get: () => tapGuard, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
 },
 "src/core/audio.js": function(__exp, __req){
 // Suara Super Mars 2.0. Efek dan musik dibuat dengan Web Audio (tanpa file, tanpa unduhan).
@@ -3570,7 +3579,7 @@ Object.defineProperties(__exp, { touchMagic: { get: () => touchMagic, enumerable
 // Ketuk sekali: tempat itu bereaksi, namanya diucapkan, Mars dan Super L berjalan ke sana, dan muncul gelembung main.
 // Ketuk lagi (tempatnya atau gelembungnya): masuk permainan. Dua langkah ini mencegah masuk tanpa sengaja.
 const { starJar } = __req("src/core/starjar.js");
-const { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text, puck, darker } = __req("src/core/ui.js");
+const { unit, sky, fit, COLOR, holdButton, burst, starCounter, onResize, FONT, tapGuard, hintHand, iconButton, text, puck, darker, hudY, hudS, hudXR, HUD } = __req("src/core/ui.js");
 const { sfx, speak, setPrefs, startMusic, pick, hush, setWorldTheme, waveSwell } = __req("src/core/audio.js");
 const { world2Shown, currentWorld } = __req("src/core/world.js");
 const { loadBeachThen, beachBroken, dropBeachExtras } = __req("src/core/beachart.js");
@@ -3824,8 +3833,8 @@ class City extends Phaser.Scene {
     }
 
     // Atas: penghitung bintang dan tombol orang tua (tahan 3 detik).
-    this.counter = starJar(this, U * 6, U * 9, U, d.stars);
-    holdButton(this, W - U * 9, U * 9, U * 12, "iconGear", 3, () => this.settings());
+    this.counter = starJar(this, U * (HUD.m + 2), hudY(U), U, d.stars);
+    holdButton(this, hudXR(W, U), hudY(U), hudS(U), "iconGear", 3, () => this.settings());
     if (UJI && params.get("atur") === "1") this.time.delayedCall(800, () => this.settings()); // uji: buka pengaturan
     if (UJI && params.get("lemari") === "1") this.time.delayedCall(900, () => this.hatBtn.emit("pointerdown")); // uji: buka lemari baju
     // Album Stiker: tombol bergambar kucing di samping penghitung bintang. Ada stiker baru: tombolnya memantul dan berkilau.
@@ -4104,7 +4113,7 @@ class City extends Phaser.Scene {
   // Tas di bar atas: sekali ketuk terbuka ke bawah (album stiker, peti hadiah, lemari topi), ketuk lagi atau di luar untuk menutup.
   // Ada isi baru (stiker baru atau peti siap dibuka): tas bergoyang dan berbintik merah.
   bagDrawer(U, items, fresh){
-    const x = U * 37, y = U * 9, size = U * 12.5;
+    const x = U * (HUD.m + 24 + HUD.gap + HUD.s / 2), y = hudY(U), size = hudS(U); // di grid bar atas, tepat setelah papan bintang
     const c = this.add.container(x, y).setDepth(74);
     const plate = this.add.graphics(); puck(plate, 0, 0, size * 0.5, 0xFFF4E0, 0.14);
     const g = this.add.graphics();
@@ -6823,7 +6832,7 @@ Object.defineProperties(__exp, { REST_MINUTES: { get: () => REST_MINUTES, enumer
 },
 "src/core/round.js": function(__exp, __req){
 // Bagian yang sama di semua misi baru: baris hitungan di atas, tombol pulang, bicara yang tidak berebut, dan akhir ronde.
-const { unit, fit, COLOR, iconButton, burst } = __req("src/core/ui.js");
+const { unit, fit, COLOR, iconButton, burst, hudX, hudY, hudS } = __req("src/core/ui.js");
 const { speak, sfx } = __req("src/core/audio.js");
 const { finishRound } = __req("src/core/progress.js");
 const { goTo } = __req("src/core/anim.js");
@@ -6833,12 +6842,22 @@ const { pulseLast } = __req("src/core/cheer.js");
 // iconKey boleh berupa fungsi (i) => kunci tekstur, supaya tiap lingkaran bisa berbeda.
 function progressDots(scene, n, iconKey, opts = {}){
   const { W, U } = unit(scene);
-  const y = opts.y || U * 9;
+  const y = opts.y || hudY(U);
   const slot = Math.min(U * 10, (W - U * 40) / n);
   const x0 = W / 2 - (n - 1) * slot / 2;
   const slots = [];
+  // Baki timbul di belakang lingkaran-lingkaran, sejajar dengan tombol Rumah di grid bar atas: satu kelompok rapi.
+  {
+    const tw = n * slot + slot * 0.3, th = slot * 1.12, tx = W / 2 - tw / 2, ty = y - th / 2, rr = th / 2, dz = U * 1;
+    const t = scene.add.graphics().setDepth(59);
+    t.fillStyle(0x2B2350, 0.14); t.fillRoundedRect(tx + U * 0.6, ty + dz + U * 0.8, tw, th, rr);
+    t.fillStyle(0xD9DEEA, 1); t.fillRoundedRect(tx, ty + dz, tw, th, rr);
+    t.lineStyle(U * 0.6, COLOR.garis, 1); t.strokeRoundedRect(tx, ty + dz, tw, th, rr);
+    t.fillStyle(0xffffff, 0.95); t.fillRoundedRect(tx, ty, tw, th, rr);
+    t.lineStyle(U * 0.6, COLOR.garis, 1); t.strokeRoundedRect(tx, ty, tw, th, rr);
+  }
   for (let i = 0; i < n; i++){
-    const b = scene.add.circle(x0 + i * slot, y, slot * 0.42, 0xffffff, 0.85).setStrokeStyle(U * 0.6, COLOR.garis).setDepth(60);
+    const b = scene.add.circle(x0 + i * slot, y, slot * 0.4, 0xEEF2F8, 1).setStrokeStyle(U * 0.45, COLOR.garis).setDepth(60);
     const key = typeof iconKey === "function" ? iconKey(i) : iconKey;
     const m = fit(scene.add.image(b.x, b.y, key), slot * 0.62).setAlpha(0.3).setDepth(61);
     slots.push({ b, m, bs: b.scale, ms: m.scale });
@@ -6866,7 +6885,7 @@ function progressDots(scene, n, iconKey, opts = {}){
 // Tombol pulang di misi: kembali ke peta level permainan itu.
 function homeButton(scene, onLeave){
   const U = unit(scene).U;
-  return iconButton(scene, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, onLeave).setDepth(70);
+  return iconButton(scene, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, onLeave).setDepth(70);
 }
 
 // Bicara yang tidak menumpuk: kalimat yang sama jenisnya paling cepat sekali tiap `gap` milidetik.
@@ -7123,7 +7142,7 @@ Object.defineProperties(__exp, { levelBanner: { get: () => levelBanner, enumerab
 // Peta level satu permainan: 10 batu loncatan di jalan berkelok. Batu yang sudah terbuka berwarna dan bisa disentuh,
 // yang belum terbuka abu-abu dengan gembok. Mars dan Super L berdiri di level yang dipilih, dengan gelembung main di atasnya.
 // Ketuk batu lain: mereka melompat batu demi batu ke sana. Ketuk gelembung (atau batu yang sama lagi): mulai main.
-const { unit, sky, fit, text, COLOR, iconButton, burst, onResize, hintHand } = __req("src/core/ui.js");
+const { unit, sky, fit, text, COLOR, iconButton, burst, onResize, hintHand, hudX, hudY, hudS } = __req("src/core/ui.js");
 const { sfx, speak, angka } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
 const { MISSION_INFO } = __req("src/core/missions.js");
@@ -7217,7 +7236,7 @@ class Levels extends Phaser.Scene {
     this.bubble = this.makeBubble(U);
 
     // Tombol pulang ke Kota Jeruk.
-    iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => this.go("city")).setDepth(70);
+    iconButton(this, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, () => this.go("city")).setDepth(70);
     // Tiru Gerakan dan Kartu Ingat bisa dimainkan berdua: Super L (anak) lawan Mars (Ayah atau Ibu).
     // Saat menyala, Super L dan Mars di batu saling tos.
     if (DUO_GAMES.includes(m)){
@@ -7653,7 +7672,7 @@ Object.defineProperties(__exp, { DUO_GAMES: { get: () => DUO_GAMES, enumerable: 
 // Layar perayaan setelah satu ronde: pujian yang spesifik, bintang terbang ke penghitung, lalu main lagi atau pulang.
 const { starJar } = __req("src/core/starjar.js");
 const { restDue, restBreak } = __req("src/core/rest.js");
-const { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst, hintHand } = __req("src/core/ui.js");
+const { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst, hintHand, hudY, HUD } = __req("src/core/ui.js");
 const { sfx, speak, angka, pick } = __req("src/core/audio.js");
 const { data } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, sparkle } = __req("src/core/anim.js");
@@ -7754,7 +7773,7 @@ class Celebrate extends Phaser.Scene {
 
     // Bintang ronde ini muncul satu per satu, lalu terbang ke penghitung.
     const before = d.stars - info.stars;
-    const counter = starJar(this, U * 6, U * 9, U, before);
+    const counter = starJar(this, U * (HUD.m + 2), hudY(U), U, before);
     let shown = before;
     // Perayaan singkat (sekitar 2 detik) dan bisa dilewati: ketuk di mana saja, bintang langsung terbang dan tombol langsung muncul.
     const flyers = [];
@@ -7864,7 +7883,7 @@ Object.defineProperties(__exp, { Celebrate: { get: () => Celebrate, enumerable: 
 // Album Stiker Super L: papan bergambar tempat anak menempel stiker hasil bermain.
 // Tarik stiker dari laci bawah ke papan; stiker di papan bisa digeser, dan disentuh ia hidup (kucing mengeong, bebek berkwek,
 // bola memantul, kereta berjalan). Tarik kembali ke laci untuk mencabutnya. Letak stiker tersimpan di perangkat.
-const { unit, sky, fit, text, COLOR, iconButton, burst, onResize } = __req("src/core/ui.js");
+const { unit, sky, fit, text, COLOR, iconButton, burst, onResize, hudX, hudY, hudS } = __req("src/core/ui.js");
 const { sfx, speak, pick } = __req("src/core/audio.js");
 const { data, saveNow } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, breathe, sway, drifting, grass, dust } = __req("src/core/anim.js");
@@ -7920,7 +7939,7 @@ class Album extends Phaser.Scene {
     this.mars.on("pointerdown", () => { if (this.mars.react("happy")) sfx.meow(); });
     this.kid.on("pointerdown", () => { if (this.kid.jump(mh * 0.2, { face: "happy" })) sfx.giggle(); });
 
-    iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => goTo(this, "city")).setDepth(70);
+    iconButton(this, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, () => goTo(this, "city")).setDepth(70);
 
     // Stiker yang sudah ditempel sebelumnya.
     for (const p of d.album) this.place(p.i, p.x * W, p.y * trayTop, p.s, p.r, false);
@@ -8336,7 +8355,7 @@ Object.defineProperties(__exp, { Album: { get: () => Album, enumerable: true } }
 "src/missions/nyamuk.js": function(__exp, __req){
 // Misi Pasukan Nyamuk: tepuk nyamuk yang mengganggu tidur siang Mars, jangan tepuk kupu-kupu.
 // Tidak ada yang "mati": nyamuk yang kena tepuk jadi pusing dan terbang pergi.
-const { unit, sky, fit, text, COLOR, iconButton, burst, hintHand, onResize } = __req("src/core/ui.js");
+const { unit, sky, fit, text, COLOR, iconButton, burst, hintHand, onResize, hudX, hudY, hudS } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
 const { data, finishRound, setupLevel } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, impact, ring, dust, popNumber } = __req("src/core/anim.js");
@@ -8419,7 +8438,7 @@ class Nyamuk extends Phaser.Scene {
       const m = fit(this.add.image(b.x, b.y, "mosquito"), slot * 0.62).setAlpha(0.3);
       this.slots.push({ b, m });
     }
-    iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => this.leave());
+    iconButton(this, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, () => this.leave());
 
     this.input.on("pointerdown", (p, over) => { if (!over.length) this.tap(p.x, p.y); });
 
@@ -8646,7 +8665,7 @@ Object.defineProperties(__exp, { TIERS: { get: () => TIERS, enumerable: true }, 
 "src/missions/bola.js": function(__exp, __req){
 // Misi Bola Super: tarik ketapel, lepas, jatuhkan menara kotak. Setiap kotak yang jatuh dihitung bersama.
 // Tidak ada kalah: kalau sudah banyak lemparan, Mars datang membantu.
-const { unit, sky, fit, COLOR, iconButton, burst, hintHand, onResize } = __req("src/core/ui.js");
+const { unit, sky, fit, COLOR, iconButton, burst, hintHand, onResize, hudX, hudY, hudS } = __req("src/core/ui.js");
 const { sfx, speak, sayNumber, pick, hush } = __req("src/core/audio.js");
 const { data, finishRound, setupLevel } = __req("src/core/progress.js");
 const { rig, goTo, wipeIn, ring, dust, popNumber, grass, drifting, breathe } = __req("src/core/anim.js");
@@ -8719,7 +8738,7 @@ class Bola extends Phaser.Scene {
     this.buildTower(W, H, U);
     this.newBall();
 
-    iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => this.leave());
+    iconButton(this, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, () => this.leave());
 
     this.input.on("pointerdown", (p, over) => { if (!over.length) this.grab(p); });
     this.input.on("pointermove", p => this.drag(p));

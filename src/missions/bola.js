@@ -1,6 +1,6 @@
 // Misi Bola Super: tarik ketapel, lepas, jatuhkan menara kotak. Setiap kotak yang jatuh dihitung bersama.
 // Tidak ada kalah: kalau sudah banyak lemparan, Mars datang membantu.
-import { unit, sky, fit, COLOR, iconButton, burst, hintHand, onResize } from "../core/ui.js";
+import { unit, sky, fit, COLOR, iconButton, burst, hintHand, onResize, hudX, hudY, hudS } from "../core/ui.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
 import { data, finishRound, setupLevel } from "../core/progress.js";
 import { rig, goTo, wipeIn, ring, dust, popNumber, grass, drifting, breathe } from "../core/anim.js";
@@ -73,7 +73,7 @@ export class Bola extends Phaser.Scene {
     this.buildTower(W, H, U);
     this.newBall();
 
-    iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => this.leave());
+    iconButton(this, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, () => this.leave());
 
     this.input.on("pointerdown", (p, over) => { if (!over.length) this.grab(p); });
     this.input.on("pointermove", p => this.drag(p));

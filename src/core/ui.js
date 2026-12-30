@@ -18,6 +18,15 @@ export function fontReady(ms = 2500){
 const hex = c => Phaser.Display.Color.HexStringToColor(c).color;
 export const COLOR = Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [k, hex(v)]));
 
+// ---------- Grid bar atas (HUD) ----------
+// Semua tombol bar atas di semua layar memakai satu grid: tepi 3U dari pinggir layar, ukuran tombol 12,5U,
+// pusat tombol 9,25U dari atas, jarak antartombol 3U. Jadi Rumah, papan bintang, tas dan roda gigi selalu sejajar.
+export const HUD = { m: 3, s: 12.5, gap: 3 };
+export const hudY = U => U * (HUD.m + HUD.s / 2);
+export const hudX = (U, k = 0) => U * (HUD.m + HUD.s / 2 + k * (HUD.s + HUD.gap));      // tombol ke-k dari kiri
+export const hudXR = (W, U, k = 0) => W - U * (HUD.m + HUD.s / 2 + k * (HUD.s + HUD.gap)); // tombol ke-k dari kanan
+export const hudS = U => U * HUD.s;
+
 // ---------- Gaya 2.5D kartun ----------
 // Satu arah cahaya untuk semua benda: dari kiri atas. Jadi sorot terang selalu di kiri atas dan bayangan jatuh ke kanan bawah.
 // Garis tepi satu warna (navy) dengan tebal sebanding ukuran benda. Benda timbul punya "sisi tebal" yang lebih gelap di bawahnya.

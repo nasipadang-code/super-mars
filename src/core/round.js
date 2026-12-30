@@ -1,5 +1,5 @@
 // Bagian yang sama di semua misi baru: baris hitungan di atas, tombol pulang, bicara yang tidak berebut, dan akhir ronde.
-import { unit, fit, COLOR, iconButton, burst } from "./ui.js";
+import { unit, fit, COLOR, iconButton, burst, hudX, hudY, hudS } from "./ui.js";
 import { speak, sfx } from "./audio.js";
 import { finishRound } from "./progress.js";
 import { goTo } from "./anim.js";
@@ -9,12 +9,22 @@ import { pulseLast } from "./cheer.js";
 // iconKey boleh berupa fungsi (i) => kunci tekstur, supaya tiap lingkaran bisa berbeda.
 export function progressDots(scene, n, iconKey, opts = {}){
   const { W, U } = unit(scene);
-  const y = opts.y || U * 9;
+  const y = opts.y || hudY(U);
   const slot = Math.min(U * 10, (W - U * 40) / n);
   const x0 = W / 2 - (n - 1) * slot / 2;
   const slots = [];
+  // Baki timbul di belakang lingkaran-lingkaran, sejajar dengan tombol Rumah di grid bar atas: satu kelompok rapi.
+  {
+    const tw = n * slot + slot * 0.3, th = slot * 1.12, tx = W / 2 - tw / 2, ty = y - th / 2, rr = th / 2, dz = U * 1;
+    const t = scene.add.graphics().setDepth(59);
+    t.fillStyle(0x2B2350, 0.14); t.fillRoundedRect(tx + U * 0.6, ty + dz + U * 0.8, tw, th, rr);
+    t.fillStyle(0xD9DEEA, 1); t.fillRoundedRect(tx, ty + dz, tw, th, rr);
+    t.lineStyle(U * 0.6, COLOR.garis, 1); t.strokeRoundedRect(tx, ty + dz, tw, th, rr);
+    t.fillStyle(0xffffff, 0.95); t.fillRoundedRect(tx, ty, tw, th, rr);
+    t.lineStyle(U * 0.6, COLOR.garis, 1); t.strokeRoundedRect(tx, ty, tw, th, rr);
+  }
   for (let i = 0; i < n; i++){
-    const b = scene.add.circle(x0 + i * slot, y, slot * 0.42, 0xffffff, 0.85).setStrokeStyle(U * 0.6, COLOR.garis).setDepth(60);
+    const b = scene.add.circle(x0 + i * slot, y, slot * 0.4, 0xEEF2F8, 1).setStrokeStyle(U * 0.45, COLOR.garis).setDepth(60);
     const key = typeof iconKey === "function" ? iconKey(i) : iconKey;
     const m = fit(scene.add.image(b.x, b.y, key), slot * 0.62).setAlpha(0.3).setDepth(61);
     slots.push({ b, m, bs: b.scale, ms: m.scale });
@@ -42,7 +52,7 @@ export function progressDots(scene, n, iconKey, opts = {}){
 // Tombol pulang di misi: kembali ke peta level permainan itu.
 export function homeButton(scene, onLeave){
   const U = unit(scene).U;
-  return iconButton(scene, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, onLeave).setDepth(70);
+  return iconButton(scene, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, onLeave).setDepth(70);
 }
 
 // Bicara yang tidak menumpuk: kalimat yang sama jenisnya paling cepat sekali tiap `gap` milidetik.
