@@ -65,6 +65,20 @@ export class Celebrate extends Phaser.Scene {
     this.time.delayedCall(300, () => speak(line));
 
     const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
+    // Kartu hasil timbul (2.5D) di belakang judul, bintang dan level: satu papan rapi, bukan tulisan melayang.
+    {
+      const cw = Math.min(W * 0.9, U * 66), top = cy - U * 21, ch = U * (recHere ? 50 : L ? 44 : 36), rr = U * 5, dz = U * 1.6;
+      const card = this.add.graphics();
+      card.fillStyle(0x2B2350, 0.14); card.fillRoundedRect(cx - cw / 2 + U * 1, top + dz + U * 1.2, cw, ch, rr);
+      card.fillStyle(0xF3D9A8, 1); card.fillRoundedRect(cx - cw / 2, top + dz, cw, ch, rr);
+      card.lineStyle(U * 0.7, COLOR.garis, 1); card.strokeRoundedRect(cx - cw / 2, top + dz, cw, ch, rr);
+      card.fillStyle(0xFFF8EC, 1); card.fillRoundedRect(cx - cw / 2, top, cw, ch, rr);
+      card.lineStyle(U * 0.7, COLOR.garis, 1); card.strokeRoundedRect(cx - cw / 2, top, cw, ch, rr);
+      card.fillStyle(0xffffff, 0.7); card.fillRoundedRect(cx - cw / 2 + U * 2, top + U * 1.4, cw * 0.55, U * 1.6, U * 0.8);
+      card.setScale(0.9).setAlpha(0);
+      card.x = cx * 0.1; card.y = top * 0.1 + ch * 0.05;
+      this.tweens.add({ targets: card, scale: 1, x: 0, y: 0, alpha: 1, duration: 320, ease: "Back.easeOut" });
+    }
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
     if (recHere){
       const ry = cy + U * (L ? 24.5 : 17);
