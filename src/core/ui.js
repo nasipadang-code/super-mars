@@ -5,7 +5,16 @@ import { inBeach } from "./world.js";
 import { MISSIONS } from "./save.js";
 const MISSION_KEYS = new Set(MISSIONS);
 
-export const FONT = '"Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", Arial, sans-serif';
+export const FONT = '"Fredoka", "Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", Arial, sans-serif';
+// Huruf Fredoka (fonts/, lisensi OFL) dimuat dulu sebelum layar pertama, supaya semua tulisan sama bentuknya
+// di semua HP. Bila lambat atau gagal, game tetap jalan dengan huruf cadangan setelah paling lama 2,5 detik.
+export function fontReady(ms = 2500){
+  try {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve(false);
+    const go = Promise.all([document.fonts.load('700 40px "Fredoka"'), document.fonts.load('600 40px "Fredoka"')]).then(() => true, () => false);
+    return Promise.race([go, new Promise(r => setTimeout(() => r(false), ms))]);
+  } catch (e) { return Promise.resolve(false); }
+}
 const hex = c => Phaser.Display.Color.HexStringToColor(c).color;
 export const COLOR = Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [k, hex(v)]));
 

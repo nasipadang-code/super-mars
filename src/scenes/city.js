@@ -137,6 +137,10 @@ export class City extends Phaser.Scene {
       : Math.min(W * (N > 10 ? 0.19 : 0.22), H * (N > 12 ? 0.1 : 0.105));
     this.s = s;
     const spots = citySpots(N, landscape).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
+    // Ukuran gambar tempat bermain: bila baris jalan rapat (banyak tempat di HP tegak), gambarnya sedikit diperkecil
+    // supaya tiap tempat punya ruang napas dan tidak saling menimpa. Kotak sentuh dan jalan tetap memakai ukuran s.
+    const rowGap = spots.length > 1 ? Math.min(...spots.slice(1).map((p, k) => Math.abs(p.y - spots[k].y)).filter(v => v > 1)) : H;
+    const sa = this.sa = landscape ? s : s * Math.min(1, (rowGap * 0.95) / (s * 0.9));
     this.spots = spots;
     // Jalan lewat di depan setiap pulau; tokoh berdiri di jalan, di kiri dan kanan tempat bermain.
     const roadOff = s * 0.32;
@@ -155,13 +159,13 @@ export class City extends Phaser.Scene {
     this.marks = M.map((m, i) => {
       if (!(i in this.slot)) return null;
       const p = spots[this.slot[i]];
-      const c = landmark(this, m, p.x, p.y, s).setDepth(10 + p.y / H * 10);
+      const c = landmark(this, m, p.x, p.y, sa).setDepth(10 + p.y / H * 10);
       // Lencana angka di depan pulau = level terbaru yang terbuka; bintang bila semua level sudah selesai.
       // Tempat yang belum terbuka ditutup kado; tempat yang pernah dimainkan tidak pernah dikunci.
       // Kado yang baru boleh dibuka (belum pernah dilihat terbuka) tetap dipasang dulu, lalu dibuka dengan animasi.
       const open = opened(i), fresh = open && seen && m !== "penyu" && !seen.includes(m);
-      if (open && !fresh) c.add(this.levelBadge(d.levels[m], s));
-      else giftCover(this, c, s, open ? 0 : starsNeed(d, i));
+      if (open && !fresh) c.add(this.levelBadge(d.levels[m], sa));
+      else giftCover(this, c, sa, open ? 0 : starsNeed(d, i));
       if (fresh) this.freshOpen.push(i);
       // Kotak sentuh dibuat lebih besar dari gambarnya, supaya mudah untuk jari kecil.
       const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, s * (landscape ? 1.45 : 1.22)).setDepth(20).setInteractive({ useHandCursor: true });
@@ -178,7 +182,7 @@ export class City extends Phaser.Scene {
     this.u = this.knotT(this.at);
     // Jagoan pilihan anak berjalan paling depan dan dibuat besar; temannya lebih kecil, mengikuti di belakang.
     const heroKid = isKidHero(this);
-    const mh = s * 1.15, kh = s * 0.66;
+    const mh = sa * 0.98, kh = sa * 0.6;
     this.mh = mh;
     const sp = this.standPoints(this.u, this.u);
     const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea().setDepth(heroKid ? 31 : 30);
@@ -258,7 +262,7 @@ export class City extends Phaser.Scene {
     // Album, peti dan lemari topi masuk ke satu tas di bar atas, supaya bar atas tidak penuh ikon yang membingungkan.
     this.bag = this.bagDrawer(U, [ab, this.chestBtn, this.hatBtn], nSt > (d.albumSeen || 0));
     const by = (U * 17 + horizon) / 2, bS = Math.min(U * 22, (horizon - U * 17) * 1.45);
-    this.boss = bossInSky(this, W * (landscape ? 0.34 : 0.3), by, bS);
+    this.boss = bossInSky(this, W * (landscape ? 0.34 : 0.2), by, Math.min(bS, W * 0.3));
 
     const paraded = this.party(U, horizon, s, sp);
     if (this.freshOpen.length) this.time.delayedCall(paraded ? 1100 + this.vis.length * 110 : 900, () => this.openFresh());
@@ -340,7 +344,7 @@ export class City extends Phaser.Scene {
         return;
       }
       const i = list[k], c = this.marks[i];
-      unlockHouse(this, c, MISSIONS[i], () => { c.add(this.levelBadge(d.levels[MISSIONS[i]], this.s)); this.time.delayedCall(700, () => step(k + 1)); });
+      unlockHouse(this, c, MISSIONS[i], () => { c.add(this.levelBadge(d.levels[MISSIONS[i]], this.sa || this.s)); this.time.delayedCall(700, () => step(k + 1)); });
     };
     step(0);
   }
@@ -364,7 +368,8 @@ export class City extends Phaser.Scene {
   }
   standPoints(um, uk){
     const s = this.s, pm = this.road.getPoint(um), pk = this.road.getPoint(uk);
-    return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.12, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.68, y: pk.y } };
+    const k = (this.sa || s) / s;
+    return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.08 * k, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.66 * k, y: pk.y } };
   }
 
   // Kota Jeruk: jalan pasir. Pantai Ceria: jalan papan kayu.
@@ -609,14 +614,17 @@ export class City extends Phaser.Scene {
   }
 
   levelBadge(best, s){
-    const r = s * 0.11, b = this.add.container(s * 0.34, s * 0.11);
+    // Lencana level: lingkaran putih dengan bayangan tipis dan cincin oranye, sama di semua tempat bermain.
+    const r = Math.max(s * 0.12, 11), b = this.add.container(s * 0.38, s * 0.08);
     const g = this.add.graphics();
+    g.fillStyle(COLOR.garis, 0.18); g.fillCircle(r * 0.08, r * 0.16, r);
     g.fillStyle(0xffffff, 1); g.fillCircle(0, 0, r);
-    g.lineStyle(Math.max(2, r * 0.18), COLOR.garis, 1); g.strokeCircle(0, 0, r);
+    g.lineStyle(Math.max(2, r * 0.16), COLOR.garis, 1); g.strokeCircle(0, 0, r);
+    g.lineStyle(Math.max(1.5, r * 0.12), COLOR.oranye, 1); g.strokeCircle(0, 0, r * 0.78);
     b.add(g);
     if (best[LEVELS - 1] > 0) b.add(fit(this.add.image(0, 0, "iconStar"), r * 1.5));
     else {
-      const t = this.add.text(0, 0, String(unlockedLevel(best)), { fontFamily: FONT, fontSize: Math.round(r * 1.25) + "px", fontStyle: "bold", color: PALETTE.oranyeTua }).setOrigin(0.5);
+      const t = this.add.text(0, r * 0.04, String(unlockedLevel(best)), { fontFamily: FONT, fontSize: Math.round(r * 1.1) + "px", fontStyle: "bold", color: PALETTE.oranyeTua }).setOrigin(0.5);
       b.add(t);
     }
     return b;

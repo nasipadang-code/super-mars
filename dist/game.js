@@ -148,7 +148,7 @@ const { wornCape, capeKey } = __req("src/core/capes.js");
 const { markLoad } = __req("src/core/fpsmeter.js");
 const { load, MISSIONS, ALL_MISSIONS } = __req("src/core/save.js");
 const { levelsFromTier } = __req("src/core/levels.js");
-const { text, unit } = __req("src/core/ui.js");
+const { text, unit, fontReady } = __req("src/core/ui.js");
 const { UJI, params, runQA } = __req("src/core/testbot.js");
 
 class Boot extends Phaser.Scene {
@@ -171,7 +171,7 @@ class Boot extends Phaser.Scene {
       (/^(kid|mars)(Head|Body|Arm|Leg|Torso|Tail|Cape$)/.test(k)) || k === capeKey("kid", cape) || k === capeKey("mars", cape) ||
       /^icon/.test(k) || /^balloon_/.test(k) || ["sun", "cloud", "orange", "fruit_jeruk", "tree"].includes(k));
     const rest = Object.keys(ART).filter(k => !first.includes(k));
-    loadArt(this, scale, UJI ? Object.keys(ART) : first).then(() => {
+    Promise.all([loadArt(this, scale, UJI ? Object.keys(ART) : first), fontReady()]).then(() => {
       markLoad("judul");
       if (!UJI) loadArtLater(this.game, scale, rest, Number(params.get("muatpelan")) || 3).then(() => markLoad("semua gambar"));
       // Mode uji: langsung ke layar tertentu, dengan tingkat dan bintang yang diminta.
@@ -1105,7 +1105,16 @@ const { inBeach } = __req("src/core/world.js");
 const { MISSIONS } = __req("src/core/save.js");
 const MISSION_KEYS = new Set(MISSIONS);
 
-const FONT = '"Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", Arial, sans-serif';
+const FONT = '"Fredoka", "Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", Arial, sans-serif';
+// Huruf Fredoka (fonts/, lisensi OFL) dimuat dulu sebelum layar pertama, supaya semua tulisan sama bentuknya
+// di semua HP. Bila lambat atau gagal, game tetap jalan dengan huruf cadangan setelah paling lama 2,5 detik.
+function fontReady(ms = 2500){
+  try {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve(false);
+    const go = Promise.all([document.fonts.load('700 40px "Fredoka"'), document.fonts.load('600 40px "Fredoka"')]).then(() => true, () => false);
+    return Promise.race([go, new Promise(r => setTimeout(() => r(false), ms))]);
+  } catch (e) { return Promise.resolve(false); }
+}
 const hex = c => Phaser.Display.Color.HexStringToColor(c).color;
 const COLOR = Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [k, hex(v)]));
 
@@ -1281,7 +1290,7 @@ function hintHand(scene, U){
   return g;
 }
 
-Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, beachSky: { get: () => beachSky, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, tapGuard: { get: () => tapGuard, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
+Object.defineProperties(__exp, { FONT: { get: () => FONT, enumerable: true }, fontReady: { get: () => fontReady, enumerable: true }, COLOR: { get: () => COLOR, enumerable: true }, unit: { get: () => unit, enumerable: true }, fit: { get: () => fit, enumerable: true }, beachSky: { get: () => beachSky, enumerable: true }, sky: { get: () => sky, enumerable: true }, text: { get: () => text, enumerable: true }, tapGuard: { get: () => tapGuard, enumerable: true }, iconButton: { get: () => iconButton, enumerable: true }, holdButton: { get: () => holdButton, enumerable: true }, burst: { get: () => burst, enumerable: true }, confetti: { get: () => confetti, enumerable: true }, starCounter: { get: () => starCounter, enumerable: true }, onResize: { get: () => onResize, enumerable: true }, hintHand: { get: () => hintHand, enumerable: true } });
 },
 "src/core/audio.js": function(__exp, __req){
 // Suara Super Mars 2.0. Efek dan musik dibuat dengan Web Audio (tanpa file, tanpa unduhan).
@@ -3669,6 +3678,10 @@ class City extends Phaser.Scene {
       : Math.min(W * (N > 10 ? 0.19 : 0.22), H * (N > 12 ? 0.1 : 0.105));
     this.s = s;
     const spots = citySpots(N, landscape).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
+    // Ukuran gambar tempat bermain: bila baris jalan rapat (banyak tempat di HP tegak), gambarnya sedikit diperkecil
+    // supaya tiap tempat punya ruang napas dan tidak saling menimpa. Kotak sentuh dan jalan tetap memakai ukuran s.
+    const rowGap = spots.length > 1 ? Math.min(...spots.slice(1).map((p, k) => Math.abs(p.y - spots[k].y)).filter(v => v > 1)) : H;
+    const sa = this.sa = landscape ? s : s * Math.min(1, (rowGap * 0.95) / (s * 0.9));
     this.spots = spots;
     // Jalan lewat di depan setiap pulau; tokoh berdiri di jalan, di kiri dan kanan tempat bermain.
     const roadOff = s * 0.32;
@@ -3687,13 +3700,13 @@ class City extends Phaser.Scene {
     this.marks = M.map((m, i) => {
       if (!(i in this.slot)) return null;
       const p = spots[this.slot[i]];
-      const c = landmark(this, m, p.x, p.y, s).setDepth(10 + p.y / H * 10);
+      const c = landmark(this, m, p.x, p.y, sa).setDepth(10 + p.y / H * 10);
       // Lencana angka di depan pulau = level terbaru yang terbuka; bintang bila semua level sudah selesai.
       // Tempat yang belum terbuka ditutup kado; tempat yang pernah dimainkan tidak pernah dikunci.
       // Kado yang baru boleh dibuka (belum pernah dilihat terbuka) tetap dipasang dulu, lalu dibuka dengan animasi.
       const open = opened(i), fresh = open && seen && m !== "penyu" && !seen.includes(m);
-      if (open && !fresh) c.add(this.levelBadge(d.levels[m], s));
-      else giftCover(this, c, s, open ? 0 : starsNeed(d, i));
+      if (open && !fresh) c.add(this.levelBadge(d.levels[m], sa));
+      else giftCover(this, c, sa, open ? 0 : starsNeed(d, i));
       if (fresh) this.freshOpen.push(i);
       // Kotak sentuh dibuat lebih besar dari gambarnya, supaya mudah untuk jari kecil.
       const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, s * (landscape ? 1.45 : 1.22)).setDepth(20).setInteractive({ useHandCursor: true });
@@ -3710,7 +3723,7 @@ class City extends Phaser.Scene {
     this.u = this.knotT(this.at);
     // Jagoan pilihan anak berjalan paling depan dan dibuat besar; temannya lebih kecil, mengikuti di belakang.
     const heroKid = isKidHero(this);
-    const mh = s * 1.15, kh = s * 0.66;
+    const mh = sa * 0.98, kh = sa * 0.6;
     this.mh = mh;
     const sp = this.standPoints(this.u, this.u);
     const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea().setDepth(heroKid ? 31 : 30);
@@ -3790,7 +3803,7 @@ class City extends Phaser.Scene {
     // Album, peti dan lemari topi masuk ke satu tas di bar atas, supaya bar atas tidak penuh ikon yang membingungkan.
     this.bag = this.bagDrawer(U, [ab, this.chestBtn, this.hatBtn], nSt > (d.albumSeen || 0));
     const by = (U * 17 + horizon) / 2, bS = Math.min(U * 22, (horizon - U * 17) * 1.45);
-    this.boss = bossInSky(this, W * (landscape ? 0.34 : 0.3), by, bS);
+    this.boss = bossInSky(this, W * (landscape ? 0.34 : 0.2), by, Math.min(bS, W * 0.3));
 
     const paraded = this.party(U, horizon, s, sp);
     if (this.freshOpen.length) this.time.delayedCall(paraded ? 1100 + this.vis.length * 110 : 900, () => this.openFresh());
@@ -3872,7 +3885,7 @@ class City extends Phaser.Scene {
         return;
       }
       const i = list[k], c = this.marks[i];
-      unlockHouse(this, c, MISSIONS[i], () => { c.add(this.levelBadge(d.levels[MISSIONS[i]], this.s)); this.time.delayedCall(700, () => step(k + 1)); });
+      unlockHouse(this, c, MISSIONS[i], () => { c.add(this.levelBadge(d.levels[MISSIONS[i]], this.sa || this.s)); this.time.delayedCall(700, () => step(k + 1)); });
     };
     step(0);
   }
@@ -3896,7 +3909,8 @@ class City extends Phaser.Scene {
   }
   standPoints(um, uk){
     const s = this.s, pm = this.road.getPoint(um), pk = this.road.getPoint(uk);
-    return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.12, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.68, y: pk.y } };
+    const k = (this.sa || s) / s;
+    return { road: pm, mars: { x: pm.x + this.sideAt(um) * s * 1.08 * k, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * s * 0.66 * k, y: pk.y } };
   }
 
   // Kota Jeruk: jalan pasir. Pantai Ceria: jalan papan kayu.
@@ -4141,14 +4155,17 @@ class City extends Phaser.Scene {
   }
 
   levelBadge(best, s){
-    const r = s * 0.11, b = this.add.container(s * 0.34, s * 0.11);
+    // Lencana level: lingkaran putih dengan bayangan tipis dan cincin oranye, sama di semua tempat bermain.
+    const r = Math.max(s * 0.12, 11), b = this.add.container(s * 0.38, s * 0.08);
     const g = this.add.graphics();
+    g.fillStyle(COLOR.garis, 0.18); g.fillCircle(r * 0.08, r * 0.16, r);
     g.fillStyle(0xffffff, 1); g.fillCircle(0, 0, r);
-    g.lineStyle(Math.max(2, r * 0.18), COLOR.garis, 1); g.strokeCircle(0, 0, r);
+    g.lineStyle(Math.max(2, r * 0.16), COLOR.garis, 1); g.strokeCircle(0, 0, r);
+    g.lineStyle(Math.max(1.5, r * 0.12), COLOR.oranye, 1); g.strokeCircle(0, 0, r * 0.78);
     b.add(g);
     if (best[LEVELS - 1] > 0) b.add(fit(this.add.image(0, 0, "iconStar"), r * 1.5));
     else {
-      const t = this.add.text(0, 0, String(unlockedLevel(best)), { fontFamily: FONT, fontSize: Math.round(r * 1.25) + "px", fontStyle: "bold", color: PALETTE.oranyeTua }).setOrigin(0.5);
+      const t = this.add.text(0, r * 0.04, String(unlockedLevel(best)), { fontFamily: FONT, fontSize: Math.round(r * 1.1) + "px", fontStyle: "bold", color: PALETTE.oranyeTua }).setOrigin(0.5);
       b.add(t);
     }
     return b;
@@ -5301,22 +5318,20 @@ Object.defineProperties(__exp, { MISSION_INFO: { get: () => MISSION_INFO, enumer
 // Tempat bermain di Kota Jeruk. Setiap tempat memperlihatkan permainannya sendiri (balon melayang, bebek berenang,
 // kereta berjalan) supaya anak yang belum bisa membaca langsung tahu isinya. Semua digambar di sekitar titik (0,0) =
 // tengah pulau rumput, dengan s = lebar pulau. Setiap tempat punya gerak diam sendiri dan reaksi saat disentuh.
-const { fit, COLOR, burst } = __req("src/core/ui.js");
+const { fit, COLOR, burst, FONT } = __req("src/core/ui.js");
 const { sfx, playNote } = __req("src/core/audio.js");
 
 const LINE = COLOR.garis;
 
-// Pulau rumput tempat setiap permainan berdiri.
+// Pulau rumput tempat setiap permainan berdiri. Semua pulau satu gaya (rumput dua lapis, garis tipis, bayangan lembut),
+// supaya Kota Jeruk terlihat rapi dan dirancang. Warna khas tiap permainan kini hanya ada di bangunannya sendiri.
 function pad(scene, c, s, accent){
   const g = scene.add.graphics();
-  g.fillStyle(0x000000, 0.12); g.fillEllipse(0, s * 0.05, s * 1.02, s * 0.36);
-  g.fillStyle(0x6DBF55, 1); g.fillEllipse(0, s * 0.02, s * 0.98, s * 0.36);
-  g.fillStyle(0x8BD36E, 1); g.fillEllipse(0, -s * 0.01, s * 0.98, s * 0.33);
-  g.lineStyle(Math.max(2, s * 0.018), LINE, 1); g.strokeEllipse(0, s * 0.005, s * 0.98, s * 0.35);
-  // Pinggir berwarna khas tiap permainan, supaya tiap pulau mudah dibedakan.
-  g.lineStyle(Math.max(2, s * 0.03), accent, 0.95); g.beginPath();
-  for (let k = 0; k <= 16; k++){ const a = 0.35 + (Math.PI - 0.7) * k / 16, px = Math.cos(a) * s * 0.45, py = s * 0.005 + Math.sin(a) * s * 0.15; k ? g.lineTo(px, py) : g.moveTo(px, py); }
-  g.strokePath();
+  g.fillStyle(0x2B2350, 0.13); g.fillEllipse(s * 0.02, s * 0.07, s * 1.0, s * 0.34);
+  g.fillStyle(0x5DB04A, 1); g.fillEllipse(0, s * 0.03, s * 0.96, s * 0.34);
+  g.fillStyle(0x8ED870, 1); g.fillEllipse(0, -s * 0.005, s * 0.96, s * 0.3);
+  g.fillStyle(0xB9EBA0, 0.7); g.fillEllipse(-s * 0.12, -s * 0.05, s * 0.5, s * 0.1);
+  g.lineStyle(Math.max(2, s * 0.016), LINE, 1); g.strokeEllipse(0, s * 0.012, s * 0.96, s * 0.33);
   c.add(g);
   return g;
 }
@@ -5794,7 +5809,7 @@ const BUILD = {
     const g = scene.add.graphics(); g.fillStyle(0xA879F0, 1); g.fillRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); c.add(g);
     const beads = cols.map((col, i) => {
       const b = scene.add.container(-s * 0.32 + i * s * 0.16, -s * 0.3);
-      const shape = i === 4 ? scene.add.text(0, 0, "?", { fontFamily: "sans-serif", fontSize: Math.round(s * 0.16) + "px", fontStyle: "bold", color: "#3D8BFF", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5)
+      const shape = i === 4 ? scene.add.text(0, 0, "?", { fontFamily: FONT, fontSize: Math.round(s * 0.16) + "px", fontStyle: "bold", color: "#3D8BFF", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5)
         : scene.add.circle(0, 0, s * 0.065, col).setStrokeStyle(lw, LINE);
       b.add(shape); c.add(b); return b;
     });
@@ -6991,7 +7006,7 @@ function stopwatch(scene){
   g.lineStyle(U * 0.6, COLOR.garis, 1); g.strokeRoundedRect(-U * 11, -U * 5, U * 22, U * 10, U * 5);
   g.fillStyle(COLOR.oranye, 1); g.fillCircle(-U * 6, 0, U * 3.6); g.strokeCircle(-U * 6, 0, U * 3.6); g.fillRect(-U * 6.8, -U * 5.4, U * 1.6, U * 1.4);
   const hand = scene.add.rectangle(-U * 6, 0, U * 0.6, U * 2.8, COLOR.garis).setOrigin(0.5, 1);
-  const tx = scene.add.text(U * 3, 0, "0", { fontFamily: '"Arial Rounded MT Bold", Arial, sans-serif', fontSize: Math.round(U * 5) + "px", fontStyle: "bold", color: "#2B2350" }).setOrigin(0.5);
+  const tx = scene.add.text(U * 3, 0, "0", { fontFamily: '"Fredoka", "Arial Rounded MT Bold", Arial, sans-serif', fontSize: Math.round(U * 5) + "px", fontStyle: "bold", color: "#2B2350" }).setOrigin(0.5);
   c.add([g, hand, tx]);
   scene.time.addEvent({ delay: 200, loop: true, callback: () => {
     const sec = Math.floor((Date.now() - t0) / 1000);

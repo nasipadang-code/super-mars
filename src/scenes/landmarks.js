@@ -1,22 +1,20 @@
 // Tempat bermain di Kota Jeruk. Setiap tempat memperlihatkan permainannya sendiri (balon melayang, bebek berenang,
 // kereta berjalan) supaya anak yang belum bisa membaca langsung tahu isinya. Semua digambar di sekitar titik (0,0) =
 // tengah pulau rumput, dengan s = lebar pulau. Setiap tempat punya gerak diam sendiri dan reaksi saat disentuh.
-import { fit, COLOR, burst } from "../core/ui.js";
+import { fit, COLOR, burst, FONT } from "../core/ui.js";
 import { sfx, playNote } from "../core/audio.js";
 
 const LINE = COLOR.garis;
 
-// Pulau rumput tempat setiap permainan berdiri.
+// Pulau rumput tempat setiap permainan berdiri. Semua pulau satu gaya (rumput dua lapis, garis tipis, bayangan lembut),
+// supaya Kota Jeruk terlihat rapi dan dirancang. Warna khas tiap permainan kini hanya ada di bangunannya sendiri.
 function pad(scene, c, s, accent){
   const g = scene.add.graphics();
-  g.fillStyle(0x000000, 0.12); g.fillEllipse(0, s * 0.05, s * 1.02, s * 0.36);
-  g.fillStyle(0x6DBF55, 1); g.fillEllipse(0, s * 0.02, s * 0.98, s * 0.36);
-  g.fillStyle(0x8BD36E, 1); g.fillEllipse(0, -s * 0.01, s * 0.98, s * 0.33);
-  g.lineStyle(Math.max(2, s * 0.018), LINE, 1); g.strokeEllipse(0, s * 0.005, s * 0.98, s * 0.35);
-  // Pinggir berwarna khas tiap permainan, supaya tiap pulau mudah dibedakan.
-  g.lineStyle(Math.max(2, s * 0.03), accent, 0.95); g.beginPath();
-  for (let k = 0; k <= 16; k++){ const a = 0.35 + (Math.PI - 0.7) * k / 16, px = Math.cos(a) * s * 0.45, py = s * 0.005 + Math.sin(a) * s * 0.15; k ? g.lineTo(px, py) : g.moveTo(px, py); }
-  g.strokePath();
+  g.fillStyle(0x2B2350, 0.13); g.fillEllipse(s * 0.02, s * 0.07, s * 1.0, s * 0.34);
+  g.fillStyle(0x5DB04A, 1); g.fillEllipse(0, s * 0.03, s * 0.96, s * 0.34);
+  g.fillStyle(0x8ED870, 1); g.fillEllipse(0, -s * 0.005, s * 0.96, s * 0.3);
+  g.fillStyle(0xB9EBA0, 0.7); g.fillEllipse(-s * 0.12, -s * 0.05, s * 0.5, s * 0.1);
+  g.lineStyle(Math.max(2, s * 0.016), LINE, 1); g.strokeEllipse(0, s * 0.012, s * 0.96, s * 0.33);
   c.add(g);
   return g;
 }
@@ -494,7 +492,7 @@ const BUILD = {
     const g = scene.add.graphics(); g.fillStyle(0xA879F0, 1); g.fillRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); c.add(g);
     const beads = cols.map((col, i) => {
       const b = scene.add.container(-s * 0.32 + i * s * 0.16, -s * 0.3);
-      const shape = i === 4 ? scene.add.text(0, 0, "?", { fontFamily: "sans-serif", fontSize: Math.round(s * 0.16) + "px", fontStyle: "bold", color: "#3D8BFF", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5)
+      const shape = i === 4 ? scene.add.text(0, 0, "?", { fontFamily: FONT, fontSize: Math.round(s * 0.16) + "px", fontStyle: "bold", color: "#3D8BFF", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5)
         : scene.add.circle(0, 0, s * 0.065, col).setStrokeStyle(lw, LINE);
       b.add(shape); c.add(b); return b;
     });
