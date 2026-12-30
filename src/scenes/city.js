@@ -44,7 +44,7 @@ function citySpots(n, landscape){
     return out;
   }
   const cols = n > 10 ? 3 : 2, xs = cols === 3 ? [0.18, 0.5, 0.82] : [0.27, 0.73], rows = Math.ceil(n / cols);
-  const step = rows > 1 ? Math.min(0.16, 0.5 / (rows - 1)) : 0, y0 = 0.9 - (rows - 1) * step;
+  const step = rows > 1 ? Math.min(0.16, 0.54 / (rows - 1)) : 0, y0 = 0.91 - (rows - 1) * step;
   for (let i = 0; i < n; i++){
     const r = Math.floor(i / cols), k = i % cols;
     out.push([xs[r % 2 ? cols - 1 - k : k], y0 + r * step]);
