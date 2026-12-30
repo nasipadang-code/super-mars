@@ -3726,7 +3726,7 @@ class City extends Phaser.Scene {
     this.u = this.knotT(this.at);
     // Jagoan pilihan anak berjalan paling depan dan dibuat besar; temannya lebih kecil, mengikuti di belakang.
     const heroKid = isKidHero(this);
-    const mh = Math.min(sa * 0.95, this.gap * 0.55), kh = mh * 0.62;
+    const mh = Math.min(sa * 0.95, this.gap * 0.48), kh = mh * 0.62;
     this.mh = mh;
     const sp = this.standPoints(this.u, this.u);
     const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea().setDepth(heroKid ? 31 : 30);
@@ -3915,7 +3915,7 @@ class City extends Phaser.Scene {
     // Jarak dari tempat bermain: jagoan di tengah celah antartempat, temannya lebih dekat ke tempatnya,
     // supaya keduanya tidak menimpa tempat bermain di sebelahnya.
     const gap = this.gap || s * 2;
-    return { road: pm, mars: { x: pm.x + this.sideAt(um) * gap * 0.55, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * gap * 0.3, y: pk.y } };
+    return { road: pm, mars: { x: pm.x + this.sideAt(um) * gap * 0.5, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * gap * 0.22, y: pk.y } };
   }
 
   // Kota Jeruk: jalan pasir. Pantai Ceria: jalan papan kayu.
