@@ -152,7 +152,8 @@ export class City extends Phaser.Scene {
     const knots = spots.map(p => new Phaser.Math.Vector2(p.x, p.y + roadOff));
     const first = knots[0], last = knots[knots.length - 1];
     knots.unshift(new Phaser.Math.Vector2(-s * 0.6, first.y + (landscape ? 0 : s * 0.1)));
-    knots.push(new Phaser.Math.Vector2(-s * 0.6, last.y - (landscape ? s * 0.1 : 0)));
+    // Ujung jalan keluar di tepi terdekat tempat terakhir, supaya jalan tidak balik melintas di bawah baris terakhir.
+    knots.push(new Phaser.Math.Vector2(last.x > W / 2 ? W + s * 0.6 : -s * 0.6, last.y - (landscape ? s * 0.1 : 0)));
     this.road = new Phaser.Curves.Spline(knots);
     this.knotN = knots.length;
     this.roadLen = this.road.getLength();
