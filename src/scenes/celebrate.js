@@ -64,10 +64,10 @@ export class Celebrate extends Phaser.Scene {
     if (recHere && recHere.record) line += ` Rekor baru, ${angka(recHere.secs)} detik!`;
     this.time.delayedCall(300, () => speak(line));
 
-    const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
+    const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.19;
     // Kartu hasil timbul (2.5D) di belakang judul, bintang dan level: satu papan rapi, bukan tulisan melayang.
     {
-      const cw = Math.min(W * 0.9, U * 66), top = cy - U * 21, ch = U * (recHere ? 50 : L ? 44 : 36), rr = U * 5, dz = U * 1.6;
+      const cw = Math.min(W * (landscape ? 0.5 : 0.8), U * 66), top = cy - U * 19.5, ch = U * (recHere ? 47 : L ? 41.5 : 34), rr = U * 5, dz = U * 1.6;
       const card = this.add.graphics();
       card.fillStyle(0x2B2350, 0.14); card.fillRoundedRect(cx - cw / 2 + U * 1, top + dz + U * 1.2, cw, ch, rr);
       card.fillStyle(0xF3D9A8, 1); card.fillRoundedRect(cx - cw / 2, top + dz, cw, ch, rr);
@@ -144,7 +144,7 @@ export class Celebrate extends Phaser.Scene {
     const hasSticker = list.length > 0, extra = Math.max(0, list.length - 1) * 2200;
     this.showButtons = () => {
       if (this.buttonsShown) return; this.buttonsShown = true;
-      const by = landscape ? H * 0.72 : H * 0.36;
+      const by = landscape ? H * 0.72 : H * 0.4;
       const next = info.passed !== false && L && L < 10;
       const btns = [];
       if (next) btns.push(iconButton(this, cx - U * 22, by, U * 22, "iconPlay", COLOR.oranye, () => this.play(L + 1)));
