@@ -32,14 +32,16 @@ import { idleHint } from "../core/round.js";
 
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
 // Titik pulau dibuat otomatis untuk berapa pun misinya: jalan berkelok (ular) dari depan ke belakang.
+const landscapeRows = n => n > 12 ? 3 : 2;
 function citySpots(n, landscape){
   const out = [];
   if (landscape){
-    const per = Math.ceil(n / 2), rows = [0.86, 0.57];
+    // Banyak tempat (lebih dari 12): tiga baris, supaya tiap tempat lebih besar dan bagian tengah layar tidak kosong.
+    const nr = landscapeRows(n), per = Math.ceil(n / nr), rows = nr === 3 ? [0.9, 0.7, 0.5] : [0.86, 0.57];
     for (let i = 0; i < n; i++){
-      const r = Math.floor(i / per), k = i % per, cnt = r ? n - per : per;
-      const t = cnt > 1 ? k / (cnt - 1) : 0.5, x = 0.08 + 0.84 * (r ? 1 - t : t);
-      out.push([x, rows[r] + (k % 2 ? 0.02 : 0) * (r ? -1 : 1)]);
+      const r = Math.floor(i / per), k = i % per, cnt = r < nr - 1 ? per : n - per * (nr - 1);
+      const t = cnt > 1 ? k / (cnt - 1) : 0.5, x = 0.08 + 0.84 * (r % 2 ? 1 - t : t);
+      out.push([x, rows[r] + (k % 2 ? 0.02 : 0) * (r % 2 ? -1 : 1)]);
     }
     return out;
   }
@@ -132,8 +134,8 @@ export class City extends Phaser.Scene {
     if (nextGift >= 0) vis.push(nextGift);
     vis.sort((a, b) => a - b);
     this.vis = vis; this.slot = {}; vis.forEach((i, k) => { this.slot[i] = k; });
-    const N = vis.length, per = Math.ceil(N / 2);
-    const s = landscape ? Math.min(W * Math.min(0.105, 0.62 / per), H * 0.19)
+    const N = vis.length, per = Math.ceil(N / (landscape ? landscapeRows(N) : 2));
+    const s = landscape ? Math.min(W * Math.min(0.105, 0.62 / per), H * (landscapeRows(N) === 3 ? 0.15 : 0.19))
       : Math.min(W * (N > 10 ? 0.19 : 0.22), H * (N > 12 ? 0.1 : 0.105));
     this.s = s;
     const spots = citySpots(N, landscape).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
