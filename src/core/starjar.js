@@ -49,7 +49,11 @@ function goalIcon(scene, kind, s, d){
 export function starJar(scene, x, y, U, count){
   const c = scene.add.container(x, y), d = data(scene.game);
   const bg = scene.add.graphics();
-  bg.fillStyle(0xffffff, 0.92); bg.fillRoundedRect(-U * 2, -U * 6, U * 24, U * 12, U * 6);
+  // Papan timbul 2.5D: bayangan jatuh, sisi tebal di bawah, muka putih, garis tepi navy.
+  bg.fillStyle(0x2B2350, 0.16); bg.fillRoundedRect(-U * 1.4, -U * 4.6, U * 24, U * 12, U * 6);
+  bg.fillStyle(0xD9DEEA, 1); bg.fillRoundedRect(-U * 2, -U * 4.8, U * 24, U * 12, U * 6);
+  bg.lineStyle(U * 0.8, COLOR.garis, 1); bg.strokeRoundedRect(-U * 2, -U * 4.8, U * 24, U * 12, U * 6);
+  bg.fillStyle(0xffffff, 1); bg.fillRoundedRect(-U * 2, -U * 6, U * 24, U * 12, U * 6);
   bg.lineStyle(U * 0.8, COLOR.garis, 1); bg.strokeRoundedRect(-U * 2, -U * 6, U * 24, U * 12, U * 6);
   const jw = U * 8, jh = U * 9.5, jx = U * 4, jy = U * 0.8; // toples: tengah jx, dasar jy + jh/2
   const glass = scene.add.graphics(), fill = scene.add.graphics(), front = scene.add.graphics();

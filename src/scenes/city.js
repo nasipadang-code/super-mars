@@ -540,7 +540,7 @@ export class City extends Phaser.Scene {
   bagDrawer(U, items, fresh){
     const x = U * 37, y = U * 9, size = U * 12.5;
     const c = this.add.container(x, y).setDepth(74);
-    const plate = this.add.circle(0, 0, size * 0.5, 0xFFF4E0).setStrokeStyle(U * 0.6, COLOR.garis);
+    const plate = this.add.graphics(); puck(plate, 0, 0, size * 0.5, 0xFFF4E0, 0.14);
     const g = this.add.graphics();
     // Gambar tas ransel sederhana.
     const w = size * 0.56, h = size * 0.52;

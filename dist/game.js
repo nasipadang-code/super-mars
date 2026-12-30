@@ -1135,7 +1135,7 @@ function puck(g, x, y, r, fill, depth = 0.16){
   g.fillStyle(fill, 1); g.fillCircle(x, y, r);
   g.lineStyle(edge(r), 0x2B2350, 1);
   g.beginPath(); g.arc(x, y, r, Math.PI, 0, false); g.lineTo(x + r, y + dz); g.arc(x, y + dz, r, 0, Math.PI, false); g.closePath(); g.strokePath();
-  g.fillStyle(0xffffff, 0.42); g.fillEllipse(x - r * 0.32, y - r * 0.42, r * 0.7, r * 0.34);
+  g.fillStyle(0xffffff, 0.5); g.fillEllipse(x - r * 0.3, y - r * 0.44, r * 0.78, r * 0.36);
   g.fillStyle(0xffffff, 0.8); g.fillCircle(x - r * 0.58, y - r * 0.28, r * 0.08);
   return dz;
 }
@@ -4106,7 +4106,7 @@ class City extends Phaser.Scene {
   bagDrawer(U, items, fresh){
     const x = U * 37, y = U * 9, size = U * 12.5;
     const c = this.add.container(x, y).setDepth(74);
-    const plate = this.add.circle(0, 0, size * 0.5, 0xFFF4E0).setStrokeStyle(U * 0.6, COLOR.garis);
+    const plate = this.add.graphics(); puck(plate, 0, 0, size * 0.5, 0xFFF4E0, 0.14);
     const g = this.add.graphics();
     // Gambar tas ransel sederhana.
     const w = size * 0.56, h = size * 0.52;
@@ -4526,7 +4526,11 @@ function goalIcon(scene, kind, s, d){
 function starJar(scene, x, y, U, count){
   const c = scene.add.container(x, y), d = data(scene.game);
   const bg = scene.add.graphics();
-  bg.fillStyle(0xffffff, 0.92); bg.fillRoundedRect(-U * 2, -U * 6, U * 24, U * 12, U * 6);
+  // Papan timbul 2.5D: bayangan jatuh, sisi tebal di bawah, muka putih, garis tepi navy.
+  bg.fillStyle(0x2B2350, 0.16); bg.fillRoundedRect(-U * 1.4, -U * 4.6, U * 24, U * 12, U * 6);
+  bg.fillStyle(0xD9DEEA, 1); bg.fillRoundedRect(-U * 2, -U * 4.8, U * 24, U * 12, U * 6);
+  bg.lineStyle(U * 0.8, COLOR.garis, 1); bg.strokeRoundedRect(-U * 2, -U * 4.8, U * 24, U * 12, U * 6);
+  bg.fillStyle(0xffffff, 1); bg.fillRoundedRect(-U * 2, -U * 6, U * 24, U * 12, U * 6);
   bg.lineStyle(U * 0.8, COLOR.garis, 1); bg.strokeRoundedRect(-U * 2, -U * 6, U * 24, U * 12, U * 6);
   const jw = U * 8, jh = U * 9.5, jx = U * 4, jy = U * 0.8; // toples: tengah jx, dasar jy + jh/2
   const glass = scene.add.graphics(), fill = scene.add.graphics(), front = scene.add.graphics();
