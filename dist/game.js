@@ -3771,7 +3771,7 @@ class City extends Phaser.Scene {
       // Kotak sentuh dibuat lebih besar dari gambarnya, supaya mudah untuk jari kecil.
       const zh = landscape ? (landscapeRows(N) === 3 ? Math.min(s * 1.45, H * 0.15) : s * 1.45) : Math.min(s * 1.22, rowGap * 0.98);
       // Tegak: kotak sentuh tepat menutupi gambar tempat dan lencananya (dari atap sampai lencana), tanpa masuk ke baris lain.
-      const z = this.add.zone(p.x, landscape ? p.y - s * 0.3 : p.y - sa * 0.33, s * 1.4, zh).setDepth(32).setInteractive({ useHandCursor: true });
+      const z = this.add.zone(p.x, landscape ? p.y - s * 0.3 : p.y - sa * 0.27, s * 1.4, zh).setDepth(32).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
       return c;
@@ -4310,7 +4310,27 @@ class City extends Phaser.Scene {
   ujiStatus(){
     if (!this.M) return "city memuat";
     const d = data(this.game);
-    return `city bintang=${d.stars} pilih=${this.sel >= 0 ? this.M[this.sel] : "-"} mars=${this.M[this.at]} jalan=${this.walking} saran=${this.M[this.recIdx]}`;
+    let z = "";
+    if (params.get("zonacek") === "1") z = " " + this.zoneCheck();
+    return `city bintang=${d.stars} pilih=${this.sel >= 0 ? this.M[this.sel] : "-"} mars=${this.M[this.at]} jalan=${this.walking} saran=${this.M[this.recIdx]}${z}`;
+  }
+
+  // Uji ?zonacek=1: untuk tiap tempat yang tampil, ketukan di pusat gambar, di atap dan di lencananya harus jatuh ke
+  // kotak sentuh tempat itu sendiri (bukan ke tempat lain, tokoh atau kapal). Hasil: benar/semua dan daftar yang salah.
+  zoneCheck(){
+    const sa = this.sa || this.s, bad = []; let ok = 0, n = 0;
+    const cam = this.cameras.main, ptr = this.input.activePointer;
+    const top = (x, y) => {
+      const fake = { x, y, worldX: x, worldY: y, camera: cam, updateWorldPoint(){ return this; }, positionToCamera(c, o){ o = o || {}; o.x = x; o.y = y; return o; } };
+      const hits = this.input.manager.hitTest(fake, this.input._list.filter(o => o.input && o.input.enabled && o.visible !== false), cam);
+      return this.input.sortGameObjects ? this.input.sortGameObjects(hits, ptr)[0] : hits[0];
+    };
+    this.marks.forEach((c, i) => {
+      if (!c || !c.zone) return;
+      const pts = [[c.x, c.y - sa * 0.3, "pusat"], [c.x, c.y - sa * 0.7, "atap"], [c.x + sa * 0.38, c.y + sa * 0.08, "lencana"]];
+      for (const [x, y, nm] of pts){ n++; const t = top(x, y); if (t === c.zone) ok++; else bad.push(this.M[i] + ":" + nm + ">" + (t ? (this.marks.findIndex(m => m && m.zone === t) >= 0 ? this.M[this.marks.findIndex(m => m && m.zone === t)] : t === this.boat ? "kapal" : t === this.mars ? "mars" : t === this.kid ? "kid" : t.type || "lain") : "kosong")); }
+    });
+    return `zona=${ok}/${n}` + (bad.length ? " salah=" + bad.slice(0, 6).join(",") : "");
   }
 
   // ?pilih=<misi> (atau "semua"): uji otomatis memilih dan masuk ke permainan lewat dua ketukan.
