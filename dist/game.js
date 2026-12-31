@@ -3737,7 +3737,7 @@ class City extends Phaser.Scene {
     // Ukuran gambar tempat bermain: bila baris jalan rapat (banyak tempat di HP tegak), gambarnya sedikit diperkecil
     // supaya tiap tempat punya ruang napas dan tidak saling menimpa. Kotak sentuh dan jalan tetap memakai ukuran s.
     const rowGap = spots.length > 1 ? Math.min(...spots.slice(1).map((p, k) => Math.abs(p.y - spots[k].y)).filter(v => v > 1)) : H;
-    const sa = this.sa = landscape ? s : s * Math.min(1, (rowGap * 0.95) / (s * 0.9));
+    const sa = this.sa = landscape ? s : Math.min(s, rowGap * 0.85);
     // Celah mendatar terkecil antara dua tempat bermain di baris yang sama (untuk letak jagoan).
     const dxs = spots.slice(1).map((p, k) => Math.abs(p.y - spots[k].y) < s * 0.3 ? Math.abs(p.x - spots[k].x) : 0).filter(v => v > 1);
     this.gap = dxs.length ? Math.min(...dxs) : s * 2;
@@ -3770,7 +3770,8 @@ class City extends Phaser.Scene {
       if (fresh) this.freshOpen.push(i);
       // Kotak sentuh dibuat lebih besar dari gambarnya, supaya mudah untuk jari kecil.
       const zh = landscape ? (landscapeRows(N) === 3 ? Math.min(s * 1.45, H * 0.15) : s * 1.45) : Math.min(s * 1.22, rowGap * 0.98);
-      const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, zh).setDepth(32).setInteractive({ useHandCursor: true });
+      // Tegak: kotak sentuh tepat menutupi gambar tempat dan lencananya (dari atap sampai lencana), tanpa masuk ke baris lain.
+      const z = this.add.zone(p.x, landscape ? p.y - s * 0.3 : p.y - sa * 0.33, s * 1.4, zh).setDepth(32).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
       return c;
