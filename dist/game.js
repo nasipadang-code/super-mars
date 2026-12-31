@@ -7708,7 +7708,7 @@ class Celebrate extends Phaser.Scene {
     wipeIn(this);
     sky(this, 0xFFE7B0, 0xFFF8EC);
     // Sinar matahari berputar di belakang Mars.
-    const rays = this.add.graphics({ x: W * (landscape ? 0.3 : 0.5), y: H * (landscape ? 0.62 : 0.68) });
+    const rays = this.add.graphics({ x: W * (landscape ? 0.3 : 0.5), y: H * (landscape ? 0.62 : 0.7) });
     for (let i = 0; i < 12; i++){
       const a = i * Math.PI / 6;
       rays.fillStyle(i % 2 ? 0xFFD23F : 0xFFE58A, 0.55);
@@ -7717,7 +7717,7 @@ class Celebrate extends Phaser.Scene {
     this.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
 
     // Layar tegak: tokoh sedikit lebih kecil supaya lompatannya tidak sampai ke tombol Main dan Ulang.
-    const mh = landscape ? H * 0.5 : Math.min(H * 0.27, W * 0.6);
+    const mh = landscape ? H * 0.5 : Math.min(H * 0.25, W * 0.58);
     // Mars dan Super L menari: melompat bergantian sambil bergoyang ke kiri dan kanan.
     const mars = rig(this, "mars", rays.x, rays.y + mh / 2, mh, "happy");
     const kid = rig(this, "kid", rays.x - mh * 0.55, rays.y + mh * 0.08 + mh * 0.375, mh * 0.75, "happy");
