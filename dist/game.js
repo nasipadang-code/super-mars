@@ -157,6 +157,8 @@ class Boot extends Phaser.Scene {
     const { W, H, U } = unit(this);
     this.cameras.main.setBackgroundColor("#E6F7FF");
     const t = text(this, W / 2, H / 2, "Memuat…", U * 7, "#FF8A1F", "#ffffff");
+    // Tulisan "Memuat…" digambar ulang begitu huruf Fredoka siap, supaya tidak tertinggal dengan huruf cadangan.
+    fontReady().then(ok => { if (ok && t.active) t.updateText(); });
     this.tweens.add({ targets: t, scale: 1.1, duration: 400, yoyo: true, repeat: -1 });
     this.game.registry.set("save", load());
     this.game.registry.set("sessionStart", Date.now());
@@ -3608,7 +3610,7 @@ const { idleHint } = __req("src/core/round.js");
 // Letak tempat bermain (bagian dari lebar dan tinggi layar), urut sepanjang jalan.
 // Titik pulau dibuat otomatis untuk berapa pun misinya: jalan berkelok (ular) dari depan ke belakang.
 const landscapeRows = n => n > 12 ? 3 : 2;
-function citySpots(n, landscape){
+function citySpots(n, landscape, topMin = 0){
   const out = [];
   if (landscape){
     // Banyak tempat (lebih dari 12): tiga baris, supaya tiap tempat lebih besar dan bagian tengah layar tidak kosong.
@@ -3621,7 +3623,9 @@ function citySpots(n, landscape){
     return out;
   }
   const cols = n > 10 ? 3 : 2, xs = cols === 3 ? [0.18, 0.5, 0.82] : [0.27, 0.73], rows = Math.ceil(n / cols);
-  const step = rows > 1 ? Math.min(0.16, 0.53 / (rows - 1)) : 0, y0 = 0.91 - (rows - 1) * step;
+  // topMin: batas atas baris pertama (di bawah Kapal Super dan papannya), sebagai bagian dari tinggi layar.
+  let step = rows > 1 ? Math.min(0.16, 0.53 / (rows - 1)) : 0, y0 = 0.91 - (rows - 1) * step;
+  if (y0 < topMin){ y0 = Math.min(topMin, 0.91); step = rows > 1 ? (0.91 - y0) / (rows - 1) : 0; }
   for (let i = 0; i < n; i++){
     const r = Math.floor(i / cols), k = i % cols;
     out.push([xs[r % 2 ? cols - 1 - k : k], y0 + r * step]);
@@ -3723,10 +3727,13 @@ class City extends Phaser.Scene {
     vis.sort((a, b) => a - b);
     this.vis = vis; this.slot = {}; vis.forEach((i, k) => { this.slot[i] = k; });
     const N = vis.length, per = Math.ceil(N / (landscape ? landscapeRows(N) : 2));
-    const s = landscape ? Math.min(W * Math.min(0.105, 0.62 / per), H * (landscapeRows(N) === 3 ? 0.14 : 0.19))
+    const s = landscape ? Math.min(W * Math.min(0.105, 0.62 / per), H * (landscapeRows(N) === 3 ? 0.15 : 0.19))
       : Math.min(W * (N > 10 ? 0.19 : 0.22), H * (N > 12 ? 0.1 : 0.105));
     this.s = s;
-    const spots = citySpots(N, landscape).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
+    // Baris pertama selalu di bawah Kapal Super, papan tidurnya dan kotak sentuhnya, supaya tak ada yang saling menimpa.
+    const boatSize = Math.max(U * (landscape ? 18 : 22), 84), boatBottom = horizon + U * 6 + Math.max(U * 4.7, boatSize * 0.15);
+    const topMin = w2 && !landscape ? (boatBottom + U * 2 + s * 0.85) / H : 0;
+    const spots = citySpots(N, landscape, topMin).map(([fx, fy]) => ({ x: W * fx, y: H * fy }));
     // Ukuran gambar tempat bermain: bila baris jalan rapat (banyak tempat di HP tegak), gambarnya sedikit diperkecil
     // supaya tiap tempat punya ruang napas dan tidak saling menimpa. Kotak sentuh dan jalan tetap memakai ukuran s.
     const rowGap = spots.length > 1 ? Math.min(...spots.slice(1).map((p, k) => Math.abs(p.y - spots[k].y)).filter(v => v > 1)) : H;
@@ -3762,8 +3769,8 @@ class City extends Phaser.Scene {
       else giftCover(this, c, sa, open ? 0 : starsNeed(d, i));
       if (fresh) this.freshOpen.push(i);
       // Kotak sentuh dibuat lebih besar dari gambarnya, supaya mudah untuk jari kecil.
-      const zh = landscape ? (landscapeRows(N) === 3 ? Math.min(s * 1.45, H * 0.175) : s * 1.45) : Math.min(s * 1.22, rowGap * 0.98);
-      const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, zh).setDepth(20).setInteractive({ useHandCursor: true });
+      const zh = landscape ? (landscapeRows(N) === 3 ? Math.min(s * 1.45, H * 0.15) : s * 1.45) : Math.min(s * 1.22, rowGap * 0.98);
+      const z = this.add.zone(p.x, p.y - s * 0.3, s * 1.4, zh).setDepth(32).setInteractive({ useHandCursor: true });
       z.on("pointerdown", () => this.tapMark(i));
       c.zone = z;
       return c;
@@ -3777,7 +3784,7 @@ class City extends Phaser.Scene {
     this.u = this.knotT(this.at);
     // Jagoan pilihan anak berjalan paling depan dan dibuat besar; temannya lebih kecil, mengikuti di belakang.
     const heroKid = isKidHero(this);
-    const mh = Math.min(sa * 0.95, this.gap * 0.48), kh = mh * 0.62;
+    const mh = Math.min(sa * 0.95, this.gap * 0.42), kh = mh * 0.62;
     this.mh = mh;
     const sp = this.standPoints(this.u, this.u);
     const kid = rig(this, "kid", (heroKid ? sp.mars : sp.kid).x, (heroKid ? sp.mars : sp.kid).y, heroKid ? mh : kh).hitArea(52).setDepth(heroKid ? 31 : 30);
@@ -3963,10 +3970,11 @@ class City extends Phaser.Scene {
   }
   standPoints(um, uk){
     const s = this.s, pm = this.road.getPoint(um), pk = this.road.getPoint(uk);
-    // Jarak dari tempat bermain: jagoan di tengah celah antartempat, temannya lebih dekat ke tempatnya,
-    // supaya keduanya tidak menimpa tempat bermain di sebelahnya.
+    // Jarak dari tempat bermain: jagoan dan temannya berdiri di celah antartempat (teman di sisi yang jauh dari
+    // tempatnya), jadi lencana level tempat itu tetap terlihat. Kotak sentuh tempat bermain berada di atas tokoh,
+    // jadi ketukan di tempat atau lencananya selalu membuka game.
     const gap = this.gap || s * 2;
-    return { road: pm, mars: { x: pm.x + this.sideAt(um) * gap * 0.5, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * gap * 0.22, y: pk.y } };
+    return { road: pm, mars: { x: pm.x + this.sideAt(um) * gap * 0.44, y: pm.y }, kid: { x: pk.x + this.sideAt(uk) * gap * 0.66, y: pk.y } };
   }
 
   // Kota Jeruk: jalan pasir. Pantai Ceria: jalan papan kayu.
@@ -7700,7 +7708,7 @@ class Celebrate extends Phaser.Scene {
     wipeIn(this);
     sky(this, 0xFFE7B0, 0xFFF8EC);
     // Sinar matahari berputar di belakang Mars.
-    const rays = this.add.graphics({ x: W * (landscape ? 0.3 : 0.5), y: H * (landscape ? 0.62 : 0.66) });
+    const rays = this.add.graphics({ x: W * (landscape ? 0.3 : 0.5), y: H * (landscape ? 0.62 : 0.68) });
     for (let i = 0; i < 12; i++){
       const a = i * Math.PI / 6;
       rays.fillStyle(i % 2 ? 0xFFD23F : 0xFFE58A, 0.55);
@@ -7708,7 +7716,8 @@ class Celebrate extends Phaser.Scene {
     }
     this.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
 
-    const mh = landscape ? H * 0.5 : H * 0.32;
+    // Layar tegak: tokoh sedikit lebih kecil supaya lompatannya tidak sampai ke tombol Main dan Ulang.
+    const mh = landscape ? H * 0.5 : Math.min(H * 0.27, W * 0.6);
     // Mars dan Super L menari: melompat bergantian sambil bergoyang ke kiri dan kanan.
     const mars = rig(this, "mars", rays.x, rays.y + mh / 2, mh, "happy");
     const kid = rig(this, "kid", rays.x - mh * 0.55, rays.y + mh * 0.08 + mh * 0.375, mh * 0.75, "happy");

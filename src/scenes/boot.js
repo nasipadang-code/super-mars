@@ -13,6 +13,8 @@ export class Boot extends Phaser.Scene {
     const { W, H, U } = unit(this);
     this.cameras.main.setBackgroundColor("#E6F7FF");
     const t = text(this, W / 2, H / 2, "Memuat…", U * 7, "#FF8A1F", "#ffffff");
+    // Tulisan "Memuat…" digambar ulang begitu huruf Fredoka siap, supaya tidak tertinggal dengan huruf cadangan.
+    fontReady().then(ok => { if (ok && t.active) t.updateText(); });
     this.tweens.add({ targets: t, scale: 1.1, duration: 400, yoyo: true, repeat: -1 });
     this.game.registry.set("save", load());
     this.game.registry.set("sessionStart", Date.now());
