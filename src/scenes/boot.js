@@ -4,7 +4,7 @@ import { wornCape, capeKey } from "../core/capes.js";
 import { markLoad } from "../core/fpsmeter.js";
 import { load, MISSIONS, ALL_MISSIONS } from "../core/save.js";
 import { levelsFromTier } from "../core/levels.js";
-import { text, unit } from "../core/ui.js";
+import { text, unit, fontReady } from "../core/ui.js";
 import { UJI, params, runQA } from "../core/testbot.js";
 
 export class Boot extends Phaser.Scene {
@@ -13,6 +13,8 @@ export class Boot extends Phaser.Scene {
     const { W, H, U } = unit(this);
     this.cameras.main.setBackgroundColor("#E6F7FF");
     const t = text(this, W / 2, H / 2, "Memuat…", U * 7, "#FF8A1F", "#ffffff");
+    // Tulisan "Memuat…" digambar ulang begitu huruf Fredoka siap, supaya tidak tertinggal dengan huruf cadangan.
+    fontReady().then(ok => { if (ok && t.active) t.updateText(); });
     this.tweens.add({ targets: t, scale: 1.1, duration: 400, yoyo: true, repeat: -1 });
     this.game.registry.set("save", load());
     this.game.registry.set("sessionStart", Date.now());
@@ -27,7 +29,7 @@ export class Boot extends Phaser.Scene {
       (/^(kid|mars)(Head|Body|Arm|Leg|Torso|Tail|Cape$)/.test(k)) || k === capeKey("kid", cape) || k === capeKey("mars", cape) ||
       /^icon/.test(k) || /^balloon_/.test(k) || ["sun", "cloud", "orange", "fruit_jeruk", "tree"].includes(k));
     const rest = Object.keys(ART).filter(k => !first.includes(k));
-    loadArt(this, scale, UJI ? Object.keys(ART) : first).then(() => {
+    Promise.all([loadArt(this, scale, UJI ? Object.keys(ART) : first), fontReady()]).then(() => {
       markLoad("judul");
       if (!UJI) loadArtLater(this.game, scale, rest, Number(params.get("muatpelan")) || 3).then(() => markLoad("semua gambar"));
       // Mode uji: langsung ke layar tertentu, dengan tingkat dan bintang yang diminta.

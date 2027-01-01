@@ -1,7 +1,7 @@
 // Layar perayaan setelah satu ronde: pujian yang spesifik, bintang terbang ke penghitung, lalu main lagi atau pulang.
 import { starJar } from "../core/starjar.js";
 import { restDue, restBreak } from "../core/rest.js";
-import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst, hintHand } from "../core/ui.js";
+import { unit, sky, fit, text, COLOR, iconButton, confetti, starCounter, onResize, burst, hintHand, hudY, HUD } from "../core/ui.js";
 import { sfx, speak, angka, pick } from "../core/audio.js";
 import { data } from "../core/progress.js";
 import { rig, goTo, wipeIn, sparkle } from "../core/anim.js";
@@ -25,7 +25,7 @@ export class Celebrate extends Phaser.Scene {
     wipeIn(this);
     sky(this, 0xFFE7B0, 0xFFF8EC);
     // Sinar matahari berputar di belakang Mars.
-    const rays = this.add.graphics({ x: W * (landscape ? 0.3 : 0.5), y: H * (landscape ? 0.62 : 0.66) });
+    const rays = this.add.graphics({ x: W * (landscape ? 0.3 : 0.5), y: H * (landscape ? 0.62 : 0.7) });
     for (let i = 0; i < 12; i++){
       const a = i * Math.PI / 6;
       rays.fillStyle(i % 2 ? 0xFFD23F : 0xFFE58A, 0.55);
@@ -33,7 +33,8 @@ export class Celebrate extends Phaser.Scene {
     }
     this.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
 
-    const mh = landscape ? H * 0.5 : H * 0.32;
+    // Layar tegak: tokoh sedikit lebih kecil supaya lompatannya tidak sampai ke tombol Main dan Ulang.
+    const mh = landscape ? H * 0.5 : Math.min(H * 0.25, W * 0.58);
     // Mars dan Super L menari: melompat bergantian sambil bergoyang ke kiri dan kanan.
     const mars = rig(this, "mars", rays.x, rays.y + mh / 2, mh, "happy");
     const kid = rig(this, "kid", rays.x - mh * 0.55, rays.y + mh * 0.08 + mh * 0.375, mh * 0.75, "happy");
@@ -64,7 +65,21 @@ export class Celebrate extends Phaser.Scene {
     if (recHere && recHere.record) line += ` Rekor baru, ${angka(recHere.secs)} detik!`;
     this.time.delayedCall(300, () => speak(line));
 
-    const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.17;
+    const cx = landscape ? W * 0.7 : W * 0.5, cy = landscape ? H * 0.3 : H * 0.205;
+    // Kartu hasil timbul (2.5D) di belakang judul, bintang dan level: satu papan rapi, bukan tulisan melayang.
+    {
+      const cw = Math.min(W * (landscape ? 0.5 : 0.8), U * 66), top = cy - U * 19.5, ch = U * (recHere ? 47 : L ? 41.5 : 34), rr = U * 5, dz = U * 1.6;
+      const card = this.add.graphics();
+      card.fillStyle(0x2B2350, 0.14); card.fillRoundedRect(cx - cw / 2 + U * 1, top + dz + U * 1.2, cw, ch, rr);
+      card.fillStyle(0xF3D9A8, 1); card.fillRoundedRect(cx - cw / 2, top + dz, cw, ch, rr);
+      card.lineStyle(U * 0.7, COLOR.garis, 1); card.strokeRoundedRect(cx - cw / 2, top + dz, cw, ch, rr);
+      card.fillStyle(0xFFF8EC, 1); card.fillRoundedRect(cx - cw / 2, top, cw, ch, rr);
+      card.lineStyle(U * 0.7, COLOR.garis, 1); card.strokeRoundedRect(cx - cw / 2, top, cw, ch, rr);
+      card.fillStyle(0xffffff, 0.7); card.fillRoundedRect(cx - cw / 2 + U * 2, top + U * 1.4, cw * 0.55, U * 1.6, U * 0.8);
+      card.setScale(0.9).setAlpha(0);
+      card.x = cx * 0.1; card.y = top * 0.1 + ch * 0.05;
+      this.tweens.add({ targets: card, scale: 1, x: 0, y: 0, alpha: 1, duration: 320, ease: "Back.easeOut" });
+    }
     text(this, cx, cy - U * 12, pick(["Hebat!", "Hore!", "Keren!"]), U * 12, "#FF8A1F");
     if (recHere){
       const ry = cy + U * (L ? 24.5 : 17);
@@ -88,7 +103,7 @@ export class Celebrate extends Phaser.Scene {
 
     // Bintang ronde ini muncul satu per satu, lalu terbang ke penghitung.
     const before = d.stars - info.stars;
-    const counter = starJar(this, U * 6, U * 9, U, before);
+    const counter = starJar(this, U * (HUD.m + 2), hudY(U), U, before);
     let shown = before;
     // Perayaan singkat (sekitar 2 detik) dan bisa dilewati: ketuk di mana saja, bintang langsung terbang dan tombol langsung muncul.
     const flyers = [];
@@ -130,7 +145,7 @@ export class Celebrate extends Phaser.Scene {
     const hasSticker = list.length > 0, extra = Math.max(0, list.length - 1) * 2200;
     this.showButtons = () => {
       if (this.buttonsShown) return; this.buttonsShown = true;
-      const by = landscape ? H * 0.72 : H * 0.36;
+      const by = landscape ? H * 0.72 : H * 0.415;
       const next = info.passed !== false && L && L < 10;
       const btns = [];
       if (next) btns.push(iconButton(this, cx - U * 22, by, U * 22, "iconPlay", COLOR.oranye, () => this.play(L + 1)));

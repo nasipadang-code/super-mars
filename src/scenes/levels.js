@@ -1,7 +1,7 @@
 // Peta level satu permainan: 10 batu loncatan di jalan berkelok. Batu yang sudah terbuka berwarna dan bisa disentuh,
 // yang belum terbuka abu-abu dengan gembok. Mars dan Super L berdiri di level yang dipilih, dengan gelembung main di atasnya.
 // Ketuk batu lain: mereka melompat batu demi batu ke sana. Ketuk gelembung (atau batu yang sama lagi): mulai main.
-import { unit, sky, fit, text, COLOR, iconButton, burst, onResize, hintHand } from "../core/ui.js";
+import { unit, sky, fit, text, COLOR, iconButton, burst, onResize, hintHand, hudX, hudY, hudS } from "../core/ui.js";
 import { sfx, speak, angka } from "../core/audio.js";
 import { data } from "../core/progress.js";
 import { MISSION_INFO } from "../core/missions.js";
@@ -95,7 +95,7 @@ export class Levels extends Phaser.Scene {
     this.bubble = this.makeBubble(U);
 
     // Tombol pulang ke Kota Jeruk.
-    iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => this.go("city")).setDepth(70);
+    iconButton(this, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, () => this.go("city")).setDepth(70);
     // Tiru Gerakan dan Kartu Ingat bisa dimainkan berdua: Super L (anak) lawan Mars (Ayah atau Ibu).
     // Saat menyala, Super L dan Mars di batu saling tos.
     if (DUO_GAMES.includes(m)){

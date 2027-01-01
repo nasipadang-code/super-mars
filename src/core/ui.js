@@ -5,9 +5,49 @@ import { inBeach } from "./world.js";
 import { MISSIONS } from "./save.js";
 const MISSION_KEYS = new Set(MISSIONS);
 
-export const FONT = '"Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", Arial, sans-serif';
+export const FONT = '"Fredoka", "Arial Rounded MT Bold", "Nunito", "Varela Round", "Trebuchet MS", Arial, sans-serif';
+// Huruf Fredoka (fonts/, lisensi OFL) dimuat dulu sebelum layar pertama, supaya semua tulisan sama bentuknya
+// di semua HP. Bila lambat atau gagal, game tetap jalan dengan huruf cadangan setelah paling lama 2,5 detik.
+export function fontReady(ms = 2500){
+  try {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve(false);
+    const go = Promise.all([document.fonts.load('700 40px "Fredoka"'), document.fonts.load('600 40px "Fredoka"')]).then(() => true, () => false);
+    return Promise.race([go, new Promise(r => setTimeout(() => r(false), ms))]);
+  } catch (e) { return Promise.resolve(false); }
+}
 const hex = c => Phaser.Display.Color.HexStringToColor(c).color;
 export const COLOR = Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [k, hex(v)]));
+
+// ---------- Grid bar atas (HUD) ----------
+// Semua tombol bar atas di semua layar memakai satu grid: tepi 3U dari pinggir layar, ukuran tombol 12,5U,
+// pusat tombol 9,25U dari atas, jarak antartombol 3U. Jadi Rumah, papan bintang, tas dan roda gigi selalu sejajar.
+export const HUD = { m: 3, s: 12.5, gap: 3 };
+export const hudY = U => U * (HUD.m + HUD.s / 2);
+export const hudX = (U, k = 0) => U * (HUD.m + HUD.s / 2 + k * (HUD.s + HUD.gap));      // tombol ke-k dari kiri
+export const hudXR = (W, U, k = 0) => W - U * (HUD.m + HUD.s / 2 + k * (HUD.s + HUD.gap)); // tombol ke-k dari kanan
+export const hudS = U => U * HUD.s;
+
+// ---------- Gaya 2.5D kartun ----------
+// Satu arah cahaya untuk semua benda: dari kiri atas. Jadi sorot terang selalu di kiri atas dan bayangan jatuh ke kanan bawah.
+// Garis tepi satu warna (navy) dengan tebal sebanding ukuran benda. Benda timbul punya "sisi tebal" yang lebih gelap di bawahnya.
+export const LIGHT = { dx: 0.06, dy: 0.2 };              // arah bayangan jatuh (bagian dari ukuran benda)
+export const mixColor = (a, b, t) => [16, 8, 0].reduce((o, sh) => o | (Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh), 0);
+export const darker = (c, t = 0.3) => mixColor(c, 0x2B2350, t);
+export const lighter = (c, t = 0.35) => mixColor(c, 0xffffff, t);
+export const edge = r => Math.max(2.5, r * 0.09);       // tebal garis tepi untuk benda berjari-jari r
+// Lingkaran timbul: bayangan jatuh, sisi tebal gelap, muka, garis tepi, sorot kiri atas.
+export function puck(g, x, y, r, fill, depth = 0.16){
+  const dz = r * depth;
+  g.fillStyle(0x2B2350, 0.18); g.fillEllipse(x + r * LIGHT.dx, y + dz + r * LIGHT.dy * 0.6, r * 2.05, r * 1.7);
+  g.fillStyle(darker(fill, 0.32), 1); g.fillCircle(x, y + dz, r);
+  g.fillRect(x - r, y, r * 2, dz);
+  g.fillStyle(fill, 1); g.fillCircle(x, y, r);
+  g.lineStyle(edge(r), 0x2B2350, 1);
+  g.beginPath(); g.arc(x, y, r, Math.PI, 0, false); g.lineTo(x + r, y + dz); g.arc(x, y + dz, r, 0, Math.PI, false); g.closePath(); g.strokePath();
+  g.fillStyle(0xffffff, 0.5); g.fillEllipse(x - r * 0.3, y - r * 0.44, r * 0.78, r * 0.36);
+  g.fillStyle(0xffffff, 0.8); g.fillCircle(x - r * 0.58, y - r * 0.28, r * 0.08);
+  return dz;
+}
 
 // U = 1% dari sisi layar terpendek (dalam piksel kanvas). Semua ukuran memakai U supaya pas di HP kecil sampai tablet.
 export function unit(scene){
@@ -61,8 +101,10 @@ export function sky(scene, top, bottom){
 export function text(scene, x, y, str, size, color = "#ffffff", stroke = PALETTE.garis){
   return scene.add.text(x, y, str, {
     fontFamily: FONT, fontSize: Math.round(size) + "px", fontStyle: "bold", color,
-    stroke, strokeThickness: Math.max(2, Math.round(size * 0.16)), align: "center"
-  }).setOrigin(0.5).setPadding(4, 4, 4, 4);
+    stroke, strokeThickness: Math.max(2, Math.round(size * 0.16)), align: "center",
+    // Huruf timbul: bayangan navy tepat di bawahnya, satu arah cahaya dengan benda lain.
+    shadow: size >= 18 ? { offsetX: Math.round(size * 0.02), offsetY: Math.round(size * 0.09), color: "#2B2350", blur: 0, stroke: true, fill: true } : undefined
+  }).setOrigin(0.5).setPadding(4, 4, 4, Math.max(4, Math.round(size * 0.12)));
 }
 
 // Tombol hanya bereaksi jika jari mulai menekan di tombol itu juga (bukan geser dari tempat lain).
@@ -76,11 +118,8 @@ export function tapGuard(obj){
 export function iconButton(scene, x, y, size, iconKey, fill, onTap){
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
-  g.fillStyle(COLOR.garis, 0.25); g.fillCircle(0, size * 0.06, size / 2);
-  g.fillStyle(fill, 1); g.fillCircle(0, 0, size / 2);
-  g.lineStyle(Math.max(3, size * 0.06), COLOR.garis, 1); g.strokeCircle(0, 0, size / 2);
-  g.fillStyle(0xffffff, 0.35); g.fillEllipse(-size * 0.14, -size * 0.2, size * 0.36, size * 0.18);
-  const icon = fit(scene.add.image(0, 0, iconKey), size * 0.56);
+  puck(g, 0, -size * 0.04, size / 2, fill, 0.14);
+  const icon = fit(scene.add.image(0, -size * 0.04, iconKey), size * 0.56);
   c.add([g, icon]);
   c.setSize(size * 1.15, size * 1.15);
   c.setInteractive(new Phaser.Geom.Circle(size * 0.575, size * 0.575, size * 0.575), Phaser.Geom.Circle.Contains);

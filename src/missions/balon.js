@@ -107,7 +107,7 @@ export class Balon extends Phaser.Scene {
     this.goal.on("pointerdown", () => this.sayGoal(true));
 
     const dotKey = this.P.mode === "number" ? "balloonN_oranye" : this.P.mode === "color" ? null : "balloon_oranye";
-    this.dots = progressDots(this, this.P.need, i => dotKey || "balloon_" + this.target, { y: U * 9 });
+    this.dots = progressDots(this, this.P.need, i => dotKey || "balloon_" + this.target);
     homeButton(this, () => this.leave());
 
     this.input.on("pointerdown", (p, over) => { if (!over.length) this.tap(p.x, p.y); });

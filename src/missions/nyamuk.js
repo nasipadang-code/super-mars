@@ -1,6 +1,7 @@
 // Misi Pasukan Nyamuk: tepuk nyamuk yang mengganggu tidur siang Mars, jangan tepuk kupu-kupu.
 // Tidak ada yang "mati": nyamuk yang kena tepuk jadi pusing dan terbang pergi.
-import { unit, sky, fit, text, COLOR, iconButton, burst, hintHand, onResize } from "../core/ui.js";
+import { unit, sky, fit, text, COLOR, iconButton, burst, hintHand, onResize, hudX, hudY, hudS } from "../core/ui.js";
+import { hudTray } from "../core/round.js";
 import { sfx, speak, sayNumber, pick, hush } from "../core/audio.js";
 import { data, finishRound, setupLevel } from "../core/progress.js";
 import { rig, goTo, wipeIn, impact, ring, dust, popNumber } from "../core/anim.js";
@@ -78,12 +79,13 @@ export class Nyamuk extends Phaser.Scene {
     this.slots = [];
     const slot = Math.min(U * 10, (W - U * 40) / this.P.need);
     const sx0 = W / 2 - (this.P.need - 1) * slot / 2;
+    hudTray(this, this.P.need, slot, hudY(U));
     for (let i = 0; i < this.P.need; i++){
-      const b = this.add.circle(sx0 + i * slot, U * 9, slot * 0.42, 0xffffff, 0.85).setStrokeStyle(U * 0.6, COLOR.garis);
-      const m = fit(this.add.image(b.x, b.y, "mosquito"), slot * 0.62).setAlpha(0.3);
+      const b = this.add.circle(sx0 + i * slot, hudY(U), slot * 0.4, 0xEEF2F8, 1).setStrokeStyle(U * 0.45, COLOR.garis).setDepth(60);
+      const m = fit(this.add.image(b.x, b.y, "mosquito"), slot * 0.62).setAlpha(0.3).setDepth(61);
       this.slots.push({ b, m });
     }
-    iconButton(this, U * 9, U * 9, U * 13, "iconHome", COLOR.kuning, () => this.leave());
+    iconButton(this, hudX(U), hudY(U), hudS(U), "iconHome", COLOR.kuning, () => this.leave());
 
     this.input.on("pointerdown", (p, over) => { if (!over.length) this.tap(p.x, p.y); });
 

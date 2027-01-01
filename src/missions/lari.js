@@ -5,7 +5,7 @@
 // Pertama kali main, waktu melambat di depan rintangan dan tangan menunjukkan kapan mengetuk.
 import { inBeach } from "../core/world.js";
 import { loadBeachThen } from "../core/beachart.js";
-import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text } from "../core/ui.js";
+import { unit, sky, fit, COLOR, burst, hintHand, onResize, confetti, text, hudY } from "../core/ui.js";
 import { sfx, retro, retroReady, speak, pick, hush } from "../core/audio.js";
 import { data, setupLevel } from "../core/progress.js";
 import { heroType, buddyType, heroName, heroShort, heroFaceKey } from "../core/hero.js";
@@ -194,7 +194,7 @@ export class Lari extends Phaser.Scene {
 
     // ---------- HUD: garis jarak, jeruk ----------
     homeButton(this, () => this.leave());
-    const bx0 = U * 22, bx1 = W - U * 30, by = U * 9;
+    const bx0 = U * 22, bx1 = W - U * 30, by = hudY(U);
     this.bar = { x0: bx0, x1: bx1, y: by };
     const bar = this.add.graphics().setDepth(60);
     bar.fillStyle(0xffffff, 0.85); bar.fillRoundedRect(bx0 - U, by - U * 2, bx1 - bx0 + U * 2, U * 4, U * 2);

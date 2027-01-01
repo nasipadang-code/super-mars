@@ -1,21 +1,35 @@
 // Tempat bermain di Kota Jeruk. Setiap tempat memperlihatkan permainannya sendiri (balon melayang, bebek berenang,
 // kereta berjalan) supaya anak yang belum bisa membaca langsung tahu isinya. Semua digambar di sekitar titik (0,0) =
 // tengah pulau rumput, dengan s = lebar pulau. Setiap tempat punya gerak diam sendiri dan reaksi saat disentuh.
-import { fit, COLOR, burst } from "../core/ui.js";
+import { fit, COLOR, burst, FONT } from "../core/ui.js";
 import { sfx, playNote } from "../core/audio.js";
 
 const LINE = COLOR.garis;
 
-// Pulau rumput tempat setiap permainan berdiri.
+// Pulau rumput tempat setiap permainan berdiri: pulau timbul gaya 2.5D kartun. Muka rumput di atas, sisi tanah yang tebal
+// di bawahnya, bayangan jatuh ke kanan bawah (satu arah cahaya untuk semua benda), garis tepi navy satu tebal.
+// Di Pantai Ceria sisi pulau berupa pasir. Warna khas tiap permainan ada di bangunannya sendiri.
 function pad(scene, c, s, accent){
   const g = scene.add.graphics();
-  g.fillStyle(0x000000, 0.12); g.fillEllipse(0, s * 0.05, s * 1.02, s * 0.36);
-  g.fillStyle(0x6DBF55, 1); g.fillEllipse(0, s * 0.02, s * 0.98, s * 0.36);
-  g.fillStyle(0x8BD36E, 1); g.fillEllipse(0, -s * 0.01, s * 0.98, s * 0.33);
-  g.lineStyle(Math.max(2, s * 0.018), LINE, 1); g.strokeEllipse(0, s * 0.005, s * 0.98, s * 0.35);
-  // Pinggir berwarna khas tiap permainan, supaya tiap pulau mudah dibedakan.
-  g.lineStyle(Math.max(2, s * 0.03), accent, 0.95); g.beginPath();
-  for (let k = 0; k <= 16; k++){ const a = 0.35 + (Math.PI - 0.7) * k / 16, px = Math.cos(a) * s * 0.45, py = s * 0.005 + Math.sin(a) * s * 0.15; k ? g.lineTo(px, py) : g.moveTo(px, py); }
+  const w = s * 0.96, h = s * 0.3, dz = s * 0.075, lw = Math.max(2, s * 0.018);
+  const beach = scene.game.registry.get("curWorld") === 2;
+  const side = beach ? 0xE0B872 : 0xB9824F, sideDark = beach ? 0xC99A55 : 0x8F6137;
+  g.fillStyle(0x2B2350, 0.16); g.fillEllipse(s * 0.04, dz + s * 0.05, w * 1.04, h * 1.12);
+  // Sisi tebal (tanah/pasir): elips bawah + persegi penghubung, dengan garis lapisan tanah.
+  g.fillStyle(side, 1); g.fillEllipse(0, dz, w, h); g.fillRect(-w / 2, 0, w, dz);
+  g.fillStyle(sideDark, 1); g.fillEllipse(0, dz + h * 0.06, w * 0.9, h * 0.62);
+  g.fillStyle(side, 1); g.fillEllipse(0, dz - h * 0.04, w * 0.92, h * 0.7);
+  // Muka rumput dengan sorot kiri atas.
+  g.fillStyle(0x6CC257, 1); g.fillEllipse(0, 0, w, h);
+  g.fillStyle(0x8ED870, 1); g.fillEllipse(-s * 0.02, -h * 0.06, w * 0.94, h * 0.84);
+  g.fillStyle(0xC4F0AE, 0.75); g.fillEllipse(-s * 0.16, -h * 0.22, w * 0.42, h * 0.26);
+  // Garis tepi siluet: muka di atas, sisi tebal di bawah.
+  g.lineStyle(lw, LINE, 1);
+  g.strokeEllipse(0, 0, w, h);
+  g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2, dz); g.strokePath();
+  g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, dz); g.strokePath();
+  g.beginPath();
+  for (let k = 0; k <= 24; k++){ const a = Math.PI * k / 24, px = Math.cos(a) * w / 2, py = dz + Math.sin(a) * h / 2; k ? g.lineTo(px, py) : g.moveTo(px, py); }
   g.strokePath();
   c.add(g);
   return g;
@@ -494,7 +508,7 @@ const BUILD = {
     const g = scene.add.graphics(); g.fillStyle(0xA879F0, 1); g.fillRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); g.lineStyle(lw, LINE, 1); g.strokeRoundedRect(-s * 0.4, -s * 0.2, s * 0.8, s * 0.1, s * 0.03); c.add(g);
     const beads = cols.map((col, i) => {
       const b = scene.add.container(-s * 0.32 + i * s * 0.16, -s * 0.3);
-      const shape = i === 4 ? scene.add.text(0, 0, "?", { fontFamily: "sans-serif", fontSize: Math.round(s * 0.16) + "px", fontStyle: "bold", color: "#3D8BFF", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5)
+      const shape = i === 4 ? scene.add.text(0, 0, "?", { fontFamily: FONT, fontSize: Math.round(s * 0.16) + "px", fontStyle: "bold", color: "#3D8BFF", stroke: "#2B2350", strokeThickness: Math.max(2, s * 0.02) }).setOrigin(0.5)
         : scene.add.circle(0, 0, s * 0.065, col).setStrokeStyle(lw, LINE);
       b.add(shape); c.add(b); return b;
     });
